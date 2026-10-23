@@ -1,0 +1,19 @@
+# Dynamic event scenarios (see src/events/generator.py)
+n_events: 10
+flow_top_frac: 0.25      # link failure picks among this top fraction of edges by #flows carried
+severities:
+  light:
+    kind_weights: {link_failure: 0.45, congestion: 0.45, uav_depleted: 0.10}
+    failure_edges: [1, 1]        # [min, max] edges removed per link-failure event
+    congestion_edges: [1, 1]
+    congestion_factor: [0.5, 0.7]  # capacity multiplier range
+  medium:
+    kind_weights: {link_failure: 0.35, congestion: 0.40, uav_depleted: 0.25}
+    failure_edges: [1, 2]
+    congestion_edges: [1, 2]
+    congestion_factor: [0.4, 0.6]
+  heavy:
+    kind_weights: {link_failure: 0.30, congestion: 0.35, uav_depleted: 0.35}
+    failure_edges: [2, 3]
+    congestion_edges: [2, 3]
+    congestion_factor: [0.3, 0.5]
