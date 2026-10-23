@@ -1,0 +1,41 @@
+# CLAUDE.md — Dynamic min-cost flow cho mạng relay UAV
+
+Project môn Tính toán tiến hóa. Pha 1: baseline trên benchmark công bố. Pha 2: nghiên cứu mở rộng (tối ưu động/online).
+
+## 1. Bài toán
+- **Bối cảnh:** sau thiên tai, đội UAV làm relay, chuyền dữ liệu đa chặng từ đội cứu hộ/camera/cảm biến về trung tâm chỉ huy.
+- **Tĩnh:** multi-commodity min-cost flow **không tách luồng** (unsplittable). K luồng, luồng k có (s_k, t_k, d_k), đi trọn trên một đường P_k. Tải mỗi cạnh e ≤ u_e. Min Σ_k d_k · Σ_{e∈P_k} c_e. NP-hard; bản LP (cho tách luồng) chỉ làm cận dưới.
+- **Động:** mạng G_t thay đổi theo chuỗi sự kiện: đứt link, nghẽn (giảm capacity), UAV hết pin (xóa nút + cạnh liên quan). Sau mỗi sự kiện phải có lại các đường hợp lệ thật nhanh.
+- **Mục tiêu động:** tổng chi phí + λ · churn (số luồng bị đổi đường so với lần trước). λ = 0 ở Pha 1. Luồng không còn đường tới đích được bỏ nhưng bị phạt rất lớn.
+- **Tùy chọn:** pin B_v của UAV giảm theo lượng dữ liệu chuyển tiếp.
+
+## 2. Yêu cầu của đề
+- Đóng góp: "Cập nhật nhanh data routes đa chặng sau link failure, congestion hoặc UAV hết pin; dynamic flow thay vì solve-from-scratch."
+- Dataset: SNDlib, Topology Zoo, Internet2/GEANT. Tham khảo: Ni et al. (2026), UAV communication relay planning.
+- Cần: baseline mạnh, ít nhất một cơ chế cải tiến kiểm chứng được, phân tích độ phức tạp.
+- Thực nghiệm: 20–30 seed, kiểm định thống kê; đánh giá objective, runtime, robustness, feasibility, scalability, sensitivity; ablation.
+- Báo cáo như bài báo: Abstract, Introduction, Related Work, Proposed Method, Experiment Results, Discussion, Conclusion.
+
+## 3. Hướng đã chọn
+- **Pha 2:** tối ưu động/online (chính) + constraint repair (công cụ bên trong). Đa mục tiêu (cost vs churn, NSGA-II) chỉ làm nếu còn thời gian.
+- **Câu hỏi:** xuất phát từ lời giải cũ, sửa chỗ hỏng rồi để GA cải thiện (WIR-GA) có nhanh hơn, gap nhỏ, ít churn hơn giải lại từ đầu không?
+- **Mạng UAV:** mỗi nút là một UAV, tọa độ thu về 10×10 km; cost cạnh ∝ khoảng cách²; capacity = 1 module SNDlib; pin ngẫu nhiên theo seed.
+- **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 30–70%; xóa nút pin thấp nhất), 3 mức nhẹ/vừa/nặng.
+- **Biểu diễn chung:** mỗi luồng có 5–10 đường rẻ nhất (Yen, `networkx.shortest_simple_paths`); mọi thuật toán chọn trong cùng tập này.
+- **Giao diện chung:** `solve(network, demands, old_solution, time_limit)`.
+- Baseline Pha 1: chưa chốt.
+
+## 4. Quy ước
+- Python 3, type hint, PEP 8; comment đầu file, docstring cho class/hàm; code và comment bằng tiếng Anh, ngắn gọn.
+- Thư viện: NetworkX, NumPy, SciPy, OR-Tools/HiGHS, PuLP, DEAP (tùy chọn), scikit-posthocs. Không thêm thư viện khác khi chưa hỏi; thêm bằng `uv add` (cập nhật `pyproject.toml` + `uv.lock`).
+- Không hard-code tham số (`configs/*.yaml`). Dùng `numpy.random.Generator` có seed; không random toàn cục.
+- Chỉ một hàm evaluate chung tính cost/overload/feasible; không tự tính ở nơi khác.
+- So sánh cùng ngân sách (số lần gọi fitness hoặc time limit). Kết quả thô ra CSV trong `results/`, hình trong `figures/`; không ghi đè.
+- Tái lập được bằng một lệnh; có script tải SNDlib. `pytest` cho loader/evaluate.
+
+## 5. Cách làm việc
+- Tiếng Việt, giải thích ngắn, nêu giả định; nói đúng cái gì đã chạy/chưa kiểm tra.
+- Thay đổi lớn: nêu kế hoạch, chờ duyệt rồi mới code. Yêu cầu chưa rõ: hỏi lại.
+- Không tự ý đổi mô hình bài toán (unsplittable, K luồng, mục tiêu có λ) khi chưa thống nhất.
+- Sửa lỗi: tái hiện end-to-end trước. Chạy thử tham số nhỏ trước khi chạy full.
+- Không xóa/ghi đè dữ liệu hoặc file khi chưa đọc và chưa được yêu cầu.
