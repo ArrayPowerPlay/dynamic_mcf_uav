@@ -1,6 +1,6 @@
 # Dynamic multi-commodity flow cho mạng relay UAV
 
-Sau thiên tai, một đội UAV làm trạm chuyển tiếp (relay) để chuyền dữ liệu đa chặng từ đội cứu hộ, camera, cảm biến về trung tâm chỉ huy. Mạng thay đổi theo thời gian (đứt link, nghẽn, UAV hết pin); cần tính lại đường đi nhanh và ít xáo trộn.
+Sau thiên tai, một đội UAV làm trạm chuyển tiếp (relay) để chuyền dữ liệu đa chặng từ đội cứu hộ, camera, cảm biến về trung tâm chỉ huy. Mạng thay đổi theo thời gian (đứt link, nghẽn, UAV tự ngắt); cần tính lại đường đi nhanh và ít xáo trộn.
 
 ## 1. Bài toán tĩnh: unsplittable multi-commodity min-cost flow
 
@@ -8,7 +8,6 @@ Sau thiên tai, một đội UAV làm trạm chuyển tiếp (relay) để chuy�
 
 - Đồ thị vô hướng $G=(V,E)$: $V$ là các UAV, $E$ là các link. Mỗi cạnh $e\in E$ có dung lượng $u_e>0$ (dùng chung cho hai chiều) và chi phí $c_e\ge 0$ cho mỗi đơn vị lưu lượng.
 - Tập $K$ luồng (commodity). Luồng $k$ gồm nguồn $s_k$, đích $t_k$ và lưu lượng $d_k>0$.
-- Pin $B_v$ của mỗi UAV $v\in V$ (chỉ dùng cho sự kiện hết pin, xem mục 2).
 
 **Output**: với mỗi luồng $k$, một đường đơn $P_k$ từ $s_k$ tới $t_k$ (tập cạnh), hoặc "bỏ luồng".
 
@@ -45,7 +44,7 @@ Mạng $G_t=(V_t,E_t)$ đổi theo chuỗi $T$ sự kiện $\varepsilon_1,\dots,
 |---|---|
 | `link_failure` | xóa một số cạnh, chọn trong các cạnh đang chở nhiều luồng |
 | `congestion` | 1–3 cạnh giảm dung lượng, $u_e \leftarrow \beta u_e$ với $\beta \in [0.3, 0.7]$ |
-| `uav_depleted` | xóa UAV có pin thấp nhất cùng mọi cạnh nối với nó |
+| `uav_shutdown` | một UAV chọn ngẫu nhiên tự ngắt: xóa UAV đó cùng mọi cạnh nối với nó |
 
 Sau mỗi sự kiện, từ lời giải cũ $S_{t-1}$ cần lời giải mới $S_t$ cho $G_t$:
 
@@ -67,7 +66,7 @@ SNDlib (sau này thêm Topology Zoo, Internet2/GEANT) được chuyển thành m
 - Chi phí cạnh $c_e = \text{cost\_scale}\cdot \lVert x_u - x_v \rVert^2$ (khoảng cách tính bằng km).
 - Dung lượng $u_e$ lấy theo module đầu tiên của SNDlib; các link song song được gộp, cộng dung lượng.
 - Lưu lượng $d_k$ được co lại sao cho mức sử dụng trung bình khi định tuyến đường rẻ nhất bằng `target_util`, rồi cắt ở `max_demand_frac` $\times$ dung lượng trung vị.
-- Pin $B_v \sim \mathrm{U}[0.2, 1.0]$ theo seed. **Các dataset không có dữ liệu pin**, đây là dữ liệu tự sinh.
+- Các dataset không có dữ liệu pin, nên không mô phỏng pin: "UAV hết pin" được mô hình hóa là một sự kiện ngẫu nhiên khiến một UAV tự ngắt.
 
 Chi tiết và thống kê từng mạng: `data/DATASETS.md`.
 
