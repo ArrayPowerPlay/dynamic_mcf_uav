@@ -1,7 +1,6 @@
 # SNDlib -> UAV conversion (see src/core/uav.py)
 area_km: 10.0
 cost_scale: 1.0          # cost per unit flow = cost_scale * dist_km^2
-battery_range: [0.2, 1.0]
 demand_scale: null       # null = auto-scale to target_util
 target_util: 0.3         # mean utilisation under cheapest-path routing
 max_demand_frac: 0.5     # clip each demand to this fraction of median capacity

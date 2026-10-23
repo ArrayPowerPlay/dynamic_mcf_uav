@@ -1,4 +1,4 @@
-"""Seeded generator of dynamic events (link failure, congestion, UAV out of battery).
+"""Seeded generator of dynamic events (link failure, congestion, a UAV shuts down).
 
 A scenario is a list of Events. Events are generated sequentially: each one is chosen on the
 network that results from the previous ones (e.g. a failing link is picked among links that
@@ -7,7 +7,7 @@ currently carry many flows). Replaying the list with apply_event() reproduces ev
 Event kinds
 - link_failure : remove `edges` (those carrying the most flows under cheapest-path routing)
 - congestion   : multiply the capacity of 1-3 random edges by a factor in [0.3, 0.7]
-- uav_depleted : remove the alive UAV with the lowest battery (and all its edges)
+- uav_shutdown : remove one alive UAV chosen uniformly at random (and all its edges)
 Demands whose endpoint dies or become unreachable are not removed here; the solver drops them
 (penalised in evaluate()).
 """
@@ -21,7 +21,7 @@ from ..core.network import Demand, Network
 from ..core.paths import cheapest_path_solution
 from ..core.utils import make_rng
 
-KINDS = ("link_failure", "congestion", "uav_depleted")
+KINDS = ("link_failure", "congestion", "uav_shutdown")
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,7 @@ def apply_event(network: Network, event: Event) -> Network:
         cap = network.capacity.copy()
         cap[list(event.edges)] *= np.array(event.factors)
         return network.with_changes(capacity=cap)
-    if event.kind == "uav_depleted":
+    if event.kind == "uav_shutdown":
         alive = network.node_alive.copy()
         alive[list(event.nodes)] = False
         return network.with_changes(node_alive=alive)
@@ -80,11 +80,11 @@ def _make_event(kind: str, network: Network, demands: list[Demand], sev: dict, t
         edges = sorted(int(e) for e in rng.choice(usable, n, replace=False))
         f_lo, f_hi = sev["congestion_factor"]
         return Event(kind, edges=tuple(edges), factors=tuple(float(x) for x in rng.uniform(f_lo, f_hi, n)))
-    if kind == "uav_depleted":
+    if kind == "uav_shutdown":
         alive = np.flatnonzero(network.node_alive)
         if len(alive) <= 2:
             return None
-        return Event(kind, nodes=(int(alive[np.argmin(network.battery[alive])]),))
+        return Event(kind, nodes=(int(rng.choice(alive)),))
     raise ValueError(f"unknown event kind {kind!r}")
 
 

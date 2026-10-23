@@ -18,7 +18,7 @@ ABILENE = Path(__file__).resolve().parents[1] / "data/raw/sndlib/abilene.txt"
 def square() -> Network:
     """Square 0-1-2-3-0 with a diagonal 0-2; edge ids: 0:(0,1) 1:(1,2) 2:(2,3) 3:(3,0) 4:(0,2)."""
     u, v = np.array([0, 1, 2, 3, 0]), np.array([1, 2, 3, 0, 2])
-    return Network("sq", tuple("abcd"), np.zeros((4, 2)), np.array([.4, .3, .9, .8]), u, v,
+    return Network("sq", tuple("abcd"), np.zeros((4, 2)), u, v,
                    np.array([10., 10, 10, 10, 5]), np.array([1., 1, 1, 1, 3]),
                    np.ones(4, bool), np.ones(5, bool))
 
@@ -32,9 +32,7 @@ def test_uav_deterministic_and_in_box():
     cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
     a, da = build_instance(load_sndlib(ABILENE), cfg, 7)
     b, db = build_instance(load_sndlib(ABILENE), cfg, 7)
-    c, _ = build_instance(load_sndlib(ABILENE), cfg, 8)
-    assert np.array_equal(a.battery, b.battery) and da == db
-    assert not np.array_equal(a.battery, c.battery)
+    assert da == db and np.array_equal(a.capacity, b.capacity)
     assert a.coords.min() >= 0 and a.coords.max() <= cfg.area_km + 1e-9
     assert max(d.value for d in da) <= cfg.max_demand_frac * np.median(a.capacity) + 1e-9
 

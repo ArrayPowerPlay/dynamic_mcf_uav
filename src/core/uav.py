@@ -7,7 +7,6 @@ Modelling choices (all configurable through UavConfig / configs/uav.yaml):
   parallel links between the same two nodes are merged (capacities summed);
 - demand values are rescaled (see `demand_scale`) because raw SNDlib demands can exceed any
   link capacity, which would make an unsplittable instance infeasible by construction;
-- battery of each UAV is drawn uniformly from battery_range using the seed.
 """
 from __future__ import annotations
 
@@ -35,7 +34,6 @@ class UavConfig:
 
     area_km: float = 10.0
     cost_scale: float = 1.0
-    battery_range: tuple[float, float] = (0.2, 1.0)
     demand_scale: float | None = None
     target_util: float = 0.3
     max_demand_frac: float = 0.5
@@ -46,8 +44,6 @@ class UavConfig:
         """Build from a YAML dict, ignoring unknown keys."""
         fields = UavConfig.__dataclass_fields__
         kw = {k: v for k, v in d.items() if k in fields}
-        if "battery_range" in kw:
-            kw["battery_range"] = tuple(kw["battery_range"])
         return UavConfig(**kw)
 
 
@@ -83,10 +79,7 @@ def build_instance(raw: RawNetwork, cfg: UavConfig, seed: int) -> tuple[Network,
     dist = np.linalg.norm(coords[edge_u] - coords[edge_v], axis=1)
     cost = cfg.cost_scale * dist**2 + 1e-6
 
-    rng_bat = make_rng(seed, 1)
-    lo, hi = cfg.battery_range
-    battery = rng_bat.uniform(lo, hi, size=len(names))
-    net = Network(raw.name, names, coords, battery, edge_u, edge_v, capacity, cost,
+    net = Network(raw.name, names, coords, edge_u, edge_v, capacity, cost,
                   np.ones(len(names), bool), np.ones(len(edge_u), bool))
 
     demands = [Demand(d.id, index[d.src], index[d.dst], d.value)
