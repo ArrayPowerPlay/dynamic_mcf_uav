@@ -13,25 +13,29 @@ Sau thiên tai, một đội UAV làm trạm chuyển tiếp (relay) để chuy�
 
 **Biến quyết định**: chọn $P_k \in \Pi_k$, với $\Pi_k$ là tập các đường đơn từ $s_k$ tới $t_k$ trong $G$.
 
-**Mô hình**
+**Mô hình**: với một cách chọn đường $P=(P_1,\dots,P_K)$, tải trên cạnh $e$ là
 
 $$
-\min \sum_{k=1}^{K} d_k \sum_{e \in P_k} c_e
+\mathrm{load}_e(P) = \sum_{k:\ e \in P_k} d_k
 $$
 
-với các ràng buộc
+Bài toán:
 
 $$
-\mathrm{load}_e = \sum_{k:\ e \in P_k} d_k \le u_e \qquad \forall e \in E
+\min_{P_1 \in \Pi_1,\ \dots,\ P_K \in \Pi_K} \; \sum_{k=1}^{K} d_k \sum_{e \in P_k} c_e
 $$
 
-1. **Không tách luồng**: mỗi luồng đi trọn trên đúng một đường đơn $P_k$.
+$$
+\text{sao cho} \qquad \mathrm{load}_e(P) \le u_e \qquad \forall e \in E
+$$
+
+1. **Không tách luồng**: mỗi luồng đi trọn trên đúng một đường đơn $P_k \in \Pi_k$.
 2. **Dung lượng**: tải mỗi cạnh không vượt $u_e$.
 
-Lượng vi phạm dung lượng (dùng trong `evaluate`):
+Lượng vi phạm dung lượng (dùng trong `evaluate`); lời giải thỏa ràng buộc khi và chỉ khi nó bằng 0:
 
 $$
-\mathrm{overload} = \sum_{e \in E} \max\left(0, \mathrm{load}_e - u_e\right)
+\mathrm{overload}(P) = \sum_{e \in E} \max\left(0, \mathrm{load}_e(P) - u_e\right)
 $$
 
 Bài toán là NP-hard. Bản cho phép tách luồng là một LP giải được trong thời gian đa thức, chỉ dùng làm cận dưới.
