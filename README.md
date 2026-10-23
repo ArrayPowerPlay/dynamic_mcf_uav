@@ -16,13 +16,13 @@ Sau thiên tai, một đội UAV làm trạm chuyển tiếp (relay) để chuy�
 **Mô hình**
 
 $$
-\min \; \sum_{k=1}^{K} d_k \sum_{e \in P_k} c_e
+\min \sum_{k=1}^{K} d_k \sum_{e \in P_k} c_e
 $$
 
 với các ràng buộc
 
 $$
-\mathrm{load}_e \;=\; \sum_{k\,:\,e \in P_k} d_k \;\le\; u_e \qquad \forall e \in E
+\mathrm{load}_e = \sum_{k:\ e \in P_k} d_k \le u_e \qquad \forall e \in E
 $$
 
 1. **Không tách luồng**: mỗi luồng đi trọn trên đúng một đường đơn $P_k$.
@@ -31,7 +31,7 @@ $$
 Lượng vi phạm dung lượng (dùng trong `evaluate`):
 
 $$
-\mathrm{overload} \;=\; \sum_{e \in E} \max\bigl(0,\; \mathrm{load}_e - u_e\bigr)
+\mathrm{overload} = \sum_{e \in E} \max\left(0, \mathrm{load}_e - u_e\right)
 $$
 
 Bài toán là NP-hard. Bản cho phép tách luồng là một LP giải được trong thời gian đa thức, chỉ dùng làm cận dưới.
@@ -49,12 +49,12 @@ Mạng $G_t=(V_t,E_t)$ đổi theo chuỗi $T$ sự kiện $\varepsilon_1,\dots,
 Sau mỗi sự kiện, từ lời giải cũ $S_{t-1}$ cần lời giải mới $S_t$ cho $G_t$:
 
 $$
-\min_{S_t} \;\; \mathrm{cost}(S_t) \;+\; \lambda\,\mathrm{churn}(S_t, S_{t-1}) \;+\; M \sum_{k \in \mathcal{D}(S_t)} d_k
+\min_{S_t} \mathrm{cost}(S_t) + \lambda \cdot \mathrm{churn}(S_t, S_{t-1}) + M \sum_{k \in \mathcal{D}(S_t)} d_k
 $$
 
 trong đó:
 
-- $\mathrm{churn}(S_t,S_{t-1}) = \bigl|\{k : P_k^{t} \ne P_k^{t-1}\}\bigr|$ là số luồng bị đổi đường; $\lambda \ge 0$ (với Pha 1, $\lambda = 0$).
+- $\mathrm{churn}(S_t,S_{t-1})$ = số luồng $k$ có $P_k^{t} \ne P_k^{t-1}$, tức là số luồng bị đổi đường; $\lambda \ge 0$ (với Pha 1, $\lambda = 0$).
 - $\mathcal{D}(S_t)$ là tập luồng bị bỏ, $M$ là hệ số phạt rất lớn. Luồng có nguồn hoặc đích đã chết, hoặc không còn đường, được phép bỏ.
 - $S_t$ **hợp lệ** (feasible) khi mọi $P_k$ là đường đơn chỉ đi qua cạnh còn dùng được và $\mathrm{overload}=0$.
 
@@ -63,7 +63,7 @@ trong đó:
 SNDlib (sau này thêm Topology Zoo, Internet2/GEANT) được chuyển thành mạng UAV bởi `src/core/uav.py` với tham số trong `configs/uav.yaml`:
 
 - Mỗi nút là một UAV; tọa độ (lon, lat) được chiếu về vùng $10\times 10$ km.
-- Chi phí cạnh $c_e = \text{cost\_scale}\cdot \lVert x_u - x_v \rVert^2$ (khoảng cách tính bằng km).
+- Chi phí cạnh $c_e = \gamma \cdot \mathrm{dist}(u,v)^2$, với $\mathrm{dist}(u,v)$ là khoảng cách hai UAV tính bằng km và $\gamma$ là `cost_scale`.
 - Dung lượng $u_e$ lấy theo module đầu tiên của SNDlib; các link song song được gộp, cộng dung lượng.
 - Lưu lượng $d_k$ được co lại sao cho mức sử dụng trung bình khi định tuyến đường rẻ nhất bằng `target_util`, rồi cắt ở `max_demand_frac` $\times$ dung lượng trung vị.
 - Các dataset không có dữ liệu pin, nên không mô phỏng pin: "UAV hết pin" được mô hình hóa là một sự kiện ngẫu nhiên khiến một UAV tự ngắt.
