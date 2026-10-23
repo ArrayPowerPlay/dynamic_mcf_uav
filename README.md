@@ -22,7 +22,7 @@ $$
 Bài toán:
 
 $$
-\min_{P_1 \in \Pi_1,\ \dots,\ P_K \in \Pi_K} \; \sum_{k=1}^{K} d_k \sum_{e \in P_k} c_e
+\min_{P_1 \in \Pi_1,\ \dots,\ P_K \in \Pi_K} \sum_{k=1}^{K} d_k \sum_{e \in P_k} c_e
 $$
 
 $$
