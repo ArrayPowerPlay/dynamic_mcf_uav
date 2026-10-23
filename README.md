@@ -20,7 +20,7 @@ $$
 **Mô hình**
 
 $$
-\min \sum_{k \in \mathcal{K}} \sum_{p \in \mathcal{P}_k} x_{k,p} \, d_k \sum_{e \in p} c_e
+\min \sum_{k \in \mathcal{K}} \sum_{p \in \mathcal{P}_k} x_{k,p} d_k \sum_{e \in p} c_e
 $$
 
 với các ràng buộc
@@ -30,17 +30,17 @@ $$
 $$
 
 $$
-\mathrm{load}_e = \sum_{k \in \mathcal{K}} \sum_{p \in \mathcal{P}_k : \, e \in p} x_{k,p} \, d_k \le u_e \qquad \forall e \in E
+\mathrm{load}_e = \sum_{k \in \mathcal{K}} \sum_{p \in \mathcal{P}_k : e \in p} x_{k,p} d_k \le u_e \qquad \forall e \in E
 $$
 
 $$
-x_{k,p} \in \lbrace 0, 1 \rbrace \qquad \forall k \in \mathcal{K}, \; \forall p \in \mathcal{P}_k
+x_{k,p} \in \lbrace 0, 1 \rbrace \qquad \forall k \in \mathcal{K},  \forall p \in \mathcal{P}_k
 $$
 
 1. **Không tách luồng**: ràng buộc thứ nhất và điều kiện nhị phân buộc mỗi luồng đi trọn trên đúng một đường $P_k$.
 2. **Dung lượng**: tải $\mathrm{load}_e$ của mỗi cạnh không vượt $u_e$.
 
-Khi đã chọn $P_k$ cho mọi luồng, hàm mục tiêu là $\sum_k d_k \sum_{e\in P_k} c_e$ và $\mathrm{load}_e = \sum_{k:\, e\in P_k} d_k$.
+Khi đã chọn $P_k$ cho mọi luồng, hàm mục tiêu là $\sum_k d_k \sum_{e\in P_k} c_e$ và $\mathrm{load}_e = \sum_{k: e\in P_k} d_k$.
 
 Lượng vi phạm dung lượng (dùng trong `evaluate`, lời giải thỏa ràng buộc khi nó bằng 0):
 
@@ -57,13 +57,13 @@ Mạng $G_t=(V_t,E_t)$ đổi theo chuỗi $T$ sự kiện $\varepsilon_1,\dots,
 | Sự kiện | Tác động lên $G_t$ |
 |---|---|
 | `link_failure` | xóa một số cạnh, chọn trong các cạnh đang chở nhiều luồng |
-| `congestion` | 1–3 cạnh giảm dung lượng, $u_e^t = \beta \, u_e^{t-1}$ với $\beta \in [0.3, 0.7]$ |
+| `congestion` | 1–3 cạnh giảm dung lượng, $u_e^t = \beta u_e^{t-1}$ với $\beta \in [0.3, 0.7]$ |
 | `uav_shutdown` | một UAV chọn ngẫu nhiên tự ngắt: xóa UAV đó cùng mọi cạnh nối với nó |
 
 Lời giải $S_t$ gán cho mỗi luồng $k$ một đường $P_k^t$ trong $G_t$, hoặc $P_k^t=\varnothing$ nếu luồng bị bỏ. Gọi $\mathcal{D}(S_t)=\lbrace k : P_k^t=\varnothing \rbrace$ là tập luồng bị bỏ. Sau mỗi sự kiện, từ lời giải cũ $S_{t-1}$ cần lời giải mới $S_t$:
 
 $$
-\min_{S_t} \; \mathrm{cost}(S_t) + \lambda \cdot \mathrm{churn}(S_t, S_{t-1}) + M \sum_{k \in \mathcal{D}(S_t)} d_k
+\min_{S_t}  \mathrm{cost}(S_t) + \lambda \cdot \mathrm{churn}(S_t, S_{t-1}) + M \sum_{k \in \mathcal{D}(S_t)} d_k
 $$
 
 trong đó:
