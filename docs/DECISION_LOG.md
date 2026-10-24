@@ -1,0 +1,110 @@
+# Nhật ký quyết định và việc cần làm tiếp
+
+Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-24.
+
+Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/HYPERPARAMETERS.md` (siêu tham số), `docs/PROJECT_ARCHITECTURE.md` (kiến trúc code).
+
+Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** = tôi đề xuất, chưa được duyệt; **Mở** = chưa quyết; **Chưa kiểm chứng** = còn cần đo hoặc đối chiếu.
+
+## 1. Việc cần làm tiếp
+
+### 1.1 Cần bạn quyết định hoặc duyệt trước
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| D1 | **Duyệt kế hoạch viết bộ đọc REPETITA** sinh 5 instance mỗi mạng | Bạn đã chọn "lập kế hoạch" trong Lavish; kế hoạch chi tiết (các bước, kiểm thử, rủi ro) tôi chưa gửi. Theo `CLAUDE.md`, thay đổi lớn cần duyệt kế hoạch trước khi code |
+| D2 | **Chốt biểu diễn đường đi** | Danh sách Yen $K=10$ dùng chung (theo `CLAUDE.md`) hay mô hình theo từng cạnh. Quyết định này kéo theo số lộ trình mỗi luồng $k$ và cách viết baseline MILP. Đã đo: $k=10$ đủ khi mạng thoáng, chưa đủ khi mạng đông |
+| D3 | **Chốt các mức $\rho$ và $\gamma$** | Đề xuất quét $\rho\in\{0{,}6;\,0{,}8;\,0{,}95\}$, $\gamma\in\{0{,}05;\,0{,}25;\,0{,}5\}$. Cần thí nghiệm thử nhỏ để gắn nhãn dễ / vừa / khó (xem mục 1.3) |
+| D4 | **Duyệt quy tắc nén/giãn luồng** | Bạn đã chọn "cả $\rho$ và $\gamma$ đều là siêu tham số", nhưng dạng cụ thể $d_k^{\,p}$ là đề xuất của tôi. Cần duyệt dạng này và cách tìm $p$ |
+| D5 | **Cách xử lý khi không đạt $\gamma$ mục tiêu** | Đề xuất: giữ instance và ghi $\gamma$ thật đạt được, không loại mạng (ví dụ `pioro40` gần như không đổi theo $p$). Chưa duyệt |
+| D6 | **Các mục SNDlib còn mở** | (a) luồng không tự đi nổi thì loại hay cắt giá trị; (b) dùng dung lượng lắp sẵn và nhiều module hay chỉ module đầu; (c) có tôn trọng giới hạn hop (3 file) không |
+| D7 | **Có cập nhật `docs/PROJECT_ARCHITECTURE.md` không** | Mục 7 vẫn ghi loader Topology Zoo "chờ kiểm tra", và sơ đồ luồng dữ liệu còn theo cách cũ (co demand, `target_util`) |
+
+### 1.2 Việc cài đặt (sau khi D1 được duyệt)
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| I1 | Tải REPETITA vào `data/raw/`, ghi sha256 vào `MANIFEST.json` | Thêm nguồn vào `scripts/download_data.py`, ghim commit `9426854a948663a363b8afaad1417e95b188ec4d`, chỉ lấy thư mục `2016TopologyZooUCL_inverseCapacity` (khoảng 62 MB) |
+| I2 | Loader REPETITA (`src/core/loaders/`) | Đọc `.graph` và `.demands`; bỏ nút ở tọa độ (0, 0); gộp hai cạnh có hướng thành một link vô hướng; xóa 9 mạng trống; bỏ luồng giữa hai mảnh; sinh 5 instance mỗi mạng |
+| I3 | Hiệu chuẩn $\rho$ và $\gamma$ trong `uav.py` | Thay `target_util` và `max_demand_frac`. LP mức sử dụng tối đa viết theo từng cạnh, không phụ thuộc danh sách đường. Áp dụng cho cả SNDlib và REPETITA |
+| I4 | Sửa `src/events/generator.py` | `uav_shutdown` chỉ chọn UAV trung chuyển và không phải điểm khớp; mạng không có UAV như vậy thì bỏ loại này; `link_failure` không chọn cạnh cầu; dừng sớm khi hết sự kiện an toàn |
+| I5 | Cận dưới LP và baseline MILP | LP làm cận dưới; MILP (HiGHS) làm baseline. Còn phụ thuộc D2 |
+| I6 | Cập nhật `configs/*.yaml` | Thêm $\rho$, $\gamma$, nguồn dữ liệu, các ma trận lưu lượng; không hard-code (theo `CLAUDE.md`) |
+| I7 | Kiểm thử `pytest` | Bộ đọc (Abilene), bỏ nút (0, 0), gộp cạnh có hướng, bỏ luồng giữa các mảnh, tên 5 instance, hiệu chuẩn $\rho$ đúng sai số cho phép, sự kiện không tắt nguồn/đích và không cắt đứt mạng |
+| I8 | Viết giả định vào báo cáo (U7) | Danh sách 9 giả định ở `docs/datasets/datasets_to_uav.md` mục 9 |
+
+### 1.3 Thí nghiệm và kiểm chứng còn thiếu
+
+| # | Việc | Vì sao |
+|---|---|---|
+| V1 | Thử nhỏ để chốt các mức $\rho$, $\gamma$ trên 5–6 mạng đại diện | Mới có số đo trên 4 mạng SNDlib, một seed, MILP giới hạn 20 giây, 20 lộ trình mỗi luồng. Chưa chạy trên dữ liệu REPETITA |
+| V2 | Chạy lại các thí nghiệm trên mạng `brain` (14.311 luồng) | Chưa chạy vì sinh danh sách đường quá chậm |
+| V3 | Kiểm tra độ nhạy hệ số phạt bỏ luồng ($10\times\to100\times$) | Chưa chạy |
+| V4 | Đo số sự kiện thực hiện được khi chỉ yêu cầu các đầu cuối liên thông | Mới đo khi yêu cầu mọi nút liên thông |
+| V5 | Đo sự thay đổi số cầu và nút lá sau khi bỏ nút (0, 0) | Chưa đo |
+| V6 | Đối chiếu sha256 các file SNDlib với bản chính thức | Hiện lấy từ bản sao GitHub vì trang chính thức lỗi chứng chỉ |
+| V7 | Hiểu vì sao hai thư mục `inverseCapacity` và `unary` có ma trận lưu lượng khác nhau | Hiện chỉ biết chúng khác nhau; chọn `inverseCapacity` theo ví dụ trong README của REPETITA |
+| V8 | Xác nhận đơn vị của `bw` và `delay` trong REPETITA | Hiện chỉ là suy luận |
+| V9 | Giấy phép phần dữ liệu REPETITA bổ sung | Chưa có giấy phép riêng trong kho; có thể hỏi tác giả nếu cần đăng lại dữ liệu đã chỉnh sửa |
+| V10 | Thí nghiệm riêng về "UAV tự ngắt" nếu cần thêm bằng chứng | Hiện chỉ 5/26 mạng SNDlib thử được loại sự kiện này và không mạng REPETITA nào. Cách chia đầu cuối / trung chuyển bằng $\tau$ đã bị bỏ, có thể xét lại nếu cần |
+| V11 | Thí nghiệm warm start cho MILP và MILP có $\lambda>0$ | Là đối thủ trực tiếp của ý tưởng "giữ lời giải cũ rồi sửa"; chưa thử |
+
+### 1.4 Lưu ý cho phần thống kê
+
+- 5 instance của cùng một mạng chung bản đồ nên **không độc lập**. Kiểm định phải ghép cặp trên từng mạng hoặc gom theo mạng.
+- Tổng số lần chạy = số instance × số seed sự kiện × số mức độ nặng nhẹ; khi chạy thử cần chọn tập con mạng.
+- Kết quả "UAV tự ngắt" phải báo cáo tách theo loại sự kiện, vì các mạng khác nhau có tập loại sự kiện khác nhau.
+
+## 2. Quyết định đã chốt (2026-10-24)
+
+### Bài toán và mô hình
+
+| Quyết định | Lý do ngắn |
+|---|---|
+| Bài toán nhiều luồng, mỗi luồng có nguồn và đích riêng, **không tách luồng** | Khớp SNDlib (`SINGLE_PATH`) và bài toán động của Lamothe et al. |
+| LP làm cận dưới; MILP làm baseline (U8) | Đo được chất lượng lời giải so với cận; MILP giải tối ưu trong vài giây ở cấu hình hiện tại |
+| Ghi rõ giả định trong báo cáo (U7) | Nhiều lựa chọn là của nhóm, không có nguồn |
+
+### Chuyển dataset
+
+| Quyết định | Lý do ngắn |
+|---|---|
+| Thêm hai siêu tham số $\rho$ (mức tải) và $\gamma$ (cỡ luồng), thay `target_util` và `max_demand_frac` (U1) | Luồng điển hình chỉ bằng khoảng 0,6% link nên ràng buộc không tách luồng gần như vô nghĩa; 8/26 mạng tầm thường ở `target_util` 0,3 |
+| Cả $\rho$ và $\gamma$ đều là siêu tham số, thêm quy tắc nén/giãn luồng (câu γ, cách ii) | Giữ đúng nguyên văn U1. Dạng $d^p$ cụ thể vẫn là đề xuất (D4) |
+| Topology Zoo lấy qua **REPETITA**, thư mục `inverseCapacity` | Có sẵn dung lượng và lưu lượng đã công bố nên ít phải tự đặt |
+| Chỉ bỏ nút ở tọa độ (0, 0), **không thêm bộ lọc nào khác** | (0, 0) là chỗ giữ chỗ cho "chưa biết vị trí"; giữ nó làm link thật ngắn đi trung vị 5,4 lần. Không giữ riêng mảnh lớn nhất, không loại mạng nhỏ |
+| Xóa 9 mạng mà mọi nút ở (0, 0) | Không còn nút nào. Còn 251 mạng |
+| R1-a: giữ mọi nút; luồng giữa hai mảnh không nối nhau không đưa vào bài toán | Luồng không có đường thì thuật toán nào cũng không giải được |
+| R2-a: dùng cả 5 ma trận lưu lượng; mỗi (mạng, ma trận) là một instance riêng | Năm ma trận khác nhau thật (tương quan trung vị 0,42); hỗ trợ yêu cầu 20–30 lần chạy |
+| R3-a: giữ mô hình vô hướng, dung lượng một chiều làm dung lượng chung | Không đổi mô hình bài toán; hệ số nhân bị triệt tiêu nhờ hiệu chuẩn theo $\rho$ |
+| R4-a: giữ nguyên nút trùng vị trí | Không thêm bước chỉnh sửa; hệ quả: 91/251 mạng có link gần miễn phí |
+
+### Sự kiện
+
+| Quyết định | Lý do ngắn |
+|---|---|
+| Sự kiện **không bao giờ** làm chết nguồn hoặc đích của luồng (U3) | Luồng mất đầu mút thì thuật toán nào cũng không cứu được, chỉ gây nhiễu so sánh |
+| Câu 3, phương án B: chỉ mạng có UAV chỉ trung chuyển mới bật `uav_shutdown`; mạng khác giữ nguyên | Không đổi dữ liệu, không có tham số $\tau$ mới. Cái giá: chỉ 5/26 mạng SNDlib và không mạng REPETITA nào thử được loại sự kiện này |
+| Sự kiện không cắt đứt mạng; số sự kiện thích ứng theo mạng (U4) | Mạng Zoo rất thưa: sau 10 sự kiện ngẫu nhiên trung vị 55% số cặp nút mất liên thông (SNDlib: 6%) |
+
+### Không làm
+
+| Mục | Ghi chú |
+|---|---|
+| U2: lập lại danh sách đường sau sự cố | Chưa cần; biểu diễn đường đi chưa chốt (D2) |
+| U6: sự kiện hư hại một phần theo UAV | Chưa cần |
+| Cách chia đầu cuối / trung chuyển bằng $\tau$ | Đã thay bằng phương án B |
+
+## 3. Tóm tắt phát hiện số liệu (làm căn cứ)
+
+Tất cả đo bằng code của repo hoặc script thử nghiệm ngoài repo, thường với một seed. Chi tiết và giới hạn: `docs/HYPERPARAMETERS.md` mục 8 và `docs/datasets/`.
+
+- Dữ liệu thô SNDlib không dùng thẳng được: chỉ 6/25 mạng (trừ `brain`) chở được hết lưu lượng; 15/26 mạng có luồng lớn hơn link lớn nhất.
+- Ở `target_util` 0,3, MILP giải tối ưu 17/17 mạng cần tối ưu trong tối đa 3,4 giây; khoảng cách so với cận LP từ 0% đến 1,6%. Ở tải cao (0,8–0,95) MILP bắt đầu hết giờ, nhưng lời giải vẫn sát cận LP (tối đa 1,14% ở 4 mạng thử).
+- Topology Zoo mỏng manh hơn SNDlib: trung vị 22,7% nút là lá và 28,6% cạnh là cầu (bản TopoHub).
+- Sau 10 sự kiện mức vừa ở SNDlib, trung vị 23,6% luồng còn liên thông nhưng hết 10 lộ trình lập từ đầu; sinh danh sách Yen cho `ta2` mất 8–9,5 giây, trong khi LP chỉ 0,3 giây.
+
+## 4. Trạng thái các công cụ
+
+- Phiên Lavish đã được bạn kết thúc; không mở lại trừ khi bạn yêu cầu. Các trang nằm trong `.lavish/` (chưa nằm trong `.gitignore`).
+- Mã thử nghiệm dùng cho các số đo nằm ngoài repo (scratchpad của phiên làm việc), chưa đưa vào `scripts/`. Nếu cần tái lập, phải đưa chúng vào `scripts/` theo quy ước của dự án.
