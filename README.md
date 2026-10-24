@@ -66,19 +66,50 @@ trong đó:
 
 ## 3. Chuyển dataset thành mạng UAV
 
-Hai dataset: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETITA** (260 mạng, 251 sau khi xóa 9 mạng không còn UAV nào). Mô tả dữ liệu: `docs/datasets/sndlib.md`, `docs/datasets/topology_zoo.md`. Cách chuyển và các giả định: `docs/datasets/datasets_to_uav.md`. Giá trị siêu tham số: `docs/HYPERPARAMETERS.md`.
+Hai dataset: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETITA** (260 mạng, 251 sau khi xóa 9 mạng không còn UAV nào). Mô tả dữ liệu: `docs/datasets/sndlib.md`, `docs/datasets/topology_zoo.md`. Cách chuyển và các giả định: `docs/datasets/datasets_to_uav.md`. Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
 
-> **Trạng thái.** Code hiện chỉ cài đặt cách cũ cho SNDlib (`target_util`, `max_demand_frac`, `uav_shutdown` chọn bất kỳ UAV). Phần REPETITA, $\rho$/$\gamma$ và các quy tắc sự kiện dưới đây **đã chốt nhưng chưa cài đặt**; bảng đối chiếu ở `datasets_to_uav.md` mục 10.
+> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ và cỡ luồng $\gamma$, và các quy tắc sự kiện dưới đây **đã chốt nhưng chưa cài đặt**; bảng đối chiếu ở `docs/datasets/datasets_to_uav.md` mục 10.
+
+### 3.1 Cách chuyển
 
 - **UAV và link.** Mỗi nút là một UAV; tọa độ (lon, lat) được chiếu về vùng $10\times 10$ km. Mỗi link là một đường điểm–điểm, hai chiều dùng chung dung lượng.
 - **Chi phí.** $c_e = \kappa \cdot \mathrm{dist}(u,v)^2$, với $\mathrm{dist}$ tính bằng km và $\kappa$ là `cost_scale`. Dạng bình phương lấy từ suy hao không gian tự do (công suất cần tỉ lệ $d^2$); đây là suy luận của nhóm.
 - **Dung lượng.** SNDlib: module đầu tiên, link song song được gộp và cộng dung lượng. REPETITA: dung lượng một chiều làm dung lượng chung của link vô hướng.
 - **Làm sạch REPETITA.** Bỏ các nút ở tọa độ $(0,0)$ (chưa biết vị trí) cùng link của chúng; giữ nguyên mọi thứ còn lại. Luồng có hai đầu ở hai mảnh không nối nhau không đưa vào bài toán.
-- **Lưu lượng.** Hiệu chuẩn bằng hai siêu tham số: mức tải $\rho$ (link đầy nhất ở lời giải LP cho phép tách luồng đạt $\rho$) và cỡ luồng $\gamma$ (luồng lớn nhất chia dung lượng link trung vị), thay cho `target_util` và `max_demand_frac`. Nếu giữ nguyên tỉ lệ luồng thì hai tham số này không độc lập, nên cần thêm quy tắc nén/giãn độ chênh giữa luồng to và nhỏ.
+- **Lưu lượng.** Hiệu chuẩn bằng hai siêu tham số $\rho$ và $\gamma$ (xem 3.2).
 - **Instance.** SNDlib: 1 instance mỗi mạng. REPETITA: mỗi trong 5 ma trận lưu lượng là một instance riêng. 5 instance cùng mạng không độc lập, nên kiểm định thống kê phải ghép cặp hoặc gom theo mạng.
 - **Pin.** Các dataset không có dữ liệu pin, nên không mô phỏng pin: "UAV hết pin" được mô hình hóa là sự kiện một UAV trung chuyển tự ngắt.
 
-Chi tiết và thống kê từng mạng SNDlib: `data/DATASETS.md`.
+### 3.2 Siêu tham số
+
+Siêu tham số là con số ta tự đặt trước khi chạy vì dữ liệu không cho sẵn. Hai tham số quyết định độ khó của bài toán:
+
+- **Mức tải $\rho$.** Mức sử dụng của link đầy nhất ở lời giải tối ưu của LP cho phép tách luồng (cách đo của REPETITA). $\rho$ gần 0 là đường thoáng, gần 1 là sắp kẹt. Lưu lượng được nhân lên hoặc xuống cho đạt đúng $\rho$.
+- **Cỡ luồng $\gamma$.** Luồng lớn nhất chia cho dung lượng link trung vị. $\gamma$ nhỏ nghĩa là các luồng nhỏ như cát nên việc không được tách luồng ít tốn kém; $\gamma$ lớn nghĩa là có luồng chiếm cả một phần đáng kể link nên việc xếp luồng khó hơn.
+
+Hai tham số đều được đặt trực tiếp. Nếu giữ nguyên tỉ lệ giữa các luồng của dữ liệu thì tăng $\rho$ làm luồng lớn nhất to lên theo, nên để đặt $\gamma$ riêng cần một quy tắc nén hoặc giãn độ chênh giữa luồng to và nhỏ. Dạng cụ thể (lũy thừa $p$ của giá trị luồng) mới là đề xuất, chưa duyệt.
+
+| Tham số | Ý nghĩa | Cách chọn | Giá trị |
+|---|---|---|---|
+| $\rho$ | Mức tải | Quét | Đề xuất 0,6 / 0,8 / 0,95 (chưa chốt) |
+| $\gamma$ | Cỡ luồng | Quét | Đề xuất 0,05 / 0,25 / 0,5 (chưa chốt) |
+| $p$ | Mũ nén/giãn độ chênh giữa các luồng | Tìm sao cho đạt $\gamma$ mục tiêu | Đề xuất, chưa duyệt |
+| $\kappa$ (`cost_scale`) | Đơn giá chi phí theo khoảng cách bình phương | Cố định | 1 |
+| `area_km` | Cạnh vùng thảm họa (km) | Cố định | 10 |
+| $T$ (`n_events`) | Số sự kiện tối đa mỗi kịch bản | Theo yêu cầu dự án | 10 |
+| $\beta$ | Phần dung lượng còn lại khi nghẽn | Theo yêu cầu dự án | 0,3 đến 0,7 |
+| `flow_top_frac` | Khi đứt link, chọn trong top bao nhiêu phần cạnh chở nhiều luồng | Quét | Hiện 0,25; đề xuất quét 0,1 / 0,25 / 0,5 |
+| $M$ | Hệ số phạt bỏ luồng | Quét | Hiện gấp 10 lần chi phí đơn vị lớn nhất; cần kiểm tra độ nhạy |
+| $\lambda$ | Phạt mỗi lần đổi đường | Quét | 0 ở Pha 1 |
+
+Bốn cách chọn một siêu tham số:
+
+- **Cố định:** đổi giá trị chỉ đổi đơn vị, không đổi kết luận (`area_km` và $\kappa$ chỉ nhân mọi chi phí với cùng một hệ số).
+- **Quét:** không có giá trị đúng; chạy vài mức và báo cáo kết quả theo từng mức.
+- **Theo yêu cầu dự án:** đề bài hoặc `CLAUDE.md` đã quy định.
+- **Tự hiệu chuẩn:** chọn mục tiêu rồi để máy tìm giá trị đạt mục tiêu; $\rho$ được hiệu chuẩn theo cách này (nhân lưu lượng cho đến khi LP báo đúng mức tải).
+
+Mọi giá trị đặt trong `configs/*.yaml`, không viết cứng trong code.
 
 ## 4. Cấu trúc
 
