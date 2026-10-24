@@ -1,15 +1,19 @@
 # Kiến trúc dự án
 
-Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qua các module thế nào, và phần nào đã có / chưa có. Phát biểu bài toán nằm ở `README.md`, thống kê dataset ở `data/DATASETS.md`.
+Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qua các module thế nào, và phần nào đã có / chưa có. Phát biểu bài toán nằm ở `README.md`, thống kê dataset ở `data/DATASETS.md`, mô tả dataset và cách chuyển sang mạng UAV ở `docs/datasets/`, siêu tham số ở `docs/HYPERPARAMETERS.md`, quyết định đã chốt và việc cần làm ở `docs/DECISION_LOG.md`.
+
+**Quy ước trạng thái.** Tài liệu phân biệt *đang chạy* (có trong code) với *đã chốt, chưa cài đặt* (đã đồng ý trong phiên làm việc 2026-10-24 nhưng code chưa theo kịp). Chi tiết thiết kế đã chốt: `docs/datasets/datasets_to_uav.md`.
 
 ## 1. Luồng dữ liệu tổng quát
 
 ```
- data/raw/*            file dataset gốc (SNDlib .txt, Topology Zoo .gml)
-      |  loaders/*.py  chỉ đọc cú pháp file
+ data/raw/*            file dataset gốc: SNDlib .txt (đang chạy);
+                       REPETITA .graph/.demands, nguồn Topology Zoo (chưa tải về)
+      |  loaders/*.py  chỉ đọc cú pháp file (REPETITA: chưa viết)
       v
   RawNetwork           nút có tên + tọa độ, link vô hướng, demand
-      |  uav.py        mô hình hóa: tọa độ km, cost, capacity, co demand
+      |  uav.py        mô hình hóa: tọa độ km, cost, capacity, lưu lượng
+      |                (đang chạy: co theo target_util; đã chốt: hiệu chuẩn rho, gamma)
       v
   (Network, [Demand])  bài toán ở thời điểm t = 0
       |  events/generator.py     sinh chuỗi sự kiện, áp dụng từng bước
@@ -40,6 +44,7 @@ dynamic_mcf_uav/
 │   └── describe_data.py      sinh data/DATASETS.md
 ├── data/
 │   ├── raw/{sndlib,topology_zoo}/   dataset gốc, MANIFEST.json
+│   │                                (topology_zoo = bản TopoHub, 203 mạng; REPETITA sẽ thêm vào raw/repetita/)
 │   └── DATASETS.md
 ├── src/
 │   ├── core/                 mô hình bài toán + chấm điểm (đã có)
@@ -50,6 +55,11 @@ dynamic_mcf_uav/
 ├── results/                  kết quả thô CSV/JSON (chưa có)
 ├── figures/                  hình (chưa có)
 └── docs/                     tài liệu
+    ├── PROJECT_ARCHITECTURE.md   tài liệu này
+    ├── HYPERPARAMETERS.md        siêu tham số: ý nghĩa, cách chọn, giá trị đề xuất
+    ├── DECISION_LOG.md           quyết định đã chốt và việc cần làm tiếp
+    ├── datasets/                 sndlib.md, topology_zoo.md, datasets_to_uav.md
+    └── references/               paper tham khảo
 ```
 
 ## 3. Các module trong `src/core/`
@@ -59,7 +69,8 @@ dynamic_mcf_uav/
 | `network.py` | Kiểu dữ liệu `Network`, `Demand`, `Solution`. `Network` bất biến; sự kiện tạo bản sao mới bằng `with_changes`. |
 | `loaders/base.py` | `RawNetwork`, `RawLink`, `RawDemand`: dạng trung gian, không phụ thuộc định dạng file. |
 | `loaders/sndlib.py` | Đọc định dạng SNDlib native (NODES, LINKS, DEMANDS). Bỏ qua META và ADMISSIBLE_PATHS. |
-| `uav.py` | `build_instance(raw, cfg, seed)`: chiếu tọa độ về vùng 10x10 km, cost = khoảng cách bình phương, capacity = module 1 (gộp link song song), co demand, tùy chọn lấy mẫu K demand. |
+| `loaders/repetita.py` | **Chưa có.** Đã chốt: đọc `.graph` và `.demands` của REPETITA (bộ `inverseCapacity`), bỏ nút ở tọa độ (0, 0), gộp hai cạnh có hướng thành một link vô hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh không nối nhau, sinh 5 instance mỗi mạng (mỗi ma trận một instance). |
+| `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: chiếu tọa độ về vùng 10x10 km, cost = khoảng cách bình phương, capacity = module 1 (gộp link song song), co demand theo `target_util` rồi cắt ở `max_demand_frac`, tùy chọn lấy mẫu K demand. *Đã chốt, chưa cài đặt:* thay `target_util` và `max_demand_frac` bằng hiệu chuẩn mức tải $\rho$ và cỡ luồng $\gamma$ (bằng LP cho phép tách luồng, viết theo từng cạnh), dùng cho cả hai dataset. |
 | `paths.py` | Yen k đường rẻ nhất (`candidate_paths`), định tuyến đường rẻ nhất (`cheapest_path_solution`), cost một đường, đổi đường cạnh sang dãy nút. |
 | `evaluate.py` | `evaluate(...) -> EvalResult` và `default_params(...)`. Định nghĩa chính xác từng đại lượng nằm trong docstring đầu file. |
 | `utils.py` | `load_config`, `make_rng(seed, *stream)`, `EvalCounter` (đếm số lần gọi fitness để so sánh cùng ngân sách). |
@@ -86,6 +97,11 @@ dynamic_mcf_uav/
   - `link_failure`: chọn trong 25% cạnh chở nhiều luồng nhất (tính bằng định tuyến đường rẻ nhất).
   - `congestion`: chọn ngẫu nhiên đều các cạnh dùng được, nhân dung lượng với hệ số ngẫu nhiên.
   - `uav_shutdown`: chọn ngẫu nhiên đều một UAV còn sống.
+
+  Ba nhánh trên là phiên bản **đang chạy**. Quy tắc **đã chốt, chưa cài đặt**:
+  - `uav_shutdown` chỉ chọn UAV trung chuyển (không phải nguồn hoặc đích của luồng nào) và không phải điểm khớp; mạng không có UAV như vậy thì không có loại sự kiện này (đo: 5/26 mạng SNDlib có, không mạng REPETITA nào có vì luồng giữa mọi cặp nút).
+  - `link_failure` không chọn cạnh cầu. Sự kiện nói chung không được làm mất liên thông một cặp nút còn liên thông.
+  - Số sự kiện tối đa là `n_events`; dừng sớm khi mạng hết sự kiện an toàn.
 - `replay(network, events)` dựng lại chuỗi mạng G_1..G_T.
 - Cùng seed thì cùng kịch bản, nên mọi thuật toán gặp đúng cùng chuỗi sự kiện. Kịch bản **không** phụ thuộc lời giải của thuật toán đang chạy.
 - Dataset không có dữ liệu pin, nên không mô phỏng pin; "hết pin" chỉ là một UAV tự ngắt ngẫu nhiên.
@@ -106,14 +122,17 @@ Chạy: `uv run pytest`.
 
 | Hạng mục | Ghi chú |
 |---|---|
-| Loader Topology Zoo / Internet2 / GEANT | File GML đã tải, chờ kiểm tra rồi mới viết; cần sinh demand và dung lượng vì file không có |
-| Cận dưới LP (cho phép tách luồng) | Dự kiến dùng SciPy HiGHS |
-| Baseline Pha 1 | Chưa chốt |
+| Loader REPETITA (Topology Zoo) | Đã chốt dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng; cần kế hoạch được duyệt trước khi viết. Gồm tải về `data/raw/` và ghi sha256. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
+| Hiệu chuẩn $\rho$, $\gamma$ | Thay `target_util` và `max_demand_frac`. Các mức và quy tắc nén/giãn luồng chưa chốt (`docs/HYPERPARAMETERS.md`) |
+| Sửa `events/generator.py` | Theo quy tắc ở mục 4 |
+| Cận dưới LP (cho phép tách luồng) và baseline MILP | Đã chốt: LP làm cận dưới, MILP làm baseline. Dự kiến dùng SciPy HiGHS. Phụ thuộc biểu diễn đường đi |
+| Biểu diễn đường đi | Chưa chốt: danh sách Yen dùng chung (hiện trong `paths.py`) hay mô hình theo từng cạnh |
+| Baseline Pha 1 (thuật toán) | Chưa chốt |
 | Thuật toán đề xuất (sửa lời giải cũ rồi cải thiện) | Pha 2 |
 | `src/experiments/` | Chạy 20-30 seed, kiểm định thống kê, lưu CSV, vẽ hình |
 
 ## 8. Cách thêm thành phần mới
 
-- **Dataset mới**: thêm `loaders/<tên>.py` trả về `RawNetwork`; nếu thiếu capacity hoặc demand thì xử lý trong `uav.py`, không xử lý trong loader.
+- **Dataset mới**: thêm `loaders/<tên>.py` trả về `RawNetwork`; nếu thiếu capacity hoặc demand thì xử lý trong `uav.py`, không xử lý trong loader. Việc làm sạch riêng của một dataset (ví dụ bỏ nút ở tọa độ (0, 0) của REPETITA) đặt trong bước chuẩn bị của dataset đó và phải ghi vào `docs/datasets/datasets_to_uav.md`.
 - **Thuật toán mới**: thêm `algorithms/<tên>.py` với giao diện chung `solve(network, demands, old_solution, time_limit)`; mọi chấm điểm gọi `evaluate`, đếm lần gọi bằng `EvalCounter`; tham số đặt trong `configs/`.
 - **Loại sự kiện mới**: thêm nhánh trong `apply_event` và `_make_event`, thêm trọng số vào `configs/events.yaml`.
