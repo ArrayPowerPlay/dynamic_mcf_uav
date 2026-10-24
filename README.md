@@ -46,9 +46,11 @@ Mạng $G_t=(V_t,E_t)$ đổi theo chuỗi $T$ sự kiện $\varepsilon_1,\dots,
 
 | Sự kiện | Tác động lên $G_t$ |
 |---|---|
-| `link_failure` | xóa một số cạnh, chọn trong các cạnh đang chở nhiều luồng |
+| `link_failure` | xóa 1–3 cạnh, chọn trong các cạnh đang chở nhiều luồng, trừ cạnh cầu (xóa nó sẽ cắt đứt mạng) |
 | `congestion` | 1–3 cạnh giảm dung lượng, $u_e \leftarrow \beta u_e$ với $\beta \in [0.3, 0.7]$ |
-| `uav_shutdown` | một UAV chọn ngẫu nhiên tự ngắt: xóa UAV đó cùng mọi cạnh nối với nó |
+| `uav_shutdown` | một UAV **trung chuyển** tự ngắt: xóa UAV đó cùng mọi cạnh nối với nó. Chỉ chọn UAV không phải nguồn hoặc đích của luồng nào và không phải điểm khớp. Mạng không có UAV như vậy thì không có loại sự kiện này |
+
+Mỗi kịch bản có tối đa $T=10$ sự kiện, dừng sớm nếu mạng không còn sự kiện nào an toàn, với ba mức nhẹ / vừa / nặng.
 
 Sau mỗi sự kiện, từ lời giải cũ $S_{t-1}$ cần lời giải mới $S_t$ cho $G_t$:
 
@@ -59,20 +61,24 @@ $$
 trong đó:
 
 - $\mathrm{churn}(S_t,S_{t-1})$ = số luồng $k$ có $P_k^{t} \ne P_k^{t-1}$, tức là số luồng bị đổi đường; $\lambda \ge 0$ (với Pha 1, $\lambda = 0$).
-- $\mathrm{Drop}(S_t)$ là tập luồng bị bỏ, $M$ là hệ số phạt rất lớn. Luồng có nguồn hoặc đích đã chết, hoặc không còn đường, được phép bỏ.
+- $\mathrm{Drop}(S_t)$ là tập luồng bị bỏ, $M$ là hệ số phạt rất lớn. Sự kiện không bao giờ làm chết nguồn hoặc đích và không làm mất liên thông một cặp nút còn liên thông, nên mọi luồng luôn còn ít nhất một đường; việc bỏ luồng chỉ là lối thoát khi thuật toán không tìm được lời giải thỏa dung lượng.
 - $S_t$ **hợp lệ** (feasible) khi mọi $P_k$ là đường đơn chỉ đi qua cạnh còn dùng được và $\mathrm{overload}=0$.
 
 ## 3. Chuyển dataset thành mạng UAV
 
-SNDlib (sau này thêm Topology Zoo, Internet2/GEANT) được chuyển thành mạng UAV bởi `src/core/uav.py` với tham số trong `configs/uav.yaml`:
+Hai dataset: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETITA** (260 mạng, 251 sau khi xóa 9 mạng không còn UAV nào). Mô tả dữ liệu: `docs/datasets/sndlib.md`, `docs/datasets/topology_zoo.md`. Cách chuyển và các giả định: `docs/datasets/datasets_to_uav.md`. Giá trị siêu tham số: `docs/HYPERPARAMETERS.md`.
 
-- Mỗi nút là một UAV; tọa độ (lon, lat) được chiếu về vùng $10\times 10$ km.
-- Chi phí cạnh $c_e = \gamma \cdot \mathrm{dist}(u,v)^2$, với $\mathrm{dist}(u,v)$ là khoảng cách hai UAV tính bằng km và $\gamma$ là `cost_scale`.
-- Dung lượng $u_e$ lấy theo module đầu tiên của SNDlib; các link song song được gộp, cộng dung lượng.
-- Lưu lượng $d_k$ được co lại sao cho mức sử dụng trung bình khi định tuyến đường rẻ nhất bằng `target_util`, rồi cắt ở `max_demand_frac` $\times$ dung lượng trung vị.
-- Các dataset không có dữ liệu pin, nên không mô phỏng pin: "UAV hết pin" được mô hình hóa là một sự kiện ngẫu nhiên khiến một UAV tự ngắt.
+> **Trạng thái.** Code hiện chỉ cài đặt cách cũ cho SNDlib (`target_util`, `max_demand_frac`, `uav_shutdown` chọn bất kỳ UAV). Phần REPETITA, $\rho$/$\gamma$ và các quy tắc sự kiện dưới đây **đã chốt nhưng chưa cài đặt**; bảng đối chiếu ở `datasets_to_uav.md` mục 10.
 
-Chi tiết và thống kê từng mạng: `data/DATASETS.md`.
+- **UAV và link.** Mỗi nút là một UAV; tọa độ (lon, lat) được chiếu về vùng $10\times 10$ km. Mỗi link là một đường điểm–điểm, hai chiều dùng chung dung lượng.
+- **Chi phí.** $c_e = \kappa \cdot \mathrm{dist}(u,v)^2$, với $\mathrm{dist}$ tính bằng km và $\kappa$ là `cost_scale`. Dạng bình phương lấy từ suy hao không gian tự do (công suất cần tỉ lệ $d^2$); đây là suy luận của nhóm.
+- **Dung lượng.** SNDlib: module đầu tiên, link song song được gộp và cộng dung lượng. REPETITA: dung lượng một chiều làm dung lượng chung của link vô hướng.
+- **Làm sạch REPETITA.** Bỏ các nút ở tọa độ $(0,0)$ (chưa biết vị trí) cùng link của chúng; giữ nguyên mọi thứ còn lại. Luồng có hai đầu ở hai mảnh không nối nhau không đưa vào bài toán.
+- **Lưu lượng.** Hiệu chuẩn bằng hai siêu tham số: mức tải $\rho$ (link đầy nhất ở lời giải LP cho phép tách luồng đạt $\rho$) và cỡ luồng $\gamma$ (luồng lớn nhất chia dung lượng link trung vị), thay cho `target_util` và `max_demand_frac`. Nếu giữ nguyên tỉ lệ luồng thì hai tham số này không độc lập, nên cần thêm quy tắc nén/giãn độ chênh giữa luồng to và nhỏ.
+- **Instance.** SNDlib: 1 instance mỗi mạng. REPETITA: mỗi trong 5 ma trận lưu lượng là một instance riêng. 5 instance cùng mạng không độc lập, nên kiểm định thống kê phải ghép cặp hoặc gom theo mạng.
+- **Pin.** Các dataset không có dữ liệu pin, nên không mô phỏng pin: "UAV hết pin" được mô hình hóa là sự kiện một UAV trung chuyển tự ngắt.
+
+Chi tiết và thống kê từng mạng SNDlib: `data/DATASETS.md`.
 
 ## 4. Cấu trúc
 
@@ -80,6 +86,7 @@ Chi tiết và thống kê từng mạng: `data/DATASETS.md`.
 configs/        uav.yaml, events.yaml
 scripts/        download_data.py, describe_data.py
 data/raw/       dataset gốc (MANIFEST.json có sha256)    data/DATASETS.md
+docs/           PROJECT_ARCHITECTURE.md, HYPERPARAMETERS.md, datasets/, references/
 src/core/       network.py  loaders/  uav.py  paths.py  evaluate.py  utils.py
 src/events/     generator.py (sinh và áp dụng sự kiện)
 src/algorithms/ (chưa làm)     src/experiments/ (chưa làm)
