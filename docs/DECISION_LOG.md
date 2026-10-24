@@ -31,7 +31,7 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | I5 | Cận dưới LP và baseline MILP | LP làm cận dưới; MILP (HiGHS) làm baseline. Còn phụ thuộc D2 |
 | I6 | Cập nhật `configs/*.yaml` | Thêm $\rho$, $\gamma$, nguồn dữ liệu, các ma trận lưu lượng; không hard-code (theo `CLAUDE.md`) |
 | I7 | Kiểm thử `pytest` | Bộ đọc (Abilene), bỏ nút (0, 0), gộp cạnh có hướng, bỏ luồng giữa các mảnh, tên 5 instance, hiệu chuẩn $\rho$ đúng sai số cho phép, sự kiện không tắt nguồn/đích và không cắt đứt mạng |
-| I8 | Viết giả định vào báo cáo (U7) | Danh sách 9 giả định ở `docs/datasets/datasets_to_uav.md` mục 9 |
+| I8 | Viết giả định vào báo cáo (U7) | Danh sách 9 giả định ở `docs/DATASETS_TO_UAV.md` mục 9 |
 
 ### 1.3 Thí nghiệm và kiểm chứng còn thiếu
 
@@ -97,7 +97,7 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 
 ## 3. Tóm tắt phát hiện số liệu (làm căn cứ)
 
-Tất cả đo bằng code của repo hoặc script thử nghiệm ngoài repo, thường với một seed. Chi tiết và giới hạn: `docs/HYPERPARAMETERS.md` mục 9 và `docs/datasets/`.
+Tất cả đo bằng code của repo hoặc script thử nghiệm ngoài repo, thường với một seed. Chi tiết và giới hạn: `docs/HYPERPARAMETERS.md` mục 7–8 và `docs/DATASETS_TO_UAV.md` mục 8–9.
 
 - Dữ liệu thô SNDlib không dùng thẳng được: chỉ 6/25 mạng (trừ `brain`) chở được hết lưu lượng; 15/26 mạng có luồng lớn hơn link lớn nhất.
 - Ở `target_util` 0,3, MILP giải tối ưu 17/17 mạng cần tối ưu trong tối đa 3,4 giây; khoảng cách so với cận LP từ 0% đến 1,6%. Ở tải cao (0,8–0,95) MILP bắt đầu hết giờ, nhưng lời giải vẫn sát cận LP (tối đa 1,14% ở 4 mạng thử).

@@ -1,6 +1,6 @@
 # Từ dataset đến mạng UAV: cách ta mô hình hóa
 
-Tài liệu này mô tả cách biến dữ liệu mạng viễn thông (SNDlib, Topology Zoo qua REPETITA) thành một instance của bài toán trong `README.md`. Mô tả dữ liệu gốc nằm ở `sndlib.md` và `topology_zoo.md`; giá trị các siêu tham số nằm ở `../HYPERPARAMETERS.md`.
+Tài liệu này mô tả cách biến dữ liệu mạng viễn thông (SNDlib, Topology Zoo qua REPETITA) thành một instance của bài toán trong `README.md`. Mô tả dữ liệu gốc nằm ở `datasets/sndlib.md` và `datasets/topology_zoo.md`; giá trị các siêu tham số nằm ở `HYPERPARAMETERS.md`.
 
 **Quy ước trạng thái.** Mỗi mục ghi rõ nó thuộc loại nào, vì code chưa theo kịp thiết kế:
 
@@ -15,7 +15,7 @@ Tài liệu này mô tả cách biến dữ liệu mạng viễn thông (SNDlib,
 
 Hai dataset chỉ cho một phần bài toán:
 
-- SNDlib có bản đồ, luồng và dung lượng, nhưng dung lượng là mức khởi điểm có thể mở rộng (bài toán gốc là thiết kế mạng). Lấy nguyên số liệu thì phần lớn lưu lượng không chở nổi (xem `sndlib.md` mục 7).
+- SNDlib có bản đồ, luồng và dung lượng, nhưng dung lượng là mức khởi điểm có thể mở rộng (bài toán gốc là thiết kế mạng). Lấy nguyên số liệu thì phần lớn lưu lượng không chở nổi (xem `datasets/sndlib.md` mục 7).
 - Topology Zoo gốc chỉ có bản đồ. REPETITA bổ sung dung lượng và lưu lượng nhưng thiết kế cho bài toán cho phép tách luồng.
 
 Các paper dùng hai dataset này cho bài toán định tuyến với dung lượng cố định đều tự đặt hoặc thay dung lượng và lưu lượng (Chekuri et al.; REPETITA; NCFlow, POP, Teal). Vì vậy, thang đo tổng thể của lưu lượng là một lựa chọn của ta và phải công bố rõ, hoặc quét nhiều mức. Dataset không tự quy định độ khó của bài toán.
@@ -52,7 +52,7 @@ Nguyên tắc chung: **chỉ sửa dữ liệu khi bắt buộc**. Mọi bước
 
 ### 4.1 Làm sạch dữ liệu REPETITA — [Đã chốt]
 
-- **Bỏ nút ở tọa độ (0, 0)** cùng các link nối vào chúng (chỗ giữ chỗ cho "chưa biết vị trí"; xem `topology_zoo.md` mục 3.3). Không thêm bộ lọc nào khác: không giữ riêng mảnh liên thông lớn nhất, không loại mạng nhỏ.
+- **Bỏ nút ở tọa độ (0, 0)** cùng các link nối vào chúng (chỗ giữ chỗ cho "chưa biết vị trí"; xem `datasets/topology_zoo.md` mục 3.3). Không thêm bộ lọc nào khác: không giữ riêng mảnh liên thông lớn nhất, không loại mạng nhỏ.
 - **Xóa 9 mạng** có mọi nút ở (0, 0) vì không còn nút nào (Cudi, Azrena, Harnet, Twaren, Uninet, Singaren, Ai3, JanetExternal, Nsfcnet). Còn 251 mạng.
 - **R1-a:** 34 mạng bị chia nhiều mảnh vẫn giữ nguyên mọi nút. Luồng có nguồn và đích ở hai mảnh khác nhau không có đường nào, nên **không đưa vào bài toán** (trung vị 24% luồng ở các mạng đó).
 - **R3-a:** hai cạnh có hướng $(u\to v)$ và $(v\to u)$ gộp thành một link vô hướng; dung lượng một chiều là dung lượng chung. Ở cả 260 mạng hai chiều có cùng dung lượng. Hệ quả: lưu lượng hai chiều cùng đè lên một link, nên mạng chặt hơn dữ liệu gốc. Vì ta hiệu chuẩn lưu lượng theo $\rho$, hệ số nhân của dung lượng (c hay 2c) không ảnh hưởng độ khó.
@@ -79,27 +79,16 @@ Nguyên tắc chung: **chỉ sửa dữ liệu khi bắt buộc**. Mọi bước
 
 ## 5. Hiệu chuẩn lưu lượng: $\rho$ và $\gamma$ — [Đã chốt] tham số, [Đề xuất] cách tính
 
-Hai siêu tham số điều khiển độ khó của instance (quyết định U1, và cách (ii) của câu γ: **cả hai đều là siêu tham số**).
+Hai siêu tham số điều khiển độ khó của instance (quyết định U1, và cách (ii) của câu γ: **cả hai đều là siêu tham số**): $\rho$ là mức tải, $\gamma$ là cỡ luồng. Định nghĩa, ý nghĩa, ví dụ, số đo thử và các mức đề xuất nằm ở `HYPERPARAMETERS.md` mục 3–5; ở đây chỉ ghi vị trí của bước này trong quy trình.
 
-| Tham số | Định nghĩa | Ý nghĩa |
-|---|---|---|
-| $\rho$ | Mức sử dụng của link đầy nhất ở lời giải tối ưu của LP **cho phép tách luồng, tối thiểu hóa mức sử dụng tối đa** (định nghĩa cụ thể theo REPETITA là [Đề xuất]) | Mức tải: gần 1 là sắp kẹt |
-| $\gamma$ | Luồng lớn nhất chia cho dung lượng link trung vị | Cỡ luồng: nhỏ như cát hay to như đồ nội thất |
+Quy trình hiệu chuẩn (**[Đề xuất, chưa duyệt]**):
 
-Vì sao cần cả hai (đã đo): luồng điển hình chỉ bằng khoảng 0,6% dung lượng một link, nên ràng buộc "không tách luồng" gần như không tốn thêm gì; MILP chỉ cách cận LP khoảng 0,07%.
-
-**Hai tham số không độc lập** nếu giữ nguyên tỉ lệ giữa các luồng: tăng tải làm luồng lớn nhất to lên theo. Đo ở SNDlib: $\gamma$ trung vị 0,16 / 0,31 / 0,42 khi `target_util` là 0,3 / 0,6 / 0,8. Muốn đặt $\gamma$ riêng cần một quy tắc **nén hoặc giãn** độ chênh giữa luồng to và nhỏ.
-
-**[Đề xuất, chưa duyệt] quy tắc và quy trình:**
-
-1. Thay $d_k$ bằng $d_k^{\,p}$: $p<1$ làm các luồng đều nhau hơn, $p=1$ giữ nguyên, $p>1$ làm luồng to to hơn và nhỏ nhỏ hơn.
-2. Với mỗi $p$, giải LP mức sử dụng tối đa để nhân mọi luồng cho đạt $\rho$, rồi đo $\gamma$.
+1. Với một giá trị $p$, thay $d_k$ bằng $d_k^{\,p}$ để nén hoặc giãn độ chênh giữa luồng to và nhỏ.
+2. Giải LP mức sử dụng tối đa để nhân mọi luồng cho đạt $\rho$, rồi đo $\gamma$.
 3. Tìm $p$ sao cho $\gamma$ đo được bằng $\gamma$ mục tiêu.
 4. Nếu không đạt (xảy ra với mạng có luồng gốc gần như đều nhau), vẫn giữ instance và ghi lại $\gamma$ thật đạt được; **không loại mạng**. Cách xử lý này chưa được bạn duyệt.
 
-Số đo thử (4 mạng SNDlib, $\rho=0{,}95$, 20 lộ trình mỗi luồng, MILP 20 giây, một seed): $p=1$ cho $\gamma$ khoảng 0,33–0,43 (riêng pioro40: 0,01) và MILP hết giờ ở 3/4 mạng nhưng cách cận LP chỉ $\le 0{,}32\%$; $p=2$ cho $\gamma$ 0,7–1,2, khoảng cách LP–MILP 8–14% ở janos-us-ca và buộc phải bỏ 1–2 luồng ở germany50 và ta2; $p=0{,}5$ luôn dễ.
-
-**Các mức cụ thể của $\rho$ và $\gamma$ chưa chốt** (đề xuất quét $\rho\in\{0{,}6;0{,}8;0{,}95\}$, $\gamma\in\{0{,}05;0{,}25;0{,}5\}$); xem `../HYPERPARAMETERS.md`. LP dùng để hiệu chuẩn nên viết theo từng cạnh (không phụ thuộc danh sách đường), vì biểu diễn đường đi chưa chốt — [Đề xuất].
+LP dùng để hiệu chuẩn nên viết theo từng cạnh (không phụ thuộc danh sách đường), vì biểu diễn đường đi chưa chốt — [Đề xuất]. Các mức cụ thể của $\rho$ và $\gamma$ chưa chốt.
 
 ## 6. Instance và thống kê — [Đã chốt]
 
@@ -121,11 +110,49 @@ Quy tắc đã chốt:
 3. **Số sự kiện thích ứng:** dừng sớm khi mạng hết sự kiện an toàn, thay vì ép đủ 10.
 4. Báo cáo kết quả **tách theo loại sự kiện**, vì các mạng khác nhau có tập loại sự kiện khác nhau.
 
+### 7.1 Vì sao chọn phương án B cho quy tắc không tắt nguồn/đích
+
+Vấn đề: ở **21/26** mạng SNDlib, mọi UAV đều là nguồn hoặc đích của ít nhất một luồng. Ba cách đã cân nhắc:
+
+| Cách | Mô tả | Hệ quả |
+|---|---|---|
+| A. Chia $\tau$ cho mọi mạng | Chọn ngẫu nhiên tỉ lệ $\tau$ số UAV làm đầu cuối; giữ luồng giữa các đầu cuối; chỉ tắt UAV còn lại | Mọi mạng thử được "tự ngắt", nhưng bớt phần lớn luồng |
+| B. Chỉ bật ở mạng có UAV trung chuyển thật | Mạng nào có UAV không phải nguồn/đích thì bật "tự ngắt"; mạng khác giữ nguyên, bỏ sự kiện này | Không đổi dữ liệu, nhưng chỉ 5/26 mạng SNDlib thử được "tự ngắt" |
+| C. Kết hợp | B làm thí nghiệm chính, A làm thí nghiệm riêng | Phức tạp nhất, nhiều bằng chứng nhất |
+
+**Đã chốt: B.** Hệ quả cần chấp nhận: "UAV tự ngắt" chỉ thử được ở 5/26 mạng SNDlib và ở không mạng REPETITA nào (luồng giữa mọi cặp UAV nên không có UAV chỉ trung chuyển). Khi báo cáo phải tách kết quả theo loại sự kiện.
+
+Số UAV chỉ trung chuyển ở 5 mạng SNDlib (đếm trên `data/raw/sndlib`):
+
+| Mạng | Số UAV | UAV chỉ trung chuyển | Tắt được mà không chia cắt mạng |
+|---|---|---|---|
+| `brain` | 161 | 33 (20%) | 24 |
+| `ta2` | 65 | 23 (35%) | 23 |
+| `zib54` | 54 | 12 (22%) | 12 |
+| `sun` | 27 | 3 (11%) | 3 |
+| `ta1` | 24 | 5 (21%) | 5 |
+
+Số liệu của cách A (không dùng nữa), đo trên 26 mạng, 20 lần chọn ngẫu nhiên mỗi mạng:
+
+| $\tau$ | Luồng còn lại (trung vị) | Số UAV trung chuyển (trung vị) | Mạng còn $\ge 50$ luồng |
+|---|---|---|---|
+| 0,3 | 8% | 18 | 10/26 |
+| 0,5 | 24% | 13 | 17/26 |
+| 0,7 | 49% | 8 | 20/26 |
+
+### 7.2 Hiện trạng code
+
 Phiên bản đang chạy (`generator.py`) chưa có hai quy tắc đầu: `uav_shutdown` chọn ngẫu nhiên đều bất kỳ UAV còn sống, `link_failure` chọn trong 25% cạnh chở nhiều luồng nhất mà không tránh cạnh cầu.
 
 ## 8. Chỉ số kết quả thử nghiệm liên quan
 
 Với $\rho=0{,}3$ (cấu hình hiện tại), 17/25 mạng SNDlib đã chạy cần tối ưu thật và MILP (HiGHS, 30 giây, 10 lộ trình mỗi luồng) giải tối ưu cả 17 trong 0,0–3,4 giây; khoảng cách so với cận LP từ 0% đến 1,6%. `brain` chưa chạy. Đây là lý do cần $\rho$ cao hơn và $\gamma$ lớn hơn.
+
+Các số đo khác về dữ liệu và sự kiện (SNDlib, code của repo, seed 0, trừ khi ghi khác; script nằm ngoài repo, chưa đưa vào `scripts/`):
+
+- **Dữ liệu thô SNDlib (không co):** 19/25 mạng phải bỏ phần lớn lưu lượng vì dung lượng không đủ; chỉ 6/25 vừa vặn. Ví dụ `abilene`: tổng lưu lượng gấp 5 lần tổng dung lượng, và gấp 17 lần nếu tính cả việc mỗi luồng chiếm dung lượng ở từng link trên đường.
+- **Sự kiện (5 seed):** sau 10 sự kiện mức vừa, trung vị 18,7% luồng có đầu mút bị tắt và 6,0% bị cắt rời (tệ nhất 56,7%). Dung lượng còn lại khoảng 74% / 64% / 52% (nhẹ / vừa / nặng); dung lượng mất khoảng 26% / 36% / 48%.
+- **Lộ trình dự phòng:** sau 10 sự kiện mức vừa, trung vị 23,6% luồng còn liên thông nhưng cả 10 lộ trình lập từ đầu đều hỏng (tệ nhất 38,4%).
 
 ## 9. Giả định và hạn chế (cần nêu trong báo cáo)
 
@@ -138,6 +165,13 @@ Với $\rho=0{,}3$ (cấu hình hiện tại), 17/25 mạng SNDlib đã chạy c
 7. Quy tắc nén/giãn luồng (lũy thừa $p$) do ta đặt; không có nguồn.
 8. Nút trùng vị trí giữ nguyên nên một phần link có chi phí gần 0.
 9. 5 instance cùng mạng không độc lập (mục 6).
+
+Giới hạn của các số đo ở trên:
+
+- Mọi phép đo chạy một seed (trừ phần sự kiện: 5 seed) và trong phạm vi 10 lộ trình mỗi luồng.
+- Số liệu $\tau$ đo trên SNDlib, chưa đo trên mạng Zoo.
+- Số sự kiện thực hiện được dưới quy tắc không cắt đứt chỉ đo khi yêu cầu mọi nút liên thông.
+- Đơn vị và nguồn gốc cột độ trễ của REPETITA chưa rõ. Dữ liệu REPETITA lấy từ bản sao GitHub `svissicchio/Repetita` (commit `9426854a`), chưa đối chiếu bản chính thức. Giấy phép: xem `datasets/topology_zoo.md` mục 2; khi báo cáo phải trích dẫn REPETITA (arXiv 1710.08665) và Topology Zoo, và nêu rõ các chỉnh sửa (bỏ UAV ở (0, 0), đổi sang vô hướng, co lưu lượng theo $\rho$ và $\gamma$).
 
 ## 10. Hiện trạng code so với thiết kế
 
