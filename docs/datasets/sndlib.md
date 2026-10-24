@@ -1,6 +1,6 @@
 # SNDlib: cấu trúc và ý nghĩa các trường
 
-SNDlib (Survivable Network Design Library) là thư viện các mạng viễn thông thật, tạo ra cho bài toán **thiết kế mạng**. Tài liệu này mô tả dữ liệu, không mô tả cách ta dùng nó; phần đó nằm ở `datasets_to_uav.md`. Thống kê từng mạng nằm ở `data/DATASETS.md` (sinh tự động).
+SNDlib (Survivable Network Design Library) là thư viện các mạng viễn thông thật, tạo ra cho bài toán **thiết kế mạng**. Tài liệu này mô tả dữ liệu, không mô tả cách ta dùng nó; phần đó nằm ở `../DATASETS_TO_UAV.md`. Thống kê từng mạng nằm ở `data/DATASETS.md` (sinh tự động).
 
 Nguồn tham khảo: Orlowski, Pióro, Tomaszewski, Wessäly, *SNDlib 1.0, Survivable Network Design Library* (INOC 2007; *Networks* 55(3), 2010). Các câu về mô hình dưới đây đã đối chiếu với bản INOC 2007; các số đếm là đo trực tiếp trên file trong `data/raw/sndlib/`.
 
@@ -137,7 +137,7 @@ Loader `src/core/loaders/sndlib.py` đọc `NODES`, `LINKS`, `DEMANDS` và bỏ 
 | `demand_value`, hai đầu demand | Có | Có |
 | `routing_unit`, `max_path_length` | Không | Không |
 
-Một số quyết định về các trường đang bỏ qua (module nào, dung lượng lắp sẵn, giới hạn hop) **chưa chốt**; xem `datasets_to_uav.md` mục 9.
+Một số quyết định về các trường đang bỏ qua (module nào, dung lượng lắp sẵn, giới hạn hop) **chưa chốt**; xem `../DATASETS_TO_UAV.md` mục 11.
 
 ## 7. Vì sao dữ liệu thô không dùng thẳng được
 

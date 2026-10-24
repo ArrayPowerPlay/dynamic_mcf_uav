@@ -1,6 +1,6 @@
 # Topology Zoo (qua REPETITA): cấu trúc và ý nghĩa các trường
 
-Tài liệu mô tả dữ liệu Topology Zoo mà ta dùng, không mô tả cách chuyển sang mạng UAV (xem `datasets_to_uav.md`).
+Tài liệu mô tả dữ liệu Topology Zoo mà ta dùng, không mô tả cách chuyển sang mạng UAV (xem `../DATASETS_TO_UAV.md`).
 
 ## 1. Ba phiên bản liên quan, và phiên bản ta chọn
 
@@ -19,7 +19,7 @@ Lý do chọn REPETITA: Zoo không có lưu lượng và dung lượng, REPETITA
 - Dữ liệu Topology Zoo gốc: CC BY 4.0 (ghi công, được sửa đổi, kể cả thương mại, không bắt buộc chia sẻ giống) theo kho lưu trữ chính thức `mroughan/InternetTopologyZoo`. Cần trích dẫn Knight et al. (IEEE JSAC 2011).
 - Phần REPETITA bổ sung (dung lượng, độ trễ, ma trận lưu lượng): không tìm thấy giấy phép riêng.
 - Đây là kết quả tra cứu từ file trên GitHub, không phải tư vấn pháp lý.
-- Khi báo cáo: trích dẫn REPETITA (arXiv 1710.08665) và Topology Zoo, và nêu rõ các chỉnh sửa của ta (xem `datasets_to_uav.md`).
+- Khi báo cáo: trích dẫn REPETITA (arXiv 1710.08665) và Topology Zoo, và nêu rõ các chỉnh sửa của ta (xem `../DATASETS_TO_UAV.md`).
 
 ## 3. Cấu trúc dữ liệu REPETITA
 

@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qua các module thế nào, và phần nào đã có / chưa có. Phát biểu bài toán nằm ở `README.md`, thống kê dataset ở `data/DATASETS.md`, mô tả dataset và cách chuyển sang mạng UAV ở `docs/datasets/`, siêu tham số ở `docs/HYPERPARAMETERS.md`, quyết định đã chốt và việc cần làm ở `docs/DECISION_LOG.md`.
 
-**Quy ước trạng thái.** Tài liệu phân biệt *đang chạy* (có trong code) với *đã chốt, chưa cài đặt* (đã đồng ý trong phiên làm việc 2026-10-24 nhưng code chưa theo kịp). Chi tiết thiết kế đã chốt: `docs/datasets/datasets_to_uav.md`.
+**Quy ước trạng thái.** Tài liệu phân biệt *đang chạy* (có trong code) với *đã chốt, chưa cài đặt* (đã đồng ý trong phiên làm việc 2026-10-24 nhưng code chưa theo kịp). Chi tiết thiết kế đã chốt: `docs/DATASETS_TO_UAV.md`.
 
 ## 1. Luồng dữ liệu tổng quát
 
@@ -57,8 +57,9 @@ dynamic_mcf_uav/
 └── docs/                     tài liệu
     ├── PROJECT_ARCHITECTURE.md   tài liệu này
     ├── HYPERPARAMETERS.md        siêu tham số: ý nghĩa, cách chọn, giá trị đề xuất
+    ├── DATASETS_TO_UAV.md        cách chuyển dataset thành mạng UAV, sự kiện, giả định
     ├── DECISION_LOG.md           quyết định đã chốt và việc cần làm tiếp
-    ├── datasets/                 sndlib.md, topology_zoo.md, datasets_to_uav.md
+    ├── datasets/                 sndlib.md, topology_zoo.md
     └── references/               paper tham khảo
 ```
 
@@ -133,6 +134,6 @@ Chạy: `uv run pytest`.
 
 ## 8. Cách thêm thành phần mới
 
-- **Dataset mới**: thêm `loaders/<tên>.py` trả về `RawNetwork`; nếu thiếu capacity hoặc demand thì xử lý trong `uav.py`, không xử lý trong loader. Việc làm sạch riêng của một dataset (ví dụ bỏ nút ở tọa độ (0, 0) của REPETITA) đặt trong bước chuẩn bị của dataset đó và phải ghi vào `docs/datasets/datasets_to_uav.md`.
+- **Dataset mới**: thêm `loaders/<tên>.py` trả về `RawNetwork`; nếu thiếu capacity hoặc demand thì xử lý trong `uav.py`, không xử lý trong loader. Việc làm sạch riêng của một dataset (ví dụ bỏ nút ở tọa độ (0, 0) của REPETITA) đặt trong bước chuẩn bị của dataset đó và phải ghi vào `docs/DATASETS_TO_UAV.md`.
 - **Thuật toán mới**: thêm `algorithms/<tên>.py` với giao diện chung `solve(network, demands, old_solution, time_limit)`; mọi chấm điểm gọi `evaluate`, đếm lần gọi bằng `EvalCounter`; tham số đặt trong `configs/`.
 - **Loại sự kiện mới**: thêm nhánh trong `apply_event` và `_make_event`, thêm trọng số vào `configs/events.yaml`.

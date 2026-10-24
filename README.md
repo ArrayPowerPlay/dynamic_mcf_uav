@@ -66,9 +66,9 @@ trong đó:
 
 ## 3. Chuyển dataset thành mạng UAV
 
-Hai dataset: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETITA** (260 mạng, 251 sau khi xóa 9 mạng không còn UAV nào). Mô tả dữ liệu: `docs/datasets/sndlib.md`, `docs/datasets/topology_zoo.md`. Cách chuyển và các giả định: `docs/datasets/datasets_to_uav.md`. Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
+Hai dataset: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETITA** (260 mạng, 251 sau khi xóa 9 mạng không còn UAV nào). Mô tả dữ liệu: `docs/datasets/sndlib.md`, `docs/datasets/topology_zoo.md`. Cách chuyển và các giả định: `docs/DATASETS_TO_UAV.md`. Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
 
-> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ và cỡ luồng $\gamma$, và các quy tắc sự kiện dưới đây **đã chốt nhưng chưa cài đặt**; bảng đối chiếu ở `docs/datasets/datasets_to_uav.md` mục 10.
+> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ và cỡ luồng $\gamma$, và các quy tắc sự kiện dưới đây **đã chốt nhưng chưa cài đặt**; bảng đối chiếu ở `docs/DATASETS_TO_UAV.md` mục 10.
 
 ### 3.1 Cách chuyển
 
@@ -117,7 +117,7 @@ Mọi giá trị đặt trong `configs/*.yaml`, không viết cứng trong code.
 configs/        uav.yaml, events.yaml
 scripts/        download_data.py, describe_data.py
 data/raw/       dataset gốc (MANIFEST.json có sha256)    data/DATASETS.md
-docs/           PROJECT_ARCHITECTURE.md, HYPERPARAMETERS.md, datasets/, references/
+docs/           PROJECT_ARCHITECTURE.md, HYPERPARAMETERS.md, DATASETS_TO_UAV.md, datasets/, references/
 src/core/       network.py  loaders/  uav.py  paths.py  evaluate.py  utils.py
 src/events/     generator.py (sinh và áp dụng sự kiện)
 src/algorithms/ (chưa làm)     src/experiments/ (chưa làm)
