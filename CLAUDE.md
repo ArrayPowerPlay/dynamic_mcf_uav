@@ -4,9 +4,9 @@ Project môn Tính toán tiến hóa. Pha 1: baseline trên benchmark công bố
 
 ## 1. Bài toán
 - **Bối cảnh:** sau thiên tai, đội UAV làm relay, chuyền dữ liệu đa chặng từ đội cứu hộ/camera/cảm biến về trung tâm chỉ huy.
-- **Tĩnh:** multi-commodity min-cost flow **không tách luồng** (unsplittable). K luồng, luồng k có (s_k, t_k, d_k), đi trọn trên một đường P_k. Tải mỗi cạnh e ≤ u_e. Min Σ_k d_k · Σ_{e∈P_k} c_e. NP-hard; bản LP (cho tách luồng) chỉ làm cận dưới.
-- **Động:** mạng G_t thay đổi theo chuỗi sự kiện: đứt link, nghẽn (giảm capacity), UAV tự ngắt (xóa nút + cạnh liên quan). Sau mỗi sự kiện phải có lại các đường hợp lệ thật nhanh.
-- **Mục tiêu động:** tổng chi phí + λ · churn (số luồng bị đổi đường so với lần trước). λ = 0 ở Pha 1. Luồng không còn đường tới đích được bỏ nhưng bị phạt rất lớn.
+- **Tĩnh:** multi-commodity min-cost flow **không tách luồng** (unsplittable). $K$ luồng, luồng $k$ có $(s_k, t_k, d_k)$, đi trọn trên một đường $P_k$. Tải mỗi cạnh $e$ không vượt $u_e$. Cực tiểu $\sum_{k} d_k \sum_{e \in P_k} c_e$. NP-hard; bản LP (cho tách luồng) chỉ làm cận dưới.
+- **Động:** mạng $G_t$ thay đổi theo chuỗi sự kiện: đứt link, nghẽn (giảm capacity), UAV tự ngắt (xóa nút + cạnh liên quan). Sau mỗi sự kiện phải có lại các đường hợp lệ thật nhanh.
+- **Mục tiêu động:** tổng chi phí $+ \lambda \cdot$ churn (số luồng bị đổi đường so với lần trước). $\lambda = 0$ ở Pha 1. Luồng không còn đường tới đích được bỏ nhưng bị phạt rất lớn.
 - **Pin:** dataset không có dữ liệu pin nên không mô phỏng; "UAV hết pin" = sự kiện ngẫu nhiên chọn 1 UAV tự ngắt.
 
 ## 2. Yêu cầu của đề
@@ -19,7 +19,7 @@ Project môn Tính toán tiến hóa. Pha 1: baseline trên benchmark công bố
 ## 3. Hướng đã chọn
 - **Pha 2:** tối ưu động/online (chính) + constraint repair (công cụ bên trong). Đa mục tiêu (cost vs churn, NSGA-II) chỉ làm nếu còn thời gian.
 - **Câu hỏi:** xuất phát từ lời giải cũ, sửa chỗ hỏng rồi để GA cải thiện (WIR-GA) có nhanh hơn, gap nhỏ, ít churn hơn giải lại từ đầu không?
-- **Mạng UAV:** mỗi nút là một UAV, tọa độ thu về 10×10 km; cost cạnh ∝ khoảng cách²; capacity = 1 module SNDlib.
+- **Mạng UAV:** mỗi nút là một UAV, tọa độ thu về 10×10 km; cost cạnh $\propto$ khoảng cách$^2$; capacity = 1 module SNDlib.
 - **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 30–70%; xóa 1 UAV ngẫu nhiên), 3 mức nhẹ/vừa/nặng.
 - **Biểu diễn chung:** mỗi luồng có 5–10 đường rẻ nhất (Yen, `networkx.shortest_simple_paths`); mọi thuật toán chọn trong cùng tập này.
 - **Giao diện chung:** `solve(network, demands, old_solution, time_limit)`.
@@ -36,6 +36,6 @@ Project môn Tính toán tiến hóa. Pha 1: baseline trên benchmark công bố
 ## 5. Cách làm việc
 - Tiếng Việt, giải thích ngắn, nêu giả định; nói đúng cái gì đã chạy/chưa kiểm tra.
 - Thay đổi lớn: nêu kế hoạch, chờ duyệt rồi mới code. Yêu cầu chưa rõ: hỏi lại.
-- Không tự ý đổi mô hình bài toán (unsplittable, K luồng, mục tiêu có λ) khi chưa thống nhất.
+- Không tự ý đổi mô hình bài toán (unsplittable, K luồng, mục tiêu có $\lambda$) khi chưa thống nhất.
 - Sửa lỗi: tái hiện end-to-end trước. Chạy thử tham số nhỏ trước khi chạy full.
 - Không xóa/ghi đè dữ liệu hoặc file khi chưa đọc và chưa được yêu cầu.
