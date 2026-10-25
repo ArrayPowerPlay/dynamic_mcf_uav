@@ -180,7 +180,7 @@ $$
 | `n_events` ($T$) | Số sự cố tối đa trong một kịch bản | $10$ | Theo dự án | $10$, dừng sớm nếu mạng hết sự kiện an toàn. | Đã chốt (U4) |
 | Hệ số nghẽn | Đường nghẽn còn bao nhiêu % | $0{,}3$–$0{,}7$ | Theo dự án | Giữ nguyên theo yêu cầu dự án. | Theo dự án |
 | Mức nhẹ / vừa / nặng | Độ mạnh của kịch bản | 3 mức | Theo dự án | Giữ 3 mức. Nên định nghĩa theo kết quả: đo được dung lượng mất sau 10 sự kiện khoảng $26\%$ / $36\%$ / $48\%$. Ni et al. dùng tỉ lệ hỏng $30$–$70\%$. | Đề xuất |
-| `flow_top_frac` | Khi đứt đường, chọn trong top bao nhiêu % đường chở nhiều luồng | $0{,}25$ | Quét | $0{,}25$ là con số ngẫu nhiên. Quét $0{,}1 / 0{,}25 / 0{,}5$. Cần sửa để không chọn cầu (U4). | Đề xuất |
+| `flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac` | Mỗi sự kiện bốc trong top bao nhiêu % ứng viên an toàn xếp theo tải LP (đứt: cạnh theo khối lượng; nghẽn: cạnh theo độ đầy; tự ngắt: UAV trung chuyển theo khối lượng đi qua) | $0{,}25$ cả ba | Quét | $0{,}25$ là con số ngẫu nhiên. Quét $0{,}1 / 0{,}25 / 0{,}5$. Đã cài đặt (không chọn cầu, không tăng số mảnh). | Đề xuất |
 | Hệ số phạt bỏ luồng | Phạt mỗi đơn vị luồng bỏ, gấp mấy lần đường đắt nhất | $10\times$ | Quét | Kiểm tra kết quả không đổi khi lên $100\times$. Chưa chạy kiểm tra này. | Đề xuất |
 | $\lambda$ | Phạt mỗi lần đổi đường | $0$ ở Pha 1 | Quét | Sau Pha 1: $0{,}1 / 0{,}5 / 1 / 2$ lần chi phí trung bình của một luồng. | Đề xuất |
 

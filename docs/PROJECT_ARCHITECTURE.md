@@ -16,7 +16,8 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
       |                (đang chạy: co theo target_util; đã chốt: hiệu chuẩn rho, gamma)
       v
   (Network, [Demand])  bài toán ở thời điểm t = 0
-      |  events/generator.py     sinh chuỗi sự kiện, áp dụng từng bước
+      |  events/generator.py     sinh chuỗi sự kiện bằng LP tham chiếu (core/lp.py),
+      |                          ghi ra data/scenarios/ (events/store.py); mọi thuật toán đọc cùng file
       v
   G_1 ... G_T          mạng sau mỗi sự kiện
       |  algorithms/   (chưa làm) solve(network, demands, old_solution, time_limit)
@@ -41,10 +42,12 @@ dynamic_mcf_uav/
 │   └── events.yaml           tham số bộ sinh sự kiện
 ├── scripts/
 │   ├── download_data.py      tải dataset (ghim commit, ghi sha256)
-│   └── describe_data.py      sinh data/DATASETS.md
+│   ├── describe_data.py      sinh data/DATASETS.md
+│   └── make_scenarios.py     sinh và lưu file kịch bản sự kiện
 ├── data/
 │   ├── raw/{sndlib,topology_zoo}/   dataset gốc, MANIFEST.json
 │   │                                (topology_zoo = bản TopoHub, 203 mạng; REPETITA sẽ thêm vào raw/repetita/)
+│   ├── scenarios/{sndlib,topology_zoo}/<instance>/<mức>_seed<k>.json   kịch bản sự kiện (sinh bằng make_scenarios.py)
 │   └── DATASETS.md
 ├── src/
 │   ├── core/                 mô hình bài toán + chấm điểm (đã có)
@@ -60,6 +63,7 @@ dynamic_mcf_uav/
     ├── DATASETS_TO_UAV.md        cách chuyển dataset thành mạng UAV, sự kiện, giả định
     ├── DECISION_LOG.md           quyết định đã chốt và việc cần làm tiếp
     ├── datasets/                 sndlib.md, topology_zoo.md
+    ├── events/                   EVENTS.md (từng sự kiện, xác suất), EVENTS_GENERATION.md (cách sinh)
     └── references/               paper tham khảo
 ```
 
@@ -73,6 +77,7 @@ dynamic_mcf_uav/
 | `loaders/repetita.py` | **Chưa có.** Đã chốt: đọc `.graph` và `.demands` của REPETITA (bộ `inverseCapacity`), bỏ nút ở tọa độ (0, 0), gộp hai cạnh có hướng thành một link vô hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh không nối nhau, sinh 5 instance mỗi mạng (mỗi ma trận một instance). |
 | `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: chiếu tọa độ về vùng 10x10 km, cost = khoảng cách bình phương, capacity = module 1 (gộp link song song), co demand theo `target_util` rồi cắt ở `max_demand_frac`, tùy chọn lấy mẫu K demand. *Đã chốt, chưa cài đặt:* thay `target_util` và `max_demand_frac` bằng hiệu chuẩn mức tải $\rho$ và cỡ luồng $\gamma$ (bằng LP cho phép tách luồng, viết theo từng cạnh), dùng cho cả hai dataset. |
 | `paths.py` | Yen k đường rẻ nhất (`candidate_paths`), định tuyến đường rẻ nhất (`cheapest_path_solution`), cost một đường, đổi đường cạnh sang dãy nút. |
+| `lp.py` | `solve_lp_bound(network, demands, params)`: LP cho phép tách luồng, viết theo từng cạnh, có hai van xả (bỏ luồng, quá tải) với hệ số phạt của `evaluate`. Cho cận dưới và tải từng cạnh, từng nút; bộ sinh sự kiện dùng tải này. |
 | `evaluate.py` | `evaluate(...) -> EvalResult` và `default_params(...)`. Định nghĩa chính xác từng đại lượng nằm trong docstring đầu file. |
 | `utils.py` | `load_config`, `make_rng(seed, *stream)`, `EvalCounter` (đếm số lần gọi fitness để so sánh cùng ngân sách). |
 
@@ -90,22 +95,18 @@ dynamic_mcf_uav/
 - `objective = cost + drop_penalty * (lưu lượng bị bỏ hoặc invalid) + lam * churn`.
 - `fitness = objective + overload_penalty * overload` (dùng cho tìm kiếm có penalty).
 
-## 4. Sinh sự kiện (`src/events/generator.py`)
+## 4. Sinh sự kiện (`src/events/`)
 
-- `Event(kind, edges, nodes, factors)` là một thay đổi của mạng. Ba loại: `link_failure`, `congestion`, `uav_shutdown`.
+Chi tiết đầy đủ: `docs/events/EVENTS_GENERATION.md`; từng sự kiện và xác suất: `docs/events/EVENTS.md`.
+
+- `Event(kind, edges, nodes, factors, drawn_kind, loads)` là một thay đổi của mạng. Ba loại: `link_failure`, `congestion`, `uav_shutdown`. `drawn_kind` là loại đã bốc theo trọng số (khác `kind` khi loại đã bốc không có mục tiêu an toàn); `loads` là tải LP của đối tượng bị trúng.
 - `apply_event(network, event)` trả về mạng mới, không sửa mạng cũ.
-- `generate_scenario(network, demands, severity, seed, cfg)` sinh `n_events` sự kiện **tuần tự**: sự kiện sau chọn trên mạng sau sự kiện trước. Loại sự kiện bốc theo trọng số của mức (`light`, `medium`, `heavy`) trong `configs/events.yaml`.
-  - `link_failure`: chọn trong 25% cạnh chở nhiều luồng nhất (tính bằng định tuyến đường rẻ nhất).
-  - `congestion`: chọn ngẫu nhiên đều các cạnh dùng được, nhân dung lượng với hệ số ngẫu nhiên.
-  - `uav_shutdown`: chọn ngẫu nhiên đều một UAV còn sống.
-
-  Ba nhánh trên là phiên bản **đang chạy**. Quy tắc **đã chốt, chưa cài đặt**:
-  - `uav_shutdown` chỉ chọn UAV trung chuyển (không phải nguồn hoặc đích của luồng nào) và không phải điểm khớp; mạng không có UAV như vậy thì không có loại sự kiện này (đo: 5/26 mạng SNDlib có, không mạng REPETITA nào có vì luồng giữa mọi cặp nút).
-  - `link_failure` không chọn cạnh cầu. Sự kiện nói chung không được làm mất liên thông một cặp nút còn liên thông.
-  - Số sự kiện tối đa là `n_events`; dừng sớm khi mạng hết sự kiện an toàn.
+- `generate_scenario(network, demands, severity, seed, cfg, ...)` trả về `Scenario` (các sự kiện, cận dưới LP của $G_0..G_T$, hệ số phạt). Sự kiện được sinh **tuần tự**: sự kiện sau chọn trên mạng sau sự kiện trước, dựa vào tải của LP tham chiếu (không phụ thuộc thuật toán nào được so sánh). Chọn đối tượng: lọc an toàn (số thành phần liên thông không tăng; `uav_shutdown` chỉ UAV trung chuyển) rồi lấy top theo tải (`flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac`) rồi bốc đều trong top.
+- Loại đã bốc không làm được thì thử loại kế tiếp **cho cùng lượt**; dừng sớm khi không loại nào làm được.
 - `replay(network, events)` dựng lại chuỗi mạng G_1..G_T.
+- `store.py`: `scenario_path`, `save_scenario` (không ghi đè), `load_scenario`. File `data/scenarios/<dataset>/<instance>/<mức>_seed<k>.json`, tạo bằng `scripts/make_scenarios.py`.
 - Cùng seed thì cùng kịch bản, nên mọi thuật toán gặp đúng cùng chuỗi sự kiện. Kịch bản **không** phụ thuộc lời giải của thuật toán đang chạy.
-- Dataset không có dữ liệu pin, nên không mô phỏng pin; "hết pin" chỉ là một UAV tự ngắt ngẫu nhiên.
+- Dataset không có dữ liệu pin, nên không mô phỏng pin; "hết pin" chỉ là một UAV tự ngắt.
 
 ## 5. Cấu hình và tái lập
 
@@ -115,7 +116,7 @@ dynamic_mcf_uav/
 
 ## 6. Kiểm thử
 
-`tests/test_core.py` (pytest) kiểm tra: số nút/link/demand của abilene, tính tái lập của `build_instance`, các ca của `evaluate` (hợp lệ, quá tải, bỏ luồng, đường sai, churn, cạnh đã chết), Yen trả đúng thứ tự, sự kiện tái lập được và không sửa mạng gốc, `make_rng` và `EvalCounter`.
+`tests/test_core.py` (pytest) kiểm tra: số nút/link/demand của abilene, tính tái lập của `build_instance`, các ca của `evaluate` (hợp lệ, quá tải, bỏ luồng, đường sai, churn, cạnh đã chết), Yen trả đúng thứ tự, `make_rng` và `EvalCounter`. `tests/test_lp.py` kiểm tra LP (giá trị, tách luồng, van xả, cận dưới). `tests/test_events.py` kiểm tra bộ sinh sự kiện và file kịch bản (chi tiết ở `docs/events/EVENTS_GENERATION.md` mục 7).
 
 Chạy: `uv run pytest`.
 
@@ -125,8 +126,9 @@ Chạy: `uv run pytest`.
 |---|---|
 | Loader REPETITA (Topology Zoo) | Đã chốt dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng; cần kế hoạch được duyệt trước khi viết. Gồm tải về `data/raw/` và ghi sha256. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
 | Hiệu chuẩn $\rho$, $\gamma$ | Thay `target_util` và `max_demand_frac`. Các mức và quy tắc nén/giãn luồng chưa chốt (`docs/HYPERPARAMETERS.md`) |
-| Sửa `events/generator.py` | Theo quy tắc ở mục 4 |
-| Cận dưới LP (cho phép tách luồng) và baseline MILP | Đã chốt: LP làm cận dưới, MILP làm baseline. Dự kiến dùng SciPy HiGHS. Phụ thuộc biểu diễn đường đi |
+| Chỉnh độ nặng của sự kiện | Bộ sinh mới đã chạy (SNDlib) nhưng ở mức vừa và nặng gần nửa lưu lượng không còn chở được sau 10 sự kiện; cần chỉnh cùng lúc với hiệu chuẩn $\rho$ (`docs/events/EVENTS_GENERATION.md` mục 7) |
+| Kịch bản cho REPETITA | Chờ loader REPETITA |
+| Baseline MILP | Đã chốt làm baseline. Cận dưới LP đã có (`core/lp.py`). MILP phụ thuộc biểu diễn đường đi |
 | Biểu diễn đường đi | Chưa chốt: danh sách Yen dùng chung (hiện trong `paths.py`) hay mô hình theo từng cạnh |
 | Baseline Pha 1 (thuật toán) | Chưa chốt |
 | Thuật toán đề xuất (sửa lời giải cũ rồi cải thiện) | Pha 2 |
@@ -136,4 +138,4 @@ Chạy: `uv run pytest`.
 
 - **Dataset mới**: thêm `loaders/<tên>.py` trả về `RawNetwork`; nếu thiếu capacity hoặc demand thì xử lý trong `uav.py`, không xử lý trong loader. Việc làm sạch riêng của một dataset (ví dụ bỏ nút ở tọa độ (0, 0) của REPETITA) đặt trong bước chuẩn bị của dataset đó và phải ghi vào `docs/DATASETS_TO_UAV.md`.
 - **Thuật toán mới**: thêm `algorithms/<tên>.py` với giao diện chung `solve(network, demands, old_solution, time_limit)`; mọi chấm điểm gọi `evaluate`, đếm lần gọi bằng `EvalCounter`; tham số đặt trong `configs/`.
-- **Loại sự kiện mới**: thêm nhánh trong `apply_event` và `_make_event`, thêm trọng số vào `configs/events.yaml`.
+- **Loại sự kiện mới**: thêm nhánh trong `apply_event` và `_make_event` (kèm hàm chọn đối tượng theo tải LP), thêm trọng số vào `configs/events.yaml`, cập nhật `docs/events/`.
