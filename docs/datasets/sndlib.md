@@ -18,7 +18,7 @@ Nguồn tham khảo: Orlowski, Pióro, Tomaszewski, Wessäly, *SNDlib 1.0, Survi
 
 SNDlib tách một bài toán thành hai phần: **mạng** (nút, link, demand; chính là file `.txt` ta có) và **mô hình** (các lựa chọn như link có hướng hay không, luồng có được tách hay không, có yêu cầu sống sót hay không). Mô hình **không nằm trong file mạng**. Quan trọng nhất với ta là *mô hình định tuyến*: `SINGLE_PATH` (mỗi demand một đường), `CONTINUOUS` (tách tùy ý) hoặc `INTEGER` (tách theo số nguyên).
 
-Hệ quả cho ta: việc coi link vô hướng với dung lượng dùng chung hai chiều, và việc dùng định tuyến một đường (`SINGLE_PATH`), là lựa chọn của ta, không đọc ra từ file.
+**Hệ quả cho ta:** Việc coi link vô hướng với dung lượng dùng chung hai chiều, và việc dùng định tuyến một đường (`SINGLE_PATH`), là lựa chọn của ta, không đọc ra từ file.
 
 ## 3. Bài toán gốc của SNDlib
 
@@ -86,7 +86,7 @@ Các dòng `thuộc tính = giá trị` ghi nguồn gốc dữ liệu: `granular
 | Danh sách module | Các cặp (dung lượng, giá) có thể lắp thêm | **17/26** file có link với hơn một module; **1/26** file có link không có module nào |
 
 - Cho phép **link song song** (nhiều link giữa cùng hai nút); 7/26 mạng có (brain, giul39, janos-us, janos-us-ca, sun, ta1, zib54).
-- Ví dụ abilene: Mỗi link có 9920 dung lượng lắp sẵn và một module 40000 với giá khác nhau theo link (133, 1081…).
+- Ví dụ một link của abilene: `ATLAM5_ATLAng ( ATLAng ATLAM5 ) 9920.00 0.00 0.00 0.00 ( 40000.00 133.00 )`. Đọc là: link nối hai nút `ATLAng` và `ATLAM5`, đã lắp sẵn dung lượng 9920, và có thể lắp thêm một module dung lượng 40000 với giá 133. Cả 15 link abilene đều có đúng một module 40000 (giá mỗi link một khác); 14 link có dung lượng lắp sẵn 9920, một link có 2480.
 
 ### 4.4 `DEMANDS`
 
