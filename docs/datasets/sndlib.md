@@ -118,6 +118,39 @@ Các dòng `thuộc tính = giá trị` ghi nguồn gốc dữ liệu: `granular
 
 Danh sách đường được phép cho từng demand (dùng khi mô hình đường là `EXPLICIT_LIST`). Cả 26 file có khối này nhưng **chỉ 2 file không rỗng** (pioro40, polska). Loader của ta bỏ qua khối này.
 
+### 4.6 Mạng nào dùng trường nào
+
+`pre_cap > 0`, `routing_cost > 0`, `setup_cost > 0`: số link có giá trị dương trên tổng số link. `module/link`: số module ít nhất và nhiều nhất trên một link (0 nghĩa là có link không có module). `-`: mạng không dùng trường đó. Đo trực tiếp trên file trong `data/raw/sndlib/`.
+
+| mạng | META | pre_cap > 0 | routing_cost > 0 | setup_cost > 0 | module/link | max_path_length | ADMISSIBLE_PATHS |
+|---|---|---|---|---|---|---|---|
+| abilene | có | 15/15 | 0/15 | 0/15 | 1-1 | - | - |
+| atlanta | - | 19/22 | 22/22 | 0/22 | 2-2 | - | - |
+| brain | có | 0/332 | 0/332 | 0/332 | 2-2 | - | - |
+| cost266 | - | 0/57 | 57/57 | 0/57 | 3-3 | - | - |
+| dfn-bwin | - | 0/45 | 0/45 | 0/45 | 55-55 | - | - |
+| dfn-gwin | - | 2/47 | 0/47 | 0/47 | 0-2 | có | - |
+| di-yuan | - | 0/42 | 0/42 | 0/42 | 6-6 | - | - |
+| france | - | 0/45 | 0/45 | 45/45 | 1-1 | - | - |
+| geant | có | 0/36 | 0/36 | 0/36 | 1-1 | - | - |
+| germany50 | - | 0/88 | 0/88 | 0/88 | 1-1 | - | - |
+| giul39 | - | 0/172 | 0/172 | 0/172 | 3-3 | - | - |
+| india35 | - | 0/80 | 0/80 | 0/80 | 1-1 | - | - |
+| janos-us-ca | - | 0/122 | 0/122 | 0/122 | 1-1 | - | - |
+| janos-us | - | 0/84 | 0/84 | 0/84 | 1-1 | - | - |
+| newyork | - | 0/49 | 49/49 | 0/49 | 2-2 | - | - |
+| nobel-eu | - | 0/41 | 0/41 | 0/41 | 39-40 | - | - |
+| nobel-germany | - | 0/26 | 0/26 | 0/26 | 40-40 | - | - |
+| nobel-us | - | 0/21 | 0/21 | 0/21 | 40-40 | - | - |
+| norway | - | 0/51 | 0/51 | 0/51 | 2-2 | - | - |
+| pdh | - | 0/34 | 0/34 | 0/34 | 3-3 | - | - |
+| pioro40 | - | 0/89 | 0/89 | 89/89 | 2-2 | - | có |
+| polska | - | 0/18 | 0/18 | 18/18 | 2-2 | - | có |
+| sun | - | 0/102 | 0/102 | 0/102 | 1-1 | - | - |
+| ta1 | - | 0/55 | 0/55 | 0/55 | 11-11 | có | - |
+| ta2 | - | 71/108 | 0/108 | 0/108 | 11-11 | có | - |
+| zib54 | - | 0/81 | 0/81 | 0/81 | 1-1 | - | - |
+
 ## 5. Quy mô các mạng
 
 Từ 10 nút (dfn-bwin) đến 161 nút (brain); trung vị 25,5 nút và 48 link (sau khi gộp link song song). Bảng đầy đủ: `data/DATASETS.md`.
