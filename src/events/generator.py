@@ -14,7 +14,14 @@ any compared algorithm:
 The "top fraction" is taken over the safe, loaded candidates; the event is drawn uniformly inside
 it, so different seeds give different scenarios. If the drawn kind has no safe target, the next
 kind of the weighted order is tried for the same slot; generation stops early only when no kind
-can be applied. Events never increase the number of connected components.
+can be applied. Events never increase the number of connected components, and a congestion event
+never hits an edge that is already congested (capacities do not compound).
+
+Feasibility guard (`feasibility_guard: true`): a drawn event is kept only if the reference LP on
+the damaged network does not have to drop more volume or overload more than before it. A rejected
+draw is redrawn (up to `max_tries` times per kind, then the next kind is tried), so every G_t can
+still carry all routable demands when flows may be split. The scenario stops early when no event
+passes, so it may hold fewer than `n_events` events.
 """
 from __future__ import annotations
 
@@ -31,6 +38,7 @@ from ..core.utils import make_rng
 
 KINDS = ("link_failure", "congestion", "uav_shutdown")
 _MIN_REL_LOAD = 1e-6  # an edge/node carrying less than this fraction of the max load counts as idle
+_FEAS_TOL = 1e-6  # drop/overload may grow by at most this fraction of the total demand volume
 
 
 @dataclass(frozen=True)
@@ -68,6 +76,18 @@ class Scenario:
     drop_penalty: float
     overload_penalty: float
     meta: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class _Ctx:
+    """Read-only context of one scenario generation (what stays fixed while events are drawn)."""
+
+    demands: list[Demand]
+    params: EvalParams
+    terminals: set[int]
+    base_capacity: np.ndarray  # capacities of the unchanged network (to spot already-congested edges)
+    total_volume: float
+    cfg: dict
 
 
 def apply_event(network: Network, event: Event) -> Network:
@@ -122,11 +142,12 @@ def _hit_link_failure(network: Network, load: np.ndarray, sev: dict, frac: float
 
 
 def _hit_congestion(network: Network, load: np.ndarray, sev: dict, frac: float,
-                    rng: np.random.Generator) -> Event | None:
-    """Cut the capacity of 1-3 loaded edges among the fullest ones (LP volume / capacity)."""
+                    base_capacity: np.ndarray, rng: np.random.Generator) -> Event | None:
+    """Cut the capacity of 1-3 loaded, not yet congested edges among the fullest (LP volume / capacity)."""
     usable = np.flatnonzero(network.usable_mask())
     thr = _MIN_REL_LOAD * load.max()
-    cands = usable[load[usable] > thr]
+    fresh = network.capacity >= base_capacity * (1 - 1e-9)  # never congest the same edge twice
+    cands = usable[(load[usable] > thr) & fresh[usable]]
     if len(cands) == 0:
         return None
     lo, hi = sev["congestion_edges"]
@@ -154,16 +175,43 @@ def _hit_shutdown(network: Network, node_load: np.ndarray, terminals: set[int], 
     return Event("uav_shutdown", nodes=(v,), loads=(float(node_load[v]),))
 
 
-def _make_event(kind: str, network: Network, terminals: set[int], lp: LpResult, sev: dict, cfg: dict,
+def _make_event(kind: str, network: Network, lp: LpResult, sev: dict, ctx: _Ctx,
                 rng: np.random.Generator) -> Event | None:
     """Draw one event of `kind` on `network`; None if it has no safe target."""
+    cfg = ctx.cfg
     if kind == "link_failure":
         return _hit_link_failure(network, lp.edge_load, sev, cfg["flow_top_frac"], rng)
     if kind == "congestion":
-        return _hit_congestion(network, lp.edge_load, sev, cfg["congestion_top_frac"], rng)
+        return _hit_congestion(network, lp.edge_load, sev, cfg["congestion_top_frac"], ctx.base_capacity, rng)
     if kind == "uav_shutdown":
-        return _hit_shutdown(network, lp.node_load, terminals, cfg["shutdown_top_frac"], rng)
+        return _hit_shutdown(network, lp.node_load, ctx.terminals, cfg["shutdown_top_frac"], rng)
     raise ValueError(f"unknown event kind {kind!r}")
+
+
+def _draw_accepted(kind: str, network: Network, lp: LpResult, sev: dict, ctx: _Ctx,
+                   rng: np.random.Generator) -> tuple[Event, Network, LpResult] | None:
+    """Draw an event of `kind` that passes the feasibility guard; returns (event, G_t, LP on G_t).
+
+    Without the guard the first draw is accepted. With it, up to `max_tries` distinct draws are
+    tried; a draw is accepted if the LP drops/overloads no more than before (up to a tolerance).
+    """
+    guard = ctx.cfg.get("feasibility_guard", False)
+    tol = _FEAS_TOL * ctx.total_volume
+    seen: set = set()
+    for _ in range(int(ctx.cfg.get("max_tries", 1)) if guard else 1):
+        ev = _make_event(kind, network, lp, sev, ctx, rng)
+        if ev is None:
+            return None
+        key = (ev.edges, ev.nodes, ev.factors)
+        if key in seen:
+            continue
+        seen.add(key)
+        net2 = apply_event(network, ev)
+        lp2 = solve_lp_bound(net2, ctx.demands, ctx.params)
+        if not guard or (lp2.dropped_volume <= lp.dropped_volume + tol
+                         and lp2.overload <= lp.overload + tol):
+            return ev, net2, lp2
+    return None
 
 
 def generate_scenario(network: Network, demands: list[Demand], severity: str, seed: int, cfg: dict,
@@ -182,7 +230,8 @@ def generate_scenario(network: Network, demands: list[Demand], severity: str, se
     rng = make_rng(seed, 3, list(cfg["severities"]).index(severity))
     if params is None:
         params = default_params(network, demands, factor=cfg["penalty_factor"])
-    terminals = {d.src for d in demands} | {d.dst for d in demands}
+    ctx = _Ctx(demands, params, {d.src for d in demands} | {d.dst for d in demands},
+               network.capacity, float(sum(d.value for d in demands)), cfg)
 
     net = network
     lp = root_lp if root_lp is not None else solve_lp_bound(net, demands, params)
@@ -190,12 +239,11 @@ def generate_scenario(network: Network, demands: list[Demand], severity: str, se
     events: list[Event] = []
     while len(events) < cfg["n_events"]:
         order = [str(k) for k in rng.choice(kinds, size=len(kinds), replace=False, p=w)]  # first = drawn kind
-        ev = next((e for k in order if (e := _make_event(k, net, terminals, lp, sev, cfg, rng))), None)
-        if ev is None:  # nothing left to break
+        got = next((g for k in order if (g := _draw_accepted(k, net, lp, sev, ctx, rng))), None)
+        if got is None:  # nothing left to break
             break
+        ev, net, lp = got
         events.append(replace(ev, drawn_kind=order[0]))
-        net = apply_event(net, ev)
-        lp = solve_lp_bound(net, demands, params)
         bounds.append(lp.objective)
     return Scenario(dataset, network.name, severity, seed, tuple(events), tuple(bounds),
                     params.drop_penalty, params.overload_penalty)

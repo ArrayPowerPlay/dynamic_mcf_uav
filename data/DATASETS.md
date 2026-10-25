@@ -13,7 +13,7 @@
 - Tất cả 26 file đều có tọa độ cho mọi nút; không có self-loop; không có demand nguồn = đích.
 - Một số mạng có link song song (brain, giul39, janos-*, sun, ta1, zib54): khi đổi sang mạng UAV, gộp thành một link, cộng dung lượng.
 - Một số mạng có nhiều demand cùng cặp (nguồn, đích) (ta1, ta2, zib54): giữ nguyên, mỗi demand là một luồng riêng.
-- **Vấn đề cần xử lý:** demand lớn nhất thường vượt dung lượng một module (vd. abilene: 424969 so với 40000) nên bài toán không tách luồng vô nghiệm nếu không đổi tỉ lệ. `configs/uav.yaml` đặt `demand_scale: null` (tự co để tải trung bình dưới định tuyến đường rẻ nhất = `target_util`) và cắt mỗi demand tối đa `max_demand_frac` × dung lượng trung vị.
+- **Vấn đề cần xử lý:** demand lớn nhất thường vượt dung lượng một module (vd. abilene: 424969 so với 40000) nên bài toán không tách luồng vô nghiệm nếu không đổi tỉ lệ. `configs/uav.yaml` đặt `demand_scale: null` và `rho` (nhân mọi demand để mức đầy nhỏ nhất của link đông nhất khi cho tách luồng đúng bằng `rho`).
 
 ## SNDlib: thống kê (sau khi chuyển sang mạng UAV, seed 0, cấu hình `configs/uav.yaml`)
 Cột "over(SP)": tổng quá tải khi mọi luồng đi đường rẻ nhất (bỏ qua dung lượng); `> 0` nghĩa là bài toán thật sự cần tối ưu.

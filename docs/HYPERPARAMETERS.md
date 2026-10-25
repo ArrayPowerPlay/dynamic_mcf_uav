@@ -20,7 +20,9 @@ Mọi giá trị phải nằm trong `configs/*.yaml`, không viết cứng trong
 ## 2. Đã chốt
 
 - Thêm hai siêu tham số $\rho$ (mức tải) và $\gamma$ (cỡ luồng), thay cho cách đặt tải và cắt luồng trước đây. **Cả hai đều là siêu tham số do ta đặt trực tiếp** (chốt 2026-10-24); để đặt được $\gamma$ riêng cần quy tắc nén/giãn độ chênh giữa luồng to và nhỏ. Dạng cụ thể của quy tắc (lũy thừa $p$) và cách xử lý khi không đạt $\gamma$ mục tiêu **chưa được duyệt** (mục 4).
-- Số sự kiện thích ứng theo từng mạng: dừng sớm khi mạng hết sự kiện an toàn (`n_events` là số tối đa).
+- Số sự kiện thích ứng theo từng mạng: dừng sớm khi mạng hết sự kiện an toàn hoặc khi sự kiện làm mạng không chở nổi hết lưu lượng (quy tắc chặn, chốt 2026-10-25); `n_events` là số tối đa. Kịch bản ngắn được giữ lại và báo cáo số sự kiện thực tế.
+- Các mức $\rho$ quét: $\{0{,}4;\ 0{,}6;\ 0{,}8\}$ (chốt 2026-10-25). **Mức chính của thí nghiệm động là $\rho = 0{,}4$**; $0{,}6$ và $0{,}8$ dùng cho phân tích độ nhạy. $\rho = 0{,}95$ chỉ dành cho Pha 1 (bài tĩnh), vì ở bài động không còn chỗ cho sự kiện nào.
+- $\rho$ là một con số cố định cho mỗi instance, áp dụng một lần khi dựng instance (`calibrate_demands` trong `src/core/uav.py`); thuật toán không đổi nó khi chạy. Đã cài đặt, $\gamma$ thì chưa.
 - Cận dưới là LP, baseline là MILP.
 - Biểu diễn đường đi (danh sách Yen, $K=10$) **chưa chốt**, nên số lộ trình mỗi luồng $k$ chưa chọn.
 
@@ -67,7 +69,7 @@ $$
 
 ### 3.4 Ý nghĩa các mức
 
-Đề xuất quét $\rho \in \{0{,}6;\ 0{,}8;\ 0{,}95\}$.
+Các mức quét đã chốt cho bài động: $\rho \in \{0{,}4;\ 0{,}6;\ 0{,}8\}$, mức chính $0{,}4$ (xem mục 2). Bảng dưới là số đo MILP trước đó ở các mức tĩnh $0{,}6 / 0{,}8 / 0{,}95$; $0{,}4$ chưa đo MILP.
 
 | $\rho$ | Hình dung | Đã đo (4 mạng SNDlib, 20 lộ trình/luồng, MILP 20 giây, một seed) |
 |---|---|---|
@@ -77,7 +79,8 @@ $$
 
 ### 3.5 Lưu ý quan trọng
 
-- $\rho$ mô tả mạng ở **thời điểm đầu**. Sau các sự kiện dung lượng giảm (đo ở SNDlib: dung lượng còn lại khoảng $74\%$ / $64\%$ / $52\%$ sau 10 sự kiện mức nhẹ / vừa / nặng), mức sử dụng thực tế tăng lên. **Ước tính thô** (giả sử dung lượng mất đều, thực tế không đều): $\rho = 0{,}6$ thành khoảng $0{,}81$ / $0{,}94$ / $1{,}15$ sau sự kiện, $\rho = 0{,}8$ thành khoảng $1{,}08$ / $1{,}25$ / $1{,}54$. Giá trị trên $1$ nghĩa là không thể chở hết ngay cả khi tách luồng, nên một phần luồng buộc bị bỏ. Vì vậy các mức $\rho$ cao có thể không hợp với kịch bản nhiều sự kiện nặng; đây là điều cần cân nhắc khi chốt các mức, chưa được đo.
+- $\rho$ mô tả mạng ở **thời điểm đầu**. Sau các sự kiện dung lượng giảm và luồng dồn vào ít link còn lại nên mức đầy thực tế tăng rất nhanh. **Đã đo (2026-10-25, bộ sinh cũ chưa có quy tắc chặn, 4 mạng SNDlib):** mức đầy trung vị sau 10 sự kiện nhẹ / vừa / nặng là $3{,}7$ / $14$ / $255$ ở $\rho = 0{,}6$ và $1{,}8$ / $9{,}8$ / $188$ ở $\rho = 0{,}4$ (xem `docs/events/EVENTS_GENERATION.md` mục 7.1). Ước tính thô trước đây ($0{,}81$ / $0{,}94$ / $1{,}15$, giả sử dung lượng mất đều) **quá lạc quan** vì sự kiện cố ý nhắm vào link đông nhất.
+- Vì vậy bộ sinh có quy tắc chặn (sự kiện làm mạng không chở nổi hết lưu lượng bị từ chối) và $\rho$ càng cao thì kịch bản càng ngắn: số sự kiện thực tế trung vị (nhẹ / vừa / nặng) là $10 / 6 / 4$ ở $\rho = 0{,}4$, $10 / 5 / 2$ ở $0{,}6$, $6 / 4 / 1$ ở $0{,}8$.
 - $\rho \ge 1$ ở thời điểm đầu nghĩa là không chở hết được cả khi tách luồng; không nên dùng.
 - Vì tính $\rho$ bằng LP theo từng cạnh, cách đo không phụ thuộc vào biểu diễn đường đi (danh sách Yen hay mô hình theo cạnh). Điều này quan trọng vì biểu diễn đường đi chưa chốt.
 
@@ -205,5 +208,5 @@ Tất cả đo trên SNDlib bằng code của repo, seed 0, trừ khi ghi khác.
 
 - Mọi phép đo chạy một seed và trong phạm vi 10 lộ trình mỗi luồng.
 - Quy tắc nén/giãn cho $\gamma$ mới thử trong thí nghiệm 4 mạng (mục 4.4); chưa chạy trên dữ liệu REPETITA, chưa duyệt dạng cuối.
-- Các mức $\rho$ cao chưa đo trên kịch bản sau sự kiện (mục 3.5 chỉ là ước tính thô).
+- Mức $\rho$ đã đo trên kịch bản sau sự kiện chỉ với 4 mạng SNDlib và 10 seed (mục 3.5); chưa đo trên REPETITA và chưa đo MILP ở $\rho = 0{,}4$.
 - Hệ số phạt bỏ luồng $10\times \to 100\times$ chưa kiểm tra.

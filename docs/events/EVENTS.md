@@ -17,6 +17,8 @@ Ví dụ đời thường (mạng đường bộ): đứt cạnh là sập một
 Các quy tắc an toàn áp dụng cho mọi loại (chi tiết ở `EVENTS_GENERATION.md` mục 4):
 - Sự kiện **không bao giờ** làm số thành phần liên thông của mạng tăng lên (không cắt mạng thành hai mảnh).
 - `uav_shutdown` **không bao giờ** chọn UAV là nguồn hoặc đích của một luồng. Nếu không UAV nào đủ điều kiện thì loại sự kiện này không xảy ra trên mạng đó (hoặc ở lượt đó).
+- **Quy tắc chặn** (`feasibility_guard`, `max_tries` trong `configs/events.yaml`): sự kiện chỉ được nhận nếu sau đó LP tham chiếu không phải bỏ thêm luồng hoặc để thêm cạnh quá tải. Kịch bản có thể ngắn hơn `n_events`; số sự kiện thực tế được giữ và báo cáo (`EVENTS_GENERATION.md` mục 5.1).
+- `congestion` **không nghẽn lại cạnh đã nghẽn**, nên hệ số $\beta$ không nhân dồn trên cùng một cạnh.
 - Sự kiện chỉ nhắm vào cạnh hoặc UAV **đang có tải** theo lời giải LP tham chiếu, để sự kiện thật sự gây khó cho lời giải cũ.
 
 ## 2. Ba mức nhẹ / vừa / nặng
@@ -38,7 +40,9 @@ Các thông số chung (cho cả ba mức):
 
 | Tham số | Giá trị | Ý nghĩa |
 |---|---|---|
-| `n_events` | 10 | Số sự kiện tối đa mỗi kịch bản |
+| `n_events` | 10 | Số sự kiện tối đa mỗi kịch bản (có thể ít hơn do hết sự kiện an toàn hoặc do quy tắc chặn) |
+| `feasibility_guard` | `true` | Bật quy tắc chặn sự kiện làm mạng vô nghiệm |
+| `max_tries` | 8 | Số lần bốc lại mỗi loại khi quy tắc chặn từ chối |
 | `flow_top_frac` | 0,25 | Đứt cạnh: chọn trong 25% cạnh chở nhiều nhất |
 | `congestion_top_frac` | 0,25 | Nghẽn: chọn trong 25% cạnh đầy nhất |
 | `shutdown_top_frac` | 0,25 | Tự ngắt: chọn trong 25% UAV trung chuyển bận nhất |

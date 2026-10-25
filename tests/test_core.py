@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from src.core.evaluate import EvalParams, evaluate
+from src.core.lp import min_max_utilization
 from src.core.loaders.sndlib import load_sndlib
 from src.core.network import Demand, Network, Solution
 from src.core.paths import candidate_paths
@@ -34,7 +35,7 @@ def test_uav_deterministic_and_in_box():
     b, db = build_instance(load_sndlib(ABILENE), cfg, 7)
     assert da == db and np.array_equal(a.capacity, b.capacity)
     assert a.coords.min() >= 0 and a.coords.max() <= cfg.area_km + 1e-9
-    assert max(d.value for d in da) <= cfg.max_demand_frac * np.median(a.capacity) + 1e-9
+    assert abs(min_max_utilization(a, da) - cfg.rho) < 1e-6  # demands are calibrated to rho
 
 
 def test_evaluate_valid_overload_dropped_invalid():
@@ -80,3 +81,26 @@ def test_utils():
 def test_evaluate_length_mismatch():
     with pytest.raises(ValueError):
         evaluate(square(), [Demand("a", 0, 2, 1.0)], Solution(()))
+
+
+def test_min_max_utilization_hand_values_and_linearity():
+    net = square()  # 0 -> 2 can use 0-1-2 (cap 10), 0-3-2 (cap 10) and the diagonal (cap 5)
+    z = min_max_utilization(net, [Demand("a", 0, 2, 10.0)])
+    assert abs(z - 0.4) < 1e-6  # 10 units split 4 / 4 / 2 over 10 / 10 / 5 -> every edge 40% full
+    assert abs(min_max_utilization(net, [Demand("a", 0, 2, 25.0)]) - 1.0) < 1e-6  # max flow is 25
+    assert abs(min_max_utilization(net, [Demand("a", 0, 2, 5.0)]) - 0.2) < 1e-6  # linear in demand
+    assert min_max_utilization(net, []) == 0.0
+
+
+def test_min_max_utilization_unroutable_demand_raises():
+    from src.events.generator import Event
+    net = apply_event(square(), Event("uav_shutdown", nodes=(2,)))
+    with pytest.raises(RuntimeError):
+        min_max_utilization(net, [Demand("a", 0, 2, 1.0)])
+
+
+@pytest.mark.parametrize("rho", [0.4, 0.8])
+def test_calibrate_demands_hits_rho(rho):
+    cfg = UavConfig.from_dict({**load_config("configs/uav.yaml"), "rho": rho})
+    net, dem = build_instance(load_sndlib(ABILENE), cfg, 0)
+    assert abs(min_max_utilization(net, dem) - rho) < 1e-6
