@@ -27,7 +27,7 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | I1 | Tải REPETITA vào `data/raw/`, ghi sha256 vào `MANIFEST.json` | Thêm nguồn vào `scripts/download_data.py`, ghim commit `9426854a948663a363b8afaad1417e95b188ec4d`, chỉ lấy thư mục `2016TopologyZooUCL_inverseCapacity` (khoảng 62 MB) |
 | I2 | Loader REPETITA (`src/core/loaders/`) | Đọc `.graph` và `.demands`; bỏ nút ở tọa độ (0, 0); gộp hai cạnh có hướng thành một link vô hướng; xóa 9 mạng trống; bỏ luồng giữa hai mảnh; sinh 5 instance mỗi mạng |
 | I3 | Hiệu chuẩn $\rho$ và $\gamma$ trong `uav.py` | Thay `target_util` và `max_demand_frac`. LP mức sử dụng tối đa viết theo từng cạnh, không phụ thuộc danh sách đường. Áp dụng cho cả SNDlib và REPETITA |
-| I4 | Sửa `src/events/generator.py` | `uav_shutdown` chỉ chọn UAV trung chuyển và không phải điểm khớp; mạng không có UAV như vậy thì bỏ loại này; `link_failure` không chọn cạnh cầu; dừng sớm khi hết sự kiện an toàn |
+| I4 | Sửa `src/events/generator.py` | **Đã làm 2026-10-25** (xem mục 5). `uav_shutdown` chỉ chọn UAV trung chuyển và không phải điểm khớp; mạng không có UAV như vậy thì bỏ loại này; `link_failure` không chọn cạnh cầu; dừng sớm khi hết sự kiện an toàn |
 | I5 | Cận dưới LP và baseline MILP | LP làm cận dưới; MILP (HiGHS) làm baseline. Còn phụ thuộc D2 |
 | I6 | Cập nhật `configs/*.yaml` | Thêm $\rho$, $\gamma$, nguồn dữ liệu, các ma trận lưu lượng; không hard-code (theo `CLAUDE.md`) |
 | I7 | Kiểm thử `pytest` | Bộ đọc (Abilene), bỏ nút (0, 0), gộp cạnh có hướng, bỏ luồng giữa các mảnh, tên 5 instance, hiệu chuẩn $\rho$ đúng sai số cho phép, sự kiện không tắt nguồn/đích và không cắt đứt mạng |
@@ -108,3 +108,16 @@ Tất cả đo bằng code của repo hoặc script thử nghiệm ngoài repo, 
 
 - Phiên Lavish đã được bạn kết thúc; không mở lại trừ khi bạn yêu cầu. Các trang nằm trong `.lavish/` (chưa nằm trong `.gitignore`).
 - Mã thử nghiệm dùng cho các số đo nằm ngoài repo (scratchpad của phiên làm việc), chưa đưa vào `scripts/`. Nếu cần tái lập, phải đưa chúng vào `scripts/` theo quy ước của dự án.
+
+## 5. Cập nhật 2026-10-25: bộ sinh sự kiện theo tải LP
+
+Đã chốt với bạn và đã cài đặt (chi tiết: `docs/events/EVENTS_GENERATION.md`, `docs/events/EVENTS.md`):
+
+- Cả ba loại sự kiện chọn đối tượng theo **tải của LP tham chiếu** (cho phép tách luồng, không thuộc thuật toán nào được so sánh), không còn dùng đường rẻ nhất: đứt cạnh theo khối lượng qua cạnh; nghẽn theo độ đầy; tự ngắt theo khối lượng đi qua UAV trung chuyển.
+- Lọc an toàn trước, lấy top (`flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac`, cùng 0,25) sau, rồi bốc đều trong top. An toàn = số thành phần liên thông không tăng (bao luôn quy tắc "không đứt cầu" và "không tắt điểm khớp").
+- Loại đã bốc không làm được thì thử loại kế tiếp **cho cùng lượt**; chỉ dừng sớm khi không loại nào làm được. File ghi cả loại đã bốc và loại thực sự xảy ra.
+- LP có hai van xả (bỏ luồng, quá tải) với đúng hệ số phạt của `evaluate`, nên luôn giải được và là cận dưới thật sự của `fitness`.
+- Kịch bản sinh một lần, lưu `data/scenarios/<dataset>/<instance>/<mức>_seed<k>.json`, không ghi đè; mọi thuật toán đọc cùng file.
+- "Bước" $t$ là số thứ tự sự kiện; sự kiện đến sau khi thuật toán trả lời xong ở lượt trước (giả định, cần ghi vào báo cáo).
+
+Còn mở: (a) bộ sinh mới chạy ở cấu hình dữ liệu hiện tại, mức vừa và nặng làm gần nửa lưu lượng không chở nổi sau 10 sự kiện, cần chỉnh độ nặng cùng với hiệu chuẩn $\rho$; (b) kịch bản cho REPETITA chờ loader; (c) `--n-seeds` chưa có giá trị chốt.

@@ -46,11 +46,11 @@ Mạng $G_t=(V_t,E_t)$ đổi theo chuỗi $T$ sự kiện $\varepsilon_1,\dots,
 
 | Sự kiện | Tác động lên $G_t$ |
 |---|---|
-| `link_failure` | xóa 1–3 cạnh, chọn trong các cạnh đang chở nhiều luồng, trừ cạnh cầu (xóa nó sẽ cắt đứt mạng) |
-| `congestion` | 1–3 cạnh giảm dung lượng, $u_e \leftarrow \beta u_e$ với $\beta \in [0.3, 0.7]$ |
+| `link_failure` | xóa 1–3 cạnh, chọn trong các cạnh đang chở nhiều lưu lượng theo LP tham chiếu, trừ cạnh cầu (xóa nó sẽ cắt đứt mạng) |
+| `congestion` | 1–3 cạnh giảm dung lượng, $u_e \leftarrow \beta u_e$ với $\beta \in [0.3, 0.7]$, chọn trong các cạnh đầy nhất theo LP tham chiếu |
 | `uav_shutdown` | một UAV **trung chuyển** tự ngắt: xóa UAV đó cùng mọi cạnh nối với nó. Chỉ chọn UAV không phải nguồn hoặc đích của luồng nào và không phải điểm khớp. Mạng không có UAV như vậy thì không có loại sự kiện này |
 
-Mỗi kịch bản có tối đa $T=10$ sự kiện, dừng sớm nếu mạng không còn sự kiện nào an toàn, với ba mức nhẹ / vừa / nặng.
+Mỗi kịch bản có tối đa $T=10$ sự kiện, dừng sớm nếu mạng không còn sự kiện nào an toàn, với ba mức nhẹ / vừa / nặng. Kịch bản được sinh một lần và lưu thành file, mọi thuật toán dùng chung (xem `docs/events/`).
 
 Sau mỗi sự kiện, từ lời giải cũ $S_{t-1}$ cần lời giải mới $S_t$ cho $G_t$:
 
@@ -68,7 +68,7 @@ trong đó:
 
 Hai dataset: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETITA** (260 mạng, 251 sau khi xóa 9 mạng không còn UAV nào). Mô tả dữ liệu: `docs/datasets/sndlib.md`, `docs/datasets/topology_zoo.md`. Cách chuyển và các giả định: `docs/DATASETS_TO_UAV.md`. Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
 
-> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ và cỡ luồng $\gamma$, và các quy tắc sự kiện dưới đây **đã chốt nhưng chưa cài đặt**; bảng đối chiếu ở `docs/DATASETS_TO_UAV.md` mục 10.
+> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ và cỡ luồng $\gamma$ **đã chốt nhưng chưa cài đặt**. Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu ở `docs/DATASETS_TO_UAV.md` mục 10.
 
 ### 3.1 Cách chuyển
 
@@ -98,7 +98,7 @@ Hai tham số đều được đặt trực tiếp. Nếu giữ nguyên tỉ l�
 | `area_km` | Cạnh vùng thảm họa (km) | Cố định | 10 |
 | $T$ (`n_events`) | Số sự kiện tối đa mỗi kịch bản | Theo yêu cầu dự án | 10 |
 | $\beta$ | Phần dung lượng còn lại khi nghẽn | Theo yêu cầu dự án | 0,3 đến 0,7 |
-| `flow_top_frac` | Khi đứt link, chọn trong top bao nhiêu phần cạnh chở nhiều luồng | Quét | Hiện 0,25; đề xuất quét 0,1 / 0,25 / 0,5 |
+| `flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac` | Mỗi sự kiện chọn trong top bao nhiêu phần ứng viên an toàn xếp theo tải LP (đứt: cạnh theo tải; nghẽn: cạnh theo độ đầy; tự ngắt: UAV trung chuyển theo tải) | Quét | Hiện 0,25 cả ba; đề xuất quét 0,1 / 0,25 / 0,5 |
 | $M$ | Hệ số phạt bỏ luồng | Quét | Hiện gấp 10 lần chi phí đơn vị lớn nhất; cần kiểm tra độ nhạy |
 | $\lambda$ | Phạt mỗi lần đổi đường | Quét | 0 ở Pha 1 |
 
@@ -115,11 +115,11 @@ Mọi giá trị đặt trong `configs/*.yaml`, không viết cứng trong code.
 
 ```
 configs/        uav.yaml, events.yaml
-scripts/        download_data.py, describe_data.py
+scripts/        download_data.py, describe_data.py, make_scenarios.py
 data/raw/       dataset gốc (MANIFEST.json có sha256)    data/DATASETS.md
-docs/           PROJECT_ARCHITECTURE.md, HYPERPARAMETERS.md, DATASETS_TO_UAV.md, datasets/, references/
-src/core/       network.py  loaders/  uav.py  paths.py  evaluate.py  utils.py
-src/events/     generator.py (sinh và áp dụng sự kiện)
+docs/           PROJECT_ARCHITECTURE.md, HYPERPARAMETERS.md, DATASETS_TO_UAV.md, datasets/, events/, references/
+src/core/       network.py  loaders/  uav.py  paths.py  evaluate.py  lp.py  utils.py
+src/events/     generator.py (sinh và áp dụng sự kiện), store.py (file kịch bản)
 src/algorithms/ (chưa làm)     src/experiments/ (chưa làm)
 tests/          pytest
 ```

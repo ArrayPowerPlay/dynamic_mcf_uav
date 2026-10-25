@@ -1,6 +1,11 @@
-# Dynamic event scenarios (see src/events/generator.py)
-n_events: 10
-flow_top_frac: 0.25      # link failure picks among this top fraction of edges by #flows carried
+# Dynamic event scenarios (see src/events/generator.py and docs/events/)
+n_events: 10             # maximum events per scenario (generation stops early if no safe event is left)
+scenario_dir: data/scenarios   # scenario files: <scenario_dir>/<dataset>/<instance>/<severity>_seed<k>.json
+penalty_factor: 10.0     # drop/overload penalty = factor * largest cheapest-path unit cost (same as evaluate's default_params)
+# Each event is drawn uniformly inside the top fraction of its safe, loaded candidates, ranked by the reference LP.
+flow_top_frac: 0.25        # link failure: edges ranked by LP volume carried
+congestion_top_frac: 0.25  # congestion: edges ranked by LP volume / capacity
+shutdown_top_frac: 0.25    # UAV shutdown: relay UAVs ranked by LP volume through the node
 severities:
   light:
     kind_weights: {link_failure: 0.45, congestion: 0.45, uav_shutdown: 0.10}

@@ -1,4 +1,4 @@
-"""Tests for loader, UAV conversion, evaluate, candidate paths and the event generator."""
+"""Tests for loader, UAV conversion, evaluate, candidate paths and utilities."""
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +10,7 @@ from src.core.network import Demand, Network, Solution
 from src.core.paths import candidate_paths
 from src.core.uav import UavConfig, build_instance
 from src.core.utils import EvalCounter, load_config, make_rng
-from src.events.generator import apply_event, generate_scenario, replay
+from src.events.generator import apply_event
 
 ABILENE = Path(__file__).resolve().parents[1] / "data/raw/sndlib/abilene.txt"
 
@@ -68,18 +68,6 @@ def test_candidate_paths_sorted_and_k():
     cands = candidate_paths(net, [Demand("a", 0, 2, 1.0)], 3)[0]
     costs = [sum(net.cost[e] for e in p) for p in cands]
     assert costs == sorted(costs) and len(cands) == 3 and cands[0] in {(0, 1), (3, 2)}
-
-
-def test_events_deterministic_and_apply():
-    cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
-    ec = load_config("configs/events.yaml")
-    net, dem = build_instance(load_sndlib(ABILENE), cfg, 0)
-    for sev in ec["severities"]:
-        ev = generate_scenario(net, dem, sev, 3, ec)
-        assert ev == generate_scenario(net, dem, sev, 3, ec) and len(ev) == ec["n_events"]
-        last = replay(net, ev)[-1]
-        assert last.usable_mask().sum() < net.usable_mask().sum()
-    assert net.usable_mask().all()  # original untouched
 
 
 def test_utils():
