@@ -16,12 +16,7 @@ Nguồn tham khảo: Orlowski, Pióro, Tomaszewski, Wessäly, *SNDlib 1.0, Survi
 
 ## 2. Hai thành phần của một bài toán SNDlib
 
-SNDlib tách một bài toán thành hai phần:
-
-1. **Mạng** (network): nút, link, demand. Đây là file `.txt` ta có.
-2. **Mô hình** (model instance): các lựa chọn như link có hướng hay vô hướng, luồng có được tách hay không, có yêu cầu sống sót hay không. Phần này **không nằm trong file mạng**.
-
-Các thuộc tính của mô hình (theo paper): mô hình demand (có hướng / vô hướng), mô hình link (có hướng / vô hướng / hai chiều riêng), mô hình dung lượng (cố định / theo module), phí cố định, **mô hình định tuyến** (`SINGLE_PATH` mỗi demand một đường; `CONTINUOUS` tách tùy ý; `INTEGER` tách theo số nguyên), mô hình đường cho phép (mọi đường hoặc danh sách đường cho trước), giới hạn hop, mô hình sống sót.
+SNDlib tách một bài toán thành hai phần: **mạng** (nút, link, demand; chính là file `.txt` ta có) và **mô hình** (các lựa chọn như link có hướng hay không, luồng có được tách hay không, có yêu cầu sống sót hay không). Mô hình **không nằm trong file mạng**. Quan trọng nhất với ta là *mô hình định tuyến*: `SINGLE_PATH` (mỗi demand một đường), `CONTINUOUS` (tách tùy ý) hoặc `INTEGER` (tách theo số nguyên).
 
 Hệ quả cho ta: việc coi link vô hướng với dung lượng dùng chung hai chiều, và việc dùng định tuyến một đường (`SINGLE_PATH`), là lựa chọn của ta, không đọc ra từ file.
 
