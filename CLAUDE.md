@@ -1,27 +1,37 @@
 # CLAUDE.md — Dynamic min-cost flow cho mạng relay UAV
 
-Project môn Tính toán tiến hóa. Pha 1: baseline trên benchmark công bố. Pha 2: nghiên cứu mở rộng (tối ưu động/online).
+Project môn Tính toán tiến hóa. 
+**Pha 1:** Baseline trên benchmark công bố. 
+**Pha 2:** Nghiên cứu mở rộng (Tối ưu động/online).
 
 ## 1. Bài toán
-- **Bối cảnh:** sau thiên tai, đội UAV làm relay, chuyền dữ liệu đa chặng từ đội cứu hộ/camera/cảm biến về trung tâm chỉ huy.
-- **Tĩnh:** multi-commodity min-cost flow **không tách luồng** (unsplittable). $K$ luồng, luồng $k$ có $(s_k, t_k, d_k)$, đi trọn trên một đường $P_k$. Tải mỗi cạnh $e$ không vượt $u_e$. Cực tiểu $\sum_{k} d_k \sum_{e \in P_k} c_e$. NP-hard; bản LP (cho tách luồng) chỉ làm cận dưới.
-- **Động:** mạng $G_t$ thay đổi theo chuỗi sự kiện: đứt link, nghẽn (giảm capacity), UAV tự ngắt (xóa nút + cạnh liên quan). Sau mỗi sự kiện phải có lại các đường hợp lệ thật nhanh.
-- **Mục tiêu động:** tổng chi phí $+ \lambda \cdot$ churn (số luồng bị đổi đường so với lần trước). $\lambda = 0$ ở Pha 1. Luồng không còn đường tới đích được bỏ nhưng bị phạt rất lớn.
-- **Pin:** dataset không có dữ liệu pin nên không mô phỏng; "UAV hết pin" = sự kiện ngẫu nhiên chọn 1 UAV tự ngắt.
+- **Bối cảnh:** Sau thiên tai, đội UAV làm relay, chuyền dữ liệu đa chặng từ đội cứu hộ/camera/cảm biến về trung tâm chỉ huy.
+- **Tĩnh:** 
+    - Multi-commodity min-cost flow **không tách luồng** (unsplittable). 
+    - $K$ luồng, luồng $k$ có $(s_k, t_k, d_k)$, đi trọn trên một đường $P_k$. 
+    - Tải mỗi cạnh $e$ không vượt $u_e$. 
+    - Cực tiểu: $\sum_{k} d_k \sum_{e \in P_k} c_e$. 
+    - NP-hard. Sử dụng bản LP (cho tách luồng) làm cận dưới.
+- **Động:** Mạng $G_t$ thay đổi theo chuỗi sự kiện: đứt link, nghẽn (giảm capacity), UAV tự ngắt (xóa nút + cạnh liên quan). Sau mỗi sự kiện phải có lại các đường hợp lệ thật nhanh.
+- **Mục tiêu động:** 
+    - Tổng chi phí $+ \lambda \cdot$ churn (số luồng bị đổi đường so với lần trước). 
+    - $\lambda = 0$ ở Pha 1. 
+    - Luồng không còn đường tới đích được bỏ nhưng bị phạt rất lớn.
+- **Pin:** Dataset không có dữ liệu pin nên không mô phỏng; "UAV hết pin" = sự kiện ngẫu nhiên chọn 1 UAV tự ngắt.
 
 ## 2. Yêu cầu của đề
 - Đóng góp: "Cập nhật nhanh data routes đa chặng sau link failure, congestion hoặc UAV hết pin; dynamic flow thay vì solve-from-scratch."
 - Dataset: SNDlib, Topology Zoo, Internet2/GEANT. Tham khảo: Ni et al. (2026), UAV communication relay planning.
-- Cần: baseline mạnh, ít nhất một cơ chế cải tiến kiểm chứng được, phân tích độ phức tạp.
+- Cần: Baseline mạnh, ít nhất một cơ chế cải tiến kiểm chứng được, phân tích độ phức tạp.
 - Thực nghiệm: 20–30 seed, kiểm định thống kê; đánh giá objective, runtime, robustness, feasibility, scalability, sensitivity; ablation.
-- Báo cáo như bài báo: Abstract, Introduction, Related Work, Proposed Method, Experiment Results, Discussion, Conclusion.
+- Báo cáo như bài báo bao gồm: Abstract, Introduction, Related Work, Proposed Method, Experiment Results, Discussion, Conclusion.
 
 ## 3. Hướng đã chọn
-- **Pha 2:** tối ưu động/online (chính) + constraint repair (công cụ bên trong). Đa mục tiêu (cost vs churn, NSGA-II) chỉ làm nếu còn thời gian.
-- **Câu hỏi:** xuất phát từ lời giải cũ, sửa chỗ hỏng rồi để GA cải thiện (WIR-GA) có nhanh hơn, gap nhỏ, ít churn hơn giải lại từ đầu không?
-- **Mạng UAV:** mỗi nút là một UAV, tọa độ thu về 10×10 km; cost cạnh $\propto$ khoảng cách$^2$; capacity = 1 module SNDlib.
+- **Pha 2:** Tối ưu động/online (chính) + constraint repair (công cụ bên trong). Đa mục tiêu (cost vs churn, NSGA-II) chỉ làm nếu còn thời gian.
+- **Câu hỏi:** Xuất phát từ lời giải cũ, sửa chỗ hỏng rồi để GA cải thiện (WIR-GA) có nhanh hơn, gap nhỏ, ít churn hơn giải lại từ đầu không?
+- **Mạng UAV:** Mỗi nút là một UAV, tọa độ thu về 10×10 km; cost cạnh $\propto$ khoảng cách$^2$; capacity = 1 module SNDlib.
 - **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 30–70%; xóa 1 UAV ngẫu nhiên), 3 mức nhẹ/vừa/nặng.
-- **Biểu diễn chung:** mỗi luồng có 5–10 đường rẻ nhất (Yen, `networkx.shortest_simple_paths`); mọi thuật toán chọn trong cùng tập này.
+- **Biểu diễn chung:** Mỗi luồng có 5–10 đường rẻ nhất (Yen, `networkx.shortest_simple_paths`); mọi thuật toán chọn trong cùng tập này.
 - **Giao diện chung:** `solve(network, demands, old_solution, time_limit)`.
 - Baseline Pha 1: chưa chốt.
 
