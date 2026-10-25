@@ -1,4 +1,4 @@
-# SNDlib: cấu trúc và ý nghĩa các trường
+# SNDlib: Cấu trúc và ý nghĩa các trường
 
 SNDlib (Survivable Network Design Library) là thư viện các mạng viễn thông thật, tạo ra cho bài toán **thiết kế mạng**. Tài liệu này mô tả dữ liệu, không mô tả cách ta dùng nó; phần đó nằm ở `DATASETS_TO_UAV.md`. Thống kê từng mạng nằm ở `data/DATASETS.md` (sinh tự động).
 
@@ -88,10 +88,10 @@ Các dòng `thuộc tính = giá trị` ghi nguồn gốc dữ liệu: `granular
 | `pre_installed_capacity_cost` | Chi phí của phần lắp sẵn | |
 | `routing_cost` | Chi phí định tuyến cho một đơn vị lưu lượng đi qua link | > 0 ở **3/26** file, còn lại bằng 0 |
 | `setup_cost` | Phí cố định khi dùng link | > 0 ở **3/26** file |
-| danh sách module | Các cặp (dung lượng, giá) có thể lắp thêm | **17/26** file có link với hơn một module; **1/26** file có link không có module nào |
+| Danh sách module | Các cặp (dung lượng, giá) có thể lắp thêm | **17/26** file có link với hơn một module; **1/26** file có link không có module nào |
 
 - Cho phép **link song song** (nhiều link giữa cùng hai nút); 7/26 mạng có (brain, giul39, janos-us, janos-us-ca, sun, ta1, zib54).
-- Ví dụ abilene: mỗi link có 9920 dung lượng lắp sẵn và một module 40000 với giá khác nhau theo link (133, 1081…).
+- Ví dụ abilene: Mỗi link có 9920 dung lượng lắp sẵn và một module 40000 với giá khác nhau theo link (133, 1081…).
 
 ### 4.4 `DEMANDS`
 
