@@ -1,6 +1,6 @@
 # Nhật ký quyết định và việc cần làm tiếp
 
-Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-24.
+Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-25.
 
 Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/HYPERPARAMETERS.md` (siêu tham số), `docs/PROJECT_ARCHITECTURE.md` (kiến trúc code).
 
@@ -14,7 +14,7 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 |---|---|---|
 | D1 | **Duyệt kế hoạch viết bộ đọc REPETITA** sinh 5 instance mỗi mạng | Bạn đã chọn "lập kế hoạch" trong Lavish; kế hoạch chi tiết (các bước, kiểm thử, rủi ro) tôi chưa gửi. Theo `CLAUDE.md`, thay đổi lớn cần duyệt kế hoạch trước khi code |
 | D2 | **Chốt biểu diễn đường đi** | Danh sách Yen $K=10$ dùng chung (theo `CLAUDE.md`) hay mô hình theo từng cạnh. Quyết định này kéo theo số lộ trình mỗi luồng $k$ và cách viết baseline MILP. Đã đo: $k=10$ đủ khi mạng thoáng, chưa đủ khi mạng đông |
-| D3 | **Chốt các mức $\rho$ và $\gamma$** | Đề xuất quét $\rho\in\{0{,}6;\,0{,}8;\,0{,}95\}$, $\gamma\in\{0{,}05;\,0{,}25;\,0{,}5\}$. Cần thí nghiệm thử nhỏ để gắn nhãn dễ / vừa / khó (xem mục 1.3) |
+| D3 | **Chốt các mức $\gamma$** | $\rho$ đã chốt 2026-10-25 (mục 2: quét $\{0{,}4;\,0{,}6;\,0{,}8\}$, mức chính $0{,}4$). $\gamma$ còn đề xuất $\{0{,}05;\,0{,}25;\,0{,}5\}$; cần thí nghiệm thử nhỏ để gắn nhãn dễ / vừa / khó (xem mục 1.3) |
 | D4 | **Duyệt quy tắc nén/giãn luồng** | Bạn đã chọn "cả $\rho$ và $\gamma$ đều là siêu tham số", nhưng dạng cụ thể $d_k^{\,p}$ là đề xuất của tôi. Cần duyệt dạng này và cách tìm $p$ |
 | D5 | **Cách xử lý khi không đạt $\gamma$ mục tiêu** | Đề xuất: giữ instance và ghi $\gamma$ thật đạt được, không loại mạng (ví dụ `pioro40` gần như không đổi theo $p$). Chưa duyệt |
 | D6 | **Các mục SNDlib còn mở** | (a) luồng không tự đi nổi thì loại hay cắt giá trị; (b) dùng dung lượng lắp sẵn và nhiều module hay chỉ module đầu; (c) có tôn trọng giới hạn hop (3 file) không |
@@ -26,8 +26,8 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 |---|---|---|
 | I1 | Tải REPETITA vào `data/raw/`, ghi sha256 vào `MANIFEST.json` | Thêm nguồn vào `scripts/download_data.py`, ghim commit `9426854a948663a363b8afaad1417e95b188ec4d`, chỉ lấy thư mục `2016TopologyZooUCL_inverseCapacity` (khoảng 62 MB) |
 | I2 | Loader REPETITA (`src/core/loaders/`) | Đọc `.graph` và `.demands`; bỏ nút ở tọa độ (0, 0); gộp hai cạnh có hướng thành một link vô hướng; xóa 9 mạng trống; bỏ luồng giữa hai mảnh; sinh 5 instance mỗi mạng |
-| I3 | Hiệu chuẩn $\rho$ và $\gamma$ trong `uav.py` | Thay `target_util` và `max_demand_frac`. LP mức sử dụng tối đa viết theo từng cạnh, không phụ thuộc danh sách đường. Áp dụng cho cả SNDlib và REPETITA |
-| I4 | Sửa `src/events/generator.py` | **Đã làm 2026-10-25** (xem mục 5). `uav_shutdown` chỉ chọn UAV trung chuyển và không phải điểm khớp; mạng không có UAV như vậy thì bỏ loại này; `link_failure` không chọn cạnh cầu; dừng sớm khi hết sự kiện an toàn |
+| I3 | Hiệu chuẩn $\rho$ và $\gamma$ trong `uav.py` | **$\rho$ đã làm 2026-10-25** (`min_max_utilization` trong `lp.py`, `calibrate_demands` trong `uav.py`, `rho` trong `configs/uav.yaml`, thay `target_util` và `max_demand_frac`; có test). **$\gamma$ chưa làm** (chờ D4, D5): hiện không còn cắt luồng, nên một luồng có thể lớn hơn một link (đo trên 4 mạng thử: luồng lớn nhất / link trung vị $\le 0{,}39$). Áp dụng cho cả SNDlib và REPETITA khi có loader |
+| I4 | Sửa `src/events/generator.py` | **Đã làm 2026-10-25** (xem mục 5). `uav_shutdown` chỉ chọn UAV trung chuyển và không phải điểm khớp; mạng không có UAV như vậy thì bỏ loại này; `link_failure` không chọn cạnh cầu; dừng sớm khi hết sự kiện an toàn. **Thêm 2026-10-25:** quy tắc chặn sự kiện làm mạng vô nghiệm và không nghẽn lại cạnh đã nghẽn (mục 2, "Sự kiện") |
 | I5 | Cận dưới LP và baseline MILP | LP làm cận dưới; MILP (HiGHS) làm baseline. Còn phụ thuộc D2 |
 | I6 | Cập nhật `configs/*.yaml` | Thêm $\rho$, $\gamma$, nguồn dữ liệu, các ma trận lưu lượng; không hard-code (theo `CLAUDE.md`) |
 | I7 | Kiểm thử `pytest` | Bộ đọc (Abilene), bỏ nút (0, 0), gộp cạnh có hướng, bỏ luồng giữa các mảnh, tên 5 instance, hiệu chuẩn $\rho$ đúng sai số cho phép, sự kiện không tắt nguồn/đích và không cắt đứt mạng |
@@ -86,6 +86,10 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | Sự kiện **không bao giờ** làm chết nguồn hoặc đích của luồng (U3) | Luồng mất đầu mút thì thuật toán nào cũng không cứu được, chỉ gây nhiễu so sánh |
 | Câu 3, phương án B: chỉ mạng có UAV chỉ trung chuyển mới bật `uav_shutdown`; mạng khác giữ nguyên | Không đổi dữ liệu, không có tham số $\tau$ mới. Cái giá: chỉ 5/26 mạng SNDlib và không mạng REPETITA nào thử được loại sự kiện này |
 | Sự kiện không cắt đứt mạng; số sự kiện thích ứng theo mạng (U4) | Mạng Zoo rất thưa: sau 10 sự kiện ngẫu nhiên trung vị 55% số cặp nút mất liên thông (SNDlib: 6%) |
+| **Quy tắc chặn** (2026-10-25): sự kiện làm LP phải bỏ thêm luồng hoặc quá tải thêm thì bị từ chối và bốc lại; kịch bản ngắn được **giữ và báo cáo số sự kiện thực tế** | Đo: không có quy tắc, mức đầy $z^\star$ trung vị sau 10 sự kiện là $1{,}8$ đến $308$ (>1 nghĩa là phải bỏ luồng) nên gap mất nghĩa. Với quy tắc, mọi $G_t$ chở được hết lưu lượng khi cho tách luồng |
+| `congestion` không nghẽn lại cạnh đã nghẽn (2026-10-25) | Tránh $\beta$ nhân dồn (đo: một cạnh còn 32% dung lượng sau hai lần nghẽn) |
+| Các mức $\rho$ quét $\{0{,}4;\,0{,}6;\,0{,}8\}$, **mức chính của thí nghiệm động $\rho = 0{,}4$**; $\rho = 0{,}95$ chỉ cho Pha 1 (2026-10-25) | Ở $\rho = 0{,}6$ mạng thưa như `abilene` chịu được chừng 1 sự kiện (khi chưa có quy tắc chặn); $0{,}4$ cho kịch bản đủ dài để thấy lợi ích của việc sửa lời giải cũ |
+| $\rho$ cố định cho mỗi instance, áp dụng một lần lúc dựng instance, thuật toán không đổi nó (2026-10-25) | $\rho$ chỉ là nhãn "độ chật lúc đầu" |
 
 ### Không làm
 

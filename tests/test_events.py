@@ -4,7 +4,7 @@ import numpy as np
 
 from src.core.evaluate import default_params
 from src.core.loaders.sndlib import load_sndlib
-from src.core.lp import solve_lp_bound
+from src.core.lp import min_max_utilization, solve_lp_bound
 from src.core.network import Demand, Network
 from src.core.uav import UavConfig, build_instance
 from src.core.utils import load_config
@@ -32,7 +32,7 @@ def test_deterministic_and_seeds_differ():
     net, dem = abilene()
     for sev in EC["severities"]:
         a = generate_scenario(net, dem, sev, 3, EC)
-        assert a == generate_scenario(net, dem, sev, 3, EC) and len(a.events) == EC["n_events"]
+        assert a == generate_scenario(net, dem, sev, 3, EC) and 0 < len(a.events) <= EC["n_events"]
     scs = {generate_scenario(net, dem, "medium", s, EC).events for s in range(5)}
     assert len(scs) > 1
     assert net.usable_mask().all()  # original untouched
@@ -100,3 +100,34 @@ def test_scenario_file_roundtrip_and_no_overwrite(tmp_path):
         pass
     else:
         raise AssertionError("scenario file was overwritten")
+
+
+def test_guard_keeps_every_network_carrying_all_demands():
+    net, dem = abilene()  # rho from configs/uav.yaml
+    assert min_max_utilization(net, dem) < 1
+    for sev in EC["severities"]:
+        for seed in range(4):
+            sc = generate_scenario(net, dem, sev, seed, EC)
+            assert 0 < len(sc.events) <= EC["n_events"]
+            for g in replay(net, sc.events):
+                assert min_max_utilization(g, dem) <= 1 + 1e-6  # splittable LP needs no drop/overload
+
+
+def test_without_guard_events_can_break_the_network():
+    net, dem = abilene()
+    off = {**EC, "feasibility_guard": False}
+    broken = 0
+    for seed in range(6):
+        sc = generate_scenario(net, dem, "heavy", seed, off)
+        assert len(sc.events) >= 8  # far longer than with the guard
+        broken += min_max_utilization(replay(net, sc.events)[-1], dem) > 1
+    assert broken > 0
+
+
+def test_congestion_never_repeats_an_edge():
+    net, dem = abilene()
+    for sev in EC["severities"]:
+        for seed in range(6):
+            hit = [e for ev in generate_scenario(net, dem, sev, seed, EC).events
+                   if ev.kind == "congestion" for e in ev.edges]
+            assert len(hit) == len(set(hit))

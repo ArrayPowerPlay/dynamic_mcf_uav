@@ -73,7 +73,9 @@ Nguyên tắc chung: **chỉ sửa dữ liệu khi bắt buộc**. Mọi bước
 
 ### 4.4 Lưu lượng
 
-**[Đang chạy]** (SNDlib): `target_util` đặt mức sử dụng trung bình khi mọi luồng đi đường rẻ nhất; sau đó cắt mỗi luồng ở `max_demand_frac` × dung lượng trung vị. Đo cho thấy phép cắt gần như không tác động (trung vị 0 luồng bị cắt, tệ nhất 9,1% luồng và 4,7% khối lượng), còn `target_util` = 0,3 làm 8/26 mạng tầm thường và MILP giải tối ưu trong tối đa 3,4 giây.
+**[Đã thay thế 2026-10-25]** Cách cũ (SNDlib): `target_util` đặt mức sử dụng trung bình khi mọi luồng đi đường rẻ nhất; sau đó cắt mỗi luồng ở `max_demand_frac` × dung lượng trung vị. Đo cho thấy phép cắt gần như không tác động (trung vị 0 luồng bị cắt, tệ nhất 9,1% luồng và 4,7% khối lượng), còn `target_util` = 0,3 làm 8/26 mạng tầm thường và MILP giải tối ưu trong tối đa 3,4 giây.
+
+**[Đang chạy]** (SNDlib): `rho` trong `configs/uav.yaml` (mặc định $0{,}4$): mọi lưu lượng được nhân với $s = \rho / z^\star_0$ để mức đầy nhỏ nhất của link đông nhất ($z^\star$, LP cho phép tách luồng, `min_max_utilization`) đúng bằng $\rho$. Không còn cắt luồng; $\gamma$ chưa cài (mục 5).
 
 **[Đã chốt]** (cả hai dataset): thay hai tham số trên bằng $\rho$ và $\gamma$ (mục 5).
 
@@ -179,8 +181,8 @@ Giới hạn của các số đo ở trên:
 |---|---|---|
 | Loader REPETITA | Chưa có | Đọc `.graph` / `.demands`, bỏ nút (0, 0), gộp cạnh, 5 instance mỗi mạng |
 | Tải REPETITA | `scripts/download_data.py` chưa có nguồn này | Thêm nguồn ghim commit, ghi sha256 vào MANIFEST |
-| Lưu lượng | `target_util` + `max_demand_frac` | $\rho$ và $\gamma$ |
-| Hiệu chuẩn bằng LP | Chưa có | LP mức sử dụng tối đa theo từng cạnh (đề xuất) |
+| Lưu lượng | $\rho$ (đã cài, thay `target_util` + `max_demand_frac`); $\gamma$ chưa | $\rho$ và $\gamma$ |
+| Hiệu chuẩn bằng LP | `min_max_utilization` + `calibrate_demands` (cho $\rho$) | Thêm $\gamma$ (quy tắc nén/giãn, chưa duyệt) |
 | `uav_shutdown` | Chọn UAV bất kỳ | Chỉ UAV trung chuyển; mạng không có thì bỏ loại này |
 | `link_failure` | Cạnh bất kỳ trong 25% đông nhất | Không chọn cạnh cầu |
 | Số sự kiện | Cố định 10 | Dừng sớm khi hết sự kiện an toàn |

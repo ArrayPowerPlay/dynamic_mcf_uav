@@ -21,14 +21,16 @@ LP_0 = giải LP trên G_0                       -> cận dưới của G_0
 với t = 1, 2, ..., n_events:
     bốc thứ tự các loại sự kiện theo trọng số của mức (loại đầu = loại "đã bốc")
     với từng loại theo thứ tự:
-        thử tạo sự kiện trên G_{t-1} dựa vào tải của LP_{t-1}
-        nếu có sự kiện an toàn -> dừng thử
-    nếu không loại nào tạo được: dừng sớm
+        thử tối đa max_tries lần:
+            tạo sự kiện trên G_{t-1} dựa vào tải của LP_{t-1}   (không có -> thử loại sau)
+            giải LP trên mạng sau sự kiện                        (LP_t ứng viên)
+            nếu LP_t phải bỏ/quá tải không hơn LP_{t-1} -> nhận sự kiện, dừng thử   (quy tắc chặn)
+    nếu không loại nào nhận được: dừng sớm
     G_t = G_{t-1} sau sự kiện
-    LP_t = giải LP trên G_t                    -> cận dưới của G_t, dùng cho lượt t+1
+    LP_t                                       -> cận dưới của G_t, dùng cho lượt t+1
 ```
 
-Một kịch bản có tối đa $T+1$ lần giải LP ($T$ = số sự kiện). LP trên mạng gốc $G_0$ như nhau với mọi seed và mọi mức, nên `make_scenarios.py` giải một lần rồi dùng chung. Không thuật toán nào gọi LP lúc chạy thí nghiệm.
+Mỗi lần thử một sự kiện tốn một lần giải LP (kể cả lần bị từ chối), nên một kịch bản có từ $T+1$ đến khoảng $(T+1) \times$ `max_tries` lần giải LP ($T$ = số sự kiện). LP trên mạng gốc $G_0$ như nhau với mọi seed và mọi mức, nên `make_scenarios.py` giải một lần rồi dùng chung. Không thuật toán nào gọi LP lúc chạy thí nghiệm.
 
 Cùng seed thì cùng kịch bản, từng bit. Ngẫu nhiên đi qua `make_rng(seed, 3, chỉ_số_mức)` nên không đụng bộ sinh ngẫu nhiên khác của dự án.
 
@@ -72,6 +74,16 @@ Nếu mạng còn $\le 2$ UAV sống thì không tắt thêm.
 
 Nếu loại được bốc không có ứng viên an toàn (ví dụ UAV nào cũng là điểm khớp), bộ sinh **thử loại tiếp theo trong thứ tự đã bốc cho cùng lượt $t$**. Nó không nhảy sang lượt $t+1$ và không dừng cả kịch bản. Chỉ khi cả ba loại đều không làm được thì kịch bản **dừng sớm** (ít hơn `n_events` sự kiện). `congestion` gần như luôn làm được miễn là còn cạnh có tải, nên dừng sớm hiếm.
 
+### 5.1 Quy tắc chặn sự kiện làm mạng vô nghiệm (`feasibility_guard`)
+
+Một sự kiện bốc ra chỉ được nhận nếu, trên mạng sau sự kiện, LP không phải bỏ thêm luồng hoặc để thêm cạnh quá tải so với trước sự kiện (dung sai $10^{-6}$ tổng khối lượng). Nếu bị từ chối, bộ sinh bốc lại (tối đa `max_tries` lần, bỏ qua sự kiện trùng hệt lần trước), rồi mới thử loại tiếp theo của cùng lượt. Hết cách thì kịch bản dừng sớm.
+
+Lý do (đã chốt 2026-10-25): luồng bị bỏ vì mạng không còn chỗ cũng là nhiễu giống như luồng mất đầu mút; chi phí LP lúc đó chủ yếu là tiền phạt nên gap mất nghĩa. So sánh với "không bị làm nhiễu" thì kịch bản có thể ngắn hơn `n_events`; **kịch bản ngắn được giữ lại và báo cáo số sự kiện thực tế** (không loại khỏi thống kê).
+
+So với điều kiện "mức đầy $z^\star \le 1$" của LP cực tiểu hóa mức đầy lớn nhất ($\rho$ trong `HYPERPARAMETERS.md`): hai điều kiện tương đương về ý nghĩa (chở hết được khi cho tách luồng), nhưng quy tắc chặn dùng chính LP chi phí đã giải sẵn nên không tốn thêm phép giải. Lưu ý: $z^\star \le 1$ chỉ đảm bảo chở được khi **tách luồng**; bài toán **không tách luồng** vẫn có thể vô nghiệm ở sát $z^\star \approx 1$ (có thể xảy ra, chưa đo).
+
+Quy tắc phụ cho `congestion`: **không nghẽn lại cạnh đã bị nghẽn** (so dung lượng hiện tại với dung lượng ban đầu), để các hệ số $\beta$ không nhân dồn vào cùng một cạnh. Đo trước khi có quy tắc này: một cạnh bị nghẽn hai lần còn 32% dung lượng.
+
 Hệ quả: tỷ lệ các loại thực sự xảy ra lệch khỏi trọng số trong config (xem `EVENTS.md` mục 3). File kịch bản ghi cả loại đã bốc và loại thực sự xảy ra để báo cáo độ lệch này.
 
 ## 6. File kịch bản (`src/events/store.py`)
@@ -109,16 +121,39 @@ Test (`tests/test_lp.py`, `tests/test_events.py`) kiểm tra:
 - LP: giá trị và tải trên mạng vuông tính tay (không tách, tách luồng, thiếu dung lượng nên bỏ luồng, nút đích đã chết), đầu vào rỗng, và giá trị LP $\le$ `fitness` của lời giải "đường rẻ nhất".
 - Sự kiện: cùng seed cùng kịch bản, khác seed khác kịch bản; số thành phần liên thông không tăng; `uav_shutdown` chỉ trúng UAV trung chuyển; mạng mọi nút đều là đầu mút (Abilene) không bao giờ có `uav_shutdown` và loại đã bốc bị thay trong cùng lượt; đối tượng bị trúng luôn có tải $>0$; $\beta$ nằm trong khoảng của mức; không có luồng thì không có sự kiện; file kịch bản đọc lại giống hệt và không bị ghi đè.
 
-Phát hiện cần biết khi chỉnh tham số (đo bằng code của repo, 5 seed, 4 mạng SNDlib, cấu hình dữ liệu **hiện tại** `target_util = 0,3`, chỉ ở $G_T$ sau tất cả sự kiện; LP phát hiện khối lượng không chở nổi kể cả khi cho phép tách luồng):
+### 7.1 Đo ngày 2026-10-25: $\rho$ và độ nặng sự kiện
 
-| Mạng | Mức nhẹ | Mức vừa | Mức nặng |
+Script: `scripts/measure_rho_events.py`; dữ liệu thô: `results/rho_events_*.csv`. Mạng: `abilene`, `sun`, `polska`, `nobel-us` (SNDlib). $z^\star_t$ là mức đầy nhỏ nhất của link đông nhất ở $G_t$ khi chở hết lưu lượng và cho tách luồng; $z^\star_t > 1$ nghĩa là buộc phải bỏ luồng.
+
+**Trước khi có quy tắc chặn** (5 seed × 4 mạng = 20 kịch bản mỗi ô, 10 sự kiện): $z^\star_T$ trung vị rất lớn ở mọi $\rho$.
+
+| $\rho$ | Nhẹ | Vừa | Nặng |
 |---|---|---|---|
-| `abilene` | 29–61% | 52–69% | 72–80% |
-| `sun` | 0–37% | 0–55% | 42–61% |
-| `polska` | 0–22% | 43–60% | 71–81% |
-| `nobel-us` | 0–25% | 30–51% | 71–80% |
+| 0,4 | 1,8 | 9,8 | 188 |
+| 0,6 | 3,7 | 14 | 255 |
+| 0,8 | 4,8 | 14 | 308 |
 
-(tỉ lệ khối lượng lưu lượng bị bỏ ở $G_T$, nhỏ nhất–lớn nhất trong 5 seed.) Bộ sinh cũ (đếm số luồng theo đường rẻ nhất, cho phép cắt cầu) cho 16–97% trên cùng các mạng (cùng 5 seed), nên cách mới không khắc nghiệt hơn. Dù vậy, ở mức vừa và nặng thì sau 10 sự kiện gần nửa lưu lượng không còn chở được, nên cận dưới bị chi phối bởi khoản phạt bỏ luồng và gap mất ý nghĩa (đã ghi ở `docs/HYPERPARAMETERS.md` mục 4.4). Nguyên nhân chính nhiều khả năng là mức tải hiện tại của dữ liệu (chưa hiệu chuẩn $\rho$), không phải riêng bộ sinh. Cần chỉnh lại độ nặng (số sự kiện, $\beta$, số cạnh mỗi lần, `*_top_frac`) cùng lúc với hiệu chuẩn $\rho$; **chưa chỉnh**, `configs/events.yaml` vẫn giữ giá trị cũ.
+Nguyên nhân: (1) đứt cạnh nhân $z^\star$ lên khoảng 1,4 (nhẹ) đến 1,9 (nặng) mỗi lần vì mạng thưa dồn luồng sang vài cạnh còn lại; nghẽn nhân 1,1–1,4; tắt UAV gần như không đổi; (2) cùng một cạnh bị nghẽn nhiều lần nên các $\beta$ nhân dồn.
+
+**Sau khi có quy tắc chặn và không nghẽn lặp** (10 seed × 4 mạng = 40 kịch bản mỗi ô, cấu hình `configs/events.yaml` hiện tại, chưa đổi `*_top_frac`, $\beta$ hay trọng số). Mọi $G_t$ đều có $z^\star \le 1$.
+
+| $\rho$ | Mức | Số sự kiện thực tế (trung bình / trung vị / nhỏ nhất) | $z^\star_T$ trung vị | Dung lượng còn lại ở $G_T$ |
+|---|---|---|---|---|
+| 0,4 | Nhẹ | 8,8 / 10 / 4 | 0,92 | 72% |
+| 0,4 | Vừa | 6,5 / 6 / 2 | 0,90 | 70% |
+| 0,4 | Nặng | 4,4 / 4 / 1 | 0,92 | 67% |
+| 0,6 | Nhẹ | 9,0 / 10 / 4 | 0,98 | 75% |
+| 0,6 | Vừa | 5,5 / 5 / 2 | 0,96 | 78% |
+| 0,6 | Nặng | 2,9 / 2 / 1 | 0,95 | 80% |
+| 0,8 | Nhẹ | 6,0 / 6 / 2 | 0,98 | 86% |
+| 0,8 | Vừa | 4,0 / 4 / 1 | 0,98 | 86% |
+| 0,8 | Nặng | 1,9 / 1 / 0 | 0,94 | 90% |
+
+Nhận xét:
+- Ở $\rho = 0{,}4$ (mức chính của thí nghiệm động) số sự kiện trung vị 10 / 6 / 4 đạt mục tiêu đặt trước (khoảng 8 / 5 / 3), nên **chưa cần làm nhẹ** `*_top_frac`, $\beta$ hay trọng số. Tỉ lệ `link_failure` vẫn chiếm 34–52% sự kiện thực tế ở $\rho = 0{,}4$ (giảm còn 18–29% ở $\rho = 0{,}8$ vì đứt cạnh hay bị từ chối).
+- Quy tắc chặn đẩy mọi kịch bản tới sát $z^\star \approx 1$ trước khi dừng, nên **mức độ nặng thể hiện ở số sự kiện và độ gắt của từng bước**, không ở trạng thái cuối ($z^\star_T$ và dung lượng còn lại gần như bằng nhau giữa ba mức). Cần nói rõ điều này trong báo cáo.
+- Mạng thưa chịu ít sự kiện hơn: ở $\rho = 0{,}4$ số sự kiện nhẹ trung vị `abilene` 6,5 và `sun` 10; `abilene` ở $\rho = 0{,}8$ chỉ còn 1–3.
+- Số sự kiện thực tế không đơn điệu theo $\rho$ ở từng mạng (ví dụ `abilene` nhẹ: 6,5 ở $\rho = 0{,}4$ nhưng 10 ở $\rho = 0{,}6$): quy tắc chặn chọn lọc kiểu sự kiện, và LP dùng tải khác nhau tùy $\rho$. Chưa phân tích sâu; với 10 seed cũng có nhiễu.
 
 Ngoài ra, ở mạng `brain` với cấu hình hiện tại, ngay $G_0$ LP đã phải bỏ khoảng 14% lưu lượng: một UAV có một link duy nhất (dung lượng $2\cdot10^9$) lại là nguồn của luồng tổng $2{,}07\cdot10^9$. Đây là tính chất của việc chuyển dữ liệu hiện tại, không phải lỗi của LP.
 

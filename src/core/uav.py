@@ -5,8 +5,10 @@ Modelling choices (all configurable through UavConfig / configs/uav.yaml):
 - edge cost per unit flow = cost_scale * (euclidean distance in km)^2;
 - edge capacity = first SNDlib module capacity (falls back to pre-installed capacity);
   parallel links between the same two nodes are merged (capacities summed);
-- demand values are rescaled (see `demand_scale`) because raw SNDlib demands can exceed any
-  link capacity, which would make an unsplittable instance infeasible by construction;
+- demand values are rescaled so that the fullest link of the best splittable routing is exactly
+  `rho` full (load level, see `UavConfig.rho` and `calibrate_demands`), because raw SNDlib
+  demands have arbitrary units. The flow-size knob gamma is not implemented yet: a single flow
+  may therefore still be larger than a link.
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ import networkx as nx
 import numpy as np
 
 from .loaders.base import RawNetwork
+from .lp import min_max_utilization
 from .network import Demand, Network
 from .utils import make_rng
 
@@ -25,18 +28,17 @@ from .utils import make_rng
 class UavConfig:
     """Parameters of the telecom-network -> UAV-network conversion.
 
-    demand_scale: float multiplier, or None for auto (scale so that routing every demand on its
-        cheapest path gives mean utilisation `target_util` = sum(load)/sum(capacity)).
-    max_demand_frac: after scaling, each demand is clipped to this fraction of the median
-        capacity so every single flow fits on at least some links.
+    rho: load level, the utilisation z* of the fullest link under the best splittable routing
+        that carries every demand (0 < rho < 1 means everything fits when flows may be split).
+        It is applied once, when the instance is built, and never changed afterwards.
+    demand_scale: explicit multiplier for the raw demand values; None = calibrate to `rho`.
     num_demands: keep a random subset of K demands (None = all).
     """
 
     area_km: float = 10.0
     cost_scale: float = 1.0
+    rho: float = 0.6
     demand_scale: float | None = None
-    target_util: float = 0.3
-    max_demand_frac: float = 0.5
     num_demands: int | None = None
 
     @staticmethod
@@ -90,15 +92,25 @@ def build_instance(raw: RawNetwork, cfg: UavConfig, seed: int) -> tuple[Network,
     return net, _scale_demands(net, demands, cfg)
 
 
+def calibrate_demands(net: Network, demands: list[Demand], rho: float) -> list[Demand]:
+    """Multiply every demand by s = rho / z*_0 so that the min-max utilisation z* becomes rho.
+
+    z* is linear in the demand values, so one LP solve is enough. Demands whose endpoints are not
+    connected cannot be routed and are left out of z* (they are still scaled and kept).
+    """
+    if rho <= 0:
+        raise ValueError("rho must be positive")
+    g = net.graph()
+    routable = [d for d in demands if d.src in g and d.dst in g and nx.has_path(g, d.src, d.dst)]
+    z0 = min_max_utilization(net, routable)
+    if z0 <= 0:
+        return list(demands)
+    s = rho / z0
+    return [Demand(d.id, d.src, d.dst, d.value * s) for d in demands]
+
+
 def _scale_demands(net: Network, demands: list[Demand], cfg: UavConfig) -> list[Demand]:
-    """Rescale demand values (auto or fixed factor), then clip to max_demand_frac * median cap."""
-    scale = cfg.demand_scale
-    if scale is None:
-        g = net.graph()
-        load = 0.0
-        for d in demands:
-            if nx.has_path(g, d.src, d.dst):
-                load += d.value * (len(nx.shortest_path(g, d.src, d.dst, weight="cost")) - 1)
-        scale = cfg.target_util * net.capacity.sum() / load if load > 0 else 1.0
-    cap_limit = cfg.max_demand_frac * float(np.median(net.capacity))
-    return [Demand(d.id, d.src, d.dst, min(d.value * scale, cap_limit)) for d in demands]
+    """Rescale demand values: by `cfg.demand_scale` if set, else calibrate to `cfg.rho`."""
+    if cfg.demand_scale is not None:
+        return [Demand(d.id, d.src, d.dst, d.value * cfg.demand_scale) for d in demands]
+    return calibrate_demands(net, demands, cfg.rho)
