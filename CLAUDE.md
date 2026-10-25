@@ -1,7 +1,9 @@
 # CLAUDE.md — Dynamic min-cost flow cho mạng relay UAV
 
 Project môn Tính toán tiến hóa. 
-**Pha 1:** Baseline trên benchmark công bố. 
+
+**Pha 1:** Baseline trên benchmark công bố.
+
 **Pha 2:** Nghiên cứu mở rộng (Tối ưu động/online).
 
 ## 1. Bài toán
@@ -29,11 +31,11 @@ Project môn Tính toán tiến hóa.
 ## 3. Hướng đã chọn
 - **Pha 2:** Tối ưu động/online (chính) + constraint repair (công cụ bên trong). Đa mục tiêu (cost vs churn, NSGA-II) chỉ làm nếu còn thời gian.
 - **Câu hỏi:** Xuất phát từ lời giải cũ, sửa chỗ hỏng rồi để GA cải thiện (WIR-GA) có nhanh hơn, gap nhỏ, ít churn hơn giải lại từ đầu không?
-- **Mạng UAV:** Mỗi nút là một UAV, tọa độ thu về 10×10 km; cost cạnh $\propto$ khoảng cách$^2$; capacity = 1 module SNDlib.
+- **Mạng UAV:** Mỗi nút là một UAV, tọa độ thu về 10×10 km; cost cạnh $\propto$ bình phương khoảng cách; capacity = 1 module SNDlib.
 - **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 30–70%; xóa 1 UAV ngẫu nhiên), 3 mức nhẹ/vừa/nặng.
 - **Biểu diễn chung:** Mỗi luồng có 5–10 đường rẻ nhất (Yen, `networkx.shortest_simple_paths`); mọi thuật toán chọn trong cùng tập này.
 - **Giao diện chung:** `solve(network, demands, old_solution, time_limit)`.
-- Baseline Pha 1: chưa chốt.
+- **Baseline Pha 1:** Chưa chốt.
 
 ## 4. Quy ước
 - Python 3, type hint, PEP 8; comment đầu file, docstring cho class/hàm; code và comment bằng tiếng Anh, ngắn gọn.
