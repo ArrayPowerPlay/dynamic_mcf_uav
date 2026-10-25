@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qua các module thế nào, và phần nào đã có / chưa có. Phát biểu bài toán nằm ở `README.md`, thống kê dataset ở `data/DATASETS.md`, mô tả dataset và cách chuyển sang mạng UAV ở `docs/datasets/`, siêu tham số ở `docs/HYPERPARAMETERS.md`, quyết định đã chốt và việc cần làm ở `docs/DECISION_LOG.md`.
 
-**Quy ước trạng thái.** Tài liệu phân biệt *đang chạy* (có trong code) với *đã chốt, chưa cài đặt* (đã đồng ý trong phiên làm việc 2026-10-24 nhưng code chưa theo kịp). Chi tiết thiết kế đã chốt: `docs/DATASETS_TO_UAV.md`.
+**Quy ước trạng thái.** Tài liệu phân biệt *đang chạy* (có trong code) với *đã chốt, chưa cài đặt* (đã đồng ý trong phiên làm việc 2026-10-24 nhưng code chưa theo kịp). Chi tiết thiết kế đã chốt: `docs/datasets/DATASETS_TO_UAV.md`.
 
 ## 1. Luồng dữ liệu tổng quát
 
@@ -36,33 +36,33 @@ Nguyên tắc: **mỗi tầng chỉ biết tầng ngay dưới nó**. Thuật to
 dynamic_mcf_uav/
 ├── README.md                 phát biểu bài toán
 ├── CLAUDE.md                 quy ước làm việc với Claude Code
-├── pyproject.toml, uv.lock   môi trường (uv)
+├── pyproject.toml, uv.lock   môi trường (uv); .python-version: bản Python
 ├── configs/
 │   ├── uav.yaml              tham số chuyển dataset -> mạng UAV
 │   └── events.yaml           tham số bộ sinh sự kiện
 ├── scripts/
 │   ├── download_data.py      tải dataset (ghim commit, ghi sha256)
 │   ├── describe_data.py      sinh data/DATASETS.md
-│   └── make_scenarios.py     sinh và lưu file kịch bản sự kiện
+│   ├── make_scenarios.py     sinh và lưu file kịch bản sự kiện
+│   └── measure_rho_events.py đo tương tác giữa mức tải rho và độ nặng sự kiện (chỉ đọc, ghi CSV vào results/)
 ├── data/
 │   ├── raw/{sndlib,topology_zoo}/   dataset gốc, MANIFEST.json
 │   │                                (topology_zoo = bản TopoHub, 203 mạng; REPETITA sẽ thêm vào raw/repetita/)
-│   ├── scenarios/{sndlib,topology_zoo}/<instance>/<mức>_seed<k>.json   kịch bản sự kiện (sinh bằng make_scenarios.py)
+│   ├── scenarios/{sndlib,topology_zoo}/<instance>/<mức>_seed<k>.json   kịch bản sự kiện (chưa sinh; tạo bằng make_scenarios.py)
 │   └── DATASETS.md
 ├── src/
-│   ├── core/                 mô hình bài toán + chấm điểm (đã có)
-│   ├── events/               sinh và áp dụng sự kiện (đã có)
+│   ├── core/                 mô hình bài toán + chấm điểm (đã có): network, uav, paths, lp, evaluate, utils, loaders/
+│   ├── events/               sinh và áp dụng sự kiện (đã có): generator, store
 │   ├── algorithms/           baseline và thuật toán đề xuất (chưa làm)
 │   └── experiments/          chạy thực nghiệm, thống kê, vẽ hình (chưa làm)
-├── tests/                    pytest
-├── results/                  kết quả thô CSV/JSON (chưa có)
-├── figures/                  hình (chưa có)
+├── tests/                    pytest: test_core.py, test_lp.py, test_events.py
+├── results/                  kết quả thô CSV (hiện có rho_events_*.csv từ measure_rho_events.py)
+├── figures/                  hình (thư mục rỗng)
 └── docs/                     tài liệu
     ├── PROJECT_ARCHITECTURE.md   tài liệu này
     ├── HYPERPARAMETERS.md        siêu tham số: ý nghĩa, cách chọn, giá trị đề xuất
-    ├── DATASETS_TO_UAV.md        cách chuyển dataset thành mạng UAV, sự kiện, giả định
     ├── DECISION_LOG.md           quyết định đã chốt và việc cần làm tiếp
-    ├── datasets/                 sndlib.md, topology_zoo.md
+    ├── datasets/                 sndlib.md, topology_zoo.md, DATASETS_TO_UAV.md (cách chuyển dataset thành mạng UAV, giả định)
     ├── events/                   EVENTS.md (từng sự kiện, xác suất), EVENTS_GENERATION.md (cách sinh)
     └── references/               paper tham khảo
 ```
@@ -137,6 +137,6 @@ Chạy: `uv run pytest`.
 
 ## 8. Cách thêm thành phần mới
 
-- **Dataset mới**: thêm `loaders/<tên>.py` trả về `RawNetwork`; nếu thiếu capacity hoặc demand thì xử lý trong `uav.py`, không xử lý trong loader. Việc làm sạch riêng của một dataset (ví dụ bỏ nút ở tọa độ (0, 0) của REPETITA) đặt trong bước chuẩn bị của dataset đó và phải ghi vào `docs/DATASETS_TO_UAV.md`.
+- **Dataset mới**: thêm `loaders/<tên>.py` trả về `RawNetwork`; nếu thiếu capacity hoặc demand thì xử lý trong `uav.py`, không xử lý trong loader. Việc làm sạch riêng của một dataset (ví dụ bỏ nút ở tọa độ (0, 0) của REPETITA) đặt trong bước chuẩn bị của dataset đó và phải ghi vào `docs/datasets/DATASETS_TO_UAV.md`.
 - **Thuật toán mới**: thêm `algorithms/<tên>.py` với giao diện chung `solve(network, demands, old_solution, time_limit)`; mọi chấm điểm gọi `evaluate`, đếm lần gọi bằng `EvalCounter`; tham số đặt trong `configs/`.
 - **Loại sự kiện mới**: thêm nhánh trong `apply_event` và `_make_event` (kèm hàm chọn đối tượng theo tải LP), thêm trọng số vào `configs/events.yaml`, cập nhật `docs/events/`.
