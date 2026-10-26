@@ -40,7 +40,17 @@ $\rho$ cao làm bài toán **chật**: ít chỗ trống nên dễ phải bỏ l
 
 ### 3.2 Định nghĩa
 
-Xét phiên bản **cho phép tách luồng** của bài toán (LP), tìm cách định tuyến làm cho link đầy nhất đầy ít nhất có thể. Gọi $f$ là một cách định tuyến (tách luồng được) và $\mathrm{load}_e(f)$ là tổng lưu lượng nó đặt lên link $e$:
+Công thức dưới đây là bài toán **LP Min-Max Utilization** (cực tiểu hóa độ đầy của link kẹt nhất). Dự án dùng nó **chỉ để đo và hiệu chuẩn mức tải $\rho$** (mục 3.3).
+
+Nó **khác** với **LP Min-Cost** (cực tiểu hóa tổng chi phí $\sum_k d_k \sum_{e\in P_k} c_e$ khi cho phép tách luồng), là bài toán dùng làm **cận dưới chi phí** của bài không tách luồng, và cũng là LP mà quy tắc chặn sự kiện giải trên mạng sau mỗi sự kiện (`EVENTS_GENERATION.md` mục 5.1). Hai LP có cùng ràng buộc dung lượng nhưng khác mục tiêu:
+
+| | LP Min-Max Utilization (mục này) | LP Min-Cost |
+|---|---|---|
+| Biến cần tìm | Cách định tuyến $f$ và mức đầy $z$ | Cách định tuyến $f$ |
+| Cực tiểu | $z$ (độ đầy của link đầy nhất) | Tổng chi phí (cộng phạt bỏ luồng, phạt quá tải) |
+| Dùng để | Đo và hiệu chuẩn $\rho$ | Cận dưới chi phí; kiểm tra khả thi khi sinh sự kiện |
+
+Xét phiên bản **cho phép tách luồng** của bài toán, tìm cách định tuyến làm cho link đầy nhất đầy ít nhất có thể. Gọi $f$ là một cách định tuyến (tách luồng được) và $\mathrm{load}_e(f)$ là tổng lưu lượng nó đặt lên link $e$:
 
 $$
 z^{\star} \;=\; \min_{f,\,z}\; z
@@ -95,6 +105,7 @@ Các mức quét đã chốt cho bài động: $\rho \in \{0{,}4;\ 0{,}6;\ 0{,}8
 | Hệ số nghẽn ($\beta$) | Đường nghẽn còn bao nhiêu % | $0{,}3$–$0{,}7$ | Theo dự án | Giữ nguyên theo yêu cầu dự án. | Theo dự án |
 | Mức nhẹ / vừa / nặng | Độ mạnh của kịch bản | 3 mức | Theo dự án | Giữ 3 mức. Nên định nghĩa theo kết quả: đo được dung lượng mất sau 10 sự kiện khoảng $26\%$ / $36\%$ / $48\%$. Ni et al. dùng tỉ lệ hỏng $30$–$70\%$. | Đề xuất |
 | `flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac` | Mỗi sự kiện bốc trong top bao nhiêu % ứng viên an toàn xếp theo tải LP (đứt: cạnh theo khối lượng; nghẽn: cạnh theo độ đầy; tự ngắt: UAV trung chuyển theo khối lượng đi qua) | $0{,}25$ cả ba | Quét | $0{,}25$ là con số ngẫu nhiên. Quét $0{,}1 / 0{,}25 / 0{,}5$. Đã cài đặt (không chọn cầu, không tăng số mảnh). | Đề xuất |
+| `max_tries` | Số lần bốc lại tối đa cho mỗi loại sự kiện khi quy tắc chặn từ chối (đặt trong `configs/events.yaml`) | $5$ | Cố định | Giữ $5$ (đo thử 10 seed trên `abilene`, `polska`, `germany50`: từ 4 trở lên số sự kiện gần như không tăng, ít hơn 4 thì kịch bản dừng sớm nhiều hơn). Mỗi lần thử tốn một lần giải LP Min-Cost (kể cả lần bị từ chối), nên một kịch bản tốn từ $T+1$ đến $1+3\,T\times$`max_tries` lần giải (ba loại, mỗi loại tối đa `max_tries` lần mỗi lượt). Nhỏ quá: kịch bản dừng sớm nhiều hơn và tỷ lệ các loại sự kiện lệch xa trọng số. Lớn quá: sinh kịch bản lâu hơn. Chỉ ảnh hưởng bước sinh kịch bản (chạy một lần, `make_scenarios.py`), không ảnh hưởng thuật toán. Hết `max_tries` lần mà vẫn bị từ chối thì thử loại sự kiện tiếp theo của cùng lượt; hết cả ba loại thì kịch bản dừng. Lần bốc trùng hệt lần trước bị bỏ qua (không giải LP nhưng vẫn mất một lượt thử). Chi tiết: `EVENTS_GENERATION.md` mục 5.1. | Đề xuất |
 | Hệ số phạt bỏ luồng ($M$) | Phạt mỗi đơn vị luồng bỏ, gấp mấy lần đường đắt nhất | $10\times$ | Quét | Kiểm tra kết quả không đổi khi lên $100\times$. Chưa chạy kiểm tra này. | Đề xuất |
 | $\lambda$ | Phạt mỗi lần đổi đường | $0$ ở Pha 1 | Quét | Sau Pha 1: $0{,}1 / 0{,}5 / 1 / 2$ lần chi phí trung bình của một luồng. | Đề xuất |
 

@@ -8,7 +8,7 @@ the candidate-path lists. It serves two purposes:
 
 Two penalised "escape valves" keep the LP feasible on a damaged network, with the same penalty
 weights as evaluate(): a demand may be dropped (drop_penalty per unit) and an edge may be
-overloaded (overload_penalty per unit). Hence `objective` is a lower bound of evaluate().fitness.
+overloaded (overload_penalty per unit). Hence `objective` is a lower bound of evaluate().objective.
 
 `min_max_utilization` solves the companion problem "carry everything while keeping the fullest edge
 as empty as possible"; its optimum z* is what the hyperparameter rho (load level) is defined on.

@@ -45,5 +45,5 @@ def test_lp_is_lower_bound_of_any_solution():
     params = default_params(net, dem)
     lp = solve_lp_bound(net, dem, params)
     res = evaluate(net, dem, cheapest_path_solution(net, dem), params=params)
-    assert lp.objective <= res.fitness + 1e-6 * max(1.0, res.fitness)
+    assert lp.objective <= res.objective + 1e-6 * max(1.0, res.objective)
     assert np.all(lp.edge_load <= net.capacity * (1 + 1e-6) + 1e-6)

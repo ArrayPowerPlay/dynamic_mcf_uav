@@ -25,7 +25,7 @@ $$
 \mathrm{Gap}_t\,(\%) = 100 \cdot \frac{F_t - LB_t}{LB_t}
 $$
 
-- $F_t$: mục tiêu của lời giải tại sự kiện $t$ = chi phí định tuyến + phạt luồng bị bỏ (lấy `fitness` của `evaluate` với $\lambda = 0$).
+- $F_t$: mục tiêu của lời giải tại sự kiện $t$ = chi phí định tuyến + phạt luồng bị bỏ + phạt quá tải (lấy `objective` của `evaluate` với $\lambda = 0$; lời giải hợp lệ thì phạt quá tải bằng 0).
 - $LB_t$: giá trị tối ưu của LP cho phép tách luồng trên $G_t$ (lưu sẵn trong file kịch bản, `lp_bounds[t]`).
 
 **Cách hoạt động.** Bài toán thật bắt mỗi luồng đi trọn trên một đường. LP được phép chia luồng ra nhiều đường, tức là có nhiều lựa chọn hơn, nên chi phí của nó **không bao giờ cao hơn** lời giải thật. Vì thế $LB_t$ là "sàn": không thuật toán nào xuống dưới được. Gap cho biết lời giải còn cách sàn bao xa.

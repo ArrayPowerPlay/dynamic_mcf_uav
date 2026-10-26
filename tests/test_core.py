@@ -46,7 +46,7 @@ def test_evaluate_valid_overload_dropped_invalid():
     assert (ok.cost, ok.overload, ok.feasible) == (16.0, 0.0, True)
     over = evaluate(net, dem, Solution(((4,), (4,))), params=p)  # load 8 > 5 on diagonal
     assert (over.cost, over.overload, over.feasible) == (24.0, 3.0, False)
-    assert over.fitness == over.objective + 30.0
+    assert over.objective == 24.0 + 30.0  # cost + overload_penalty * overload
     drop = evaluate(net, dem, Solution(((0, 1), None)), params=p)
     assert (drop.n_dropped, drop.feasible, drop.objective) == (1, True, 8.0 + 400.0)
     bad = evaluate(net, dem, Solution(((0, 2), (0, 1))), params=p)  # (0,2) is not contiguous

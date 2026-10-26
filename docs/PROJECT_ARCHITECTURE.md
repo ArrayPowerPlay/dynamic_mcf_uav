@@ -92,8 +92,7 @@ dynamic_mcf_uav/
 - `n_invalid`: số đường không liền mạch, không đơn, hoặc đi qua cạnh/nút đã chết. Có invalid thì `feasible = False`.
 - `n_dropped`: số luồng `None`. Được phép, nhưng bị phạt nặng trong `objective`.
 - `churn`: số luồng có đường khác `old_solution`.
-- `objective = cost + drop_penalty * (lưu lượng bị bỏ hoặc invalid) + lam * churn`.
-- `fitness = objective + overload_penalty * overload` (dùng cho tìm kiếm có penalty).
+- `objective = cost + drop_penalty * (lưu lượng bị bỏ hoặc invalid) + lam * churn + overload_penalty * overload`. Càng nhỏ càng tốt; đây là giá trị duy nhất mọi thuật toán cực tiểu hóa (thuật toán di truyền dùng nó làm fitness, ưu tiên cá thể có giá trị thấp).
 
 ## 4. Sinh sự kiện (`src/events/`)
 

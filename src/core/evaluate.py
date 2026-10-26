@@ -12,7 +12,8 @@ Definitions (k = demand index, P_k = its path, d_k = its value, u_e = capacity o
 - churn     = number of demands whose path differs from old_solution
 - feasible  = no invalid path and overload == 0
 - objective = cost + drop_penalty * (dropped + invalid demand volume) + lam * churn
-- fitness   = objective + overload_penalty * overload   (what a penalty-based search minimises)
+              + overload_penalty * overload
+  Lower is better; this is the single value every search (including GA fitness) minimises.
 """
 from __future__ import annotations
 
@@ -44,7 +45,6 @@ class EvalResult:
     churn: int
     feasible: bool
     objective: float
-    fitness: float
 
 
 def _valid(network: Network, usable: np.ndarray, d: Demand, path: tuple[int, ...]) -> bool:
@@ -80,9 +80,10 @@ def evaluate(network: Network, demands: list[Demand], solution: Solution,
             dropped_vol += d.value
     overload = float(np.maximum(load - network.capacity, 0.0).sum())
     churn = 0 if old_solution is None else sum(a != b for a, b in zip(solution.paths, old_solution.paths))
-    objective = cost + params.drop_penalty * dropped_vol + params.lam * churn
+    objective = (cost + params.drop_penalty * dropped_vol + params.lam * churn
+                 + params.overload_penalty * overload)
     return EvalResult(cost, overload, n_dropped, n_invalid, int(churn), n_invalid == 0 and overload == 0.0,
-                      objective, objective + params.overload_penalty * overload)
+                      objective)
 
 
 def default_params(network: Network, demands: list[Demand], lam: float = 0.0, factor: float = 10.0) -> EvalParams:

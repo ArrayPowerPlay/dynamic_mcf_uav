@@ -55,14 +55,15 @@ Mỗi kịch bản có tối đa $T=10$ sự kiện, dừng sớm nếu mạng k
 Sau mỗi sự kiện, từ lời giải cũ $S_{t-1}$ cần lời giải mới $S_t$ cho $G_t$:
 
 $$
-\min_{S_t} \mathrm{cost}(S_t) + \lambda \cdot \mathrm{churn}(S_t, S_{t-1}) + M \sum_{k \in \mathrm{Drop}(S_t)} d_k
+\min_{S_t} \; \mathrm{cost}(S_t) + \lambda \cdot \mathrm{churn}(S_t, S_{t-1}) + M \sum_{k \in \mathrm{Drop}(S_t)} d_k + M' \cdot \mathrm{overload}(S_t)
 $$
 
 Trong đó:
 
 - $\mathrm{churn}(S_t,S_{t-1})$ = số luồng $k$ có $P_k^{t} \ne P_k^{t-1}$, tức là số luồng bị đổi đường; $\lambda \ge 0$ (với Pha 1, $\lambda = 0$).
-- $\mathrm{Drop}(S_t)$ là tập luồng bị bỏ, $M$ là hệ số phạt rất lớn. Sự kiện không bao giờ làm chết nguồn hoặc đích và không làm mất liên thông một cặp nút còn liên thông, nên mọi luồng luôn còn ít nhất một đường; việc bỏ luồng chỉ là lối thoát khi thuật toán không tìm được lời giải thỏa dung lượng.
+- $\mathrm{Drop}(S_t)$ là tập luồng bị bỏ, $M$ là hệ số phạt rất lớn cho mỗi đơn vị lưu lượng bị bỏ. $M'$ là hệ số phạt cho mỗi đơn vị vượt dung lượng (`drop_penalty` và `overload_penalty` trong code, hiện bằng nhau). Cả hai đủ lớn để lời giải cuối cùng vẫn phải hợp lệ ($\mathrm{overload}=0$) bất cứ khi nào có thể. Sự kiện không bao giờ làm chết nguồn hoặc đích và không làm mất liên thông một cặp nút còn liên thông, nên mọi luồng luôn còn ít nhất một đường; việc bỏ luồng chỉ là lối thoát khi thuật toán không tìm được lời giải thỏa dung lượng.
 - $S_t$ **hợp lệ** (feasible) khi mọi $P_k$ là đường đơn chỉ đi qua cạnh còn dùng được và $\mathrm{overload}=0$.
+- Biểu thức trên chính là `objective` do hàm `evaluate` tính, **càng nhỏ càng tốt**. Các thuật toán di truyền (nếu có) dùng nó làm fitness và ưu tiên các cá thể có fitness càng thấp càng tốt (với DEAP: khai báo trọng số `-1.0`). Cận dưới LP cũng là cận dưới của giá trị này.
 
 ## 3. Chuyển dataset thành mạng UAV
 
