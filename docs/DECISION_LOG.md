@@ -118,7 +118,7 @@ Tất cả đo bằng code của repo hoặc script thử nghiệm ngoài repo, 
 - Cả ba loại sự kiện chọn đối tượng theo **tải của LP tham chiếu** (cho phép tách luồng, không thuộc thuật toán nào được so sánh), không còn dùng đường rẻ nhất: đứt cạnh theo khối lượng qua cạnh; nghẽn theo độ đầy; tự ngắt theo khối lượng đi qua UAV trung chuyển.
 - Lọc an toàn trước, lấy top (`flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac`, cùng 0,25) sau, rồi bốc đều trong top. An toàn = số thành phần liên thông không tăng (bao luôn quy tắc "không đứt cầu" và "không tắt điểm khớp").
 - Loại đã bốc không làm được thì thử loại kế tiếp **cho cùng lượt**; chỉ dừng sớm khi không loại nào làm được. File ghi cả loại đã bốc và loại thực sự xảy ra.
-- LP có hai van xả (bỏ luồng, quá tải) với đúng hệ số phạt của `evaluate`, nên luôn giải được và là cận dưới thật sự của `fitness`.
+- LP có hai van xả (bỏ luồng, quá tải) với đúng hệ số phạt của `evaluate`, nên luôn giải được và là cận dưới thật sự của `objective`.
 - Kịch bản sinh một lần, lưu `data/scenarios/<dataset>/<instance>/<mức>_seed<k>.json`, không ghi đè; mọi thuật toán đọc cùng file.
 - "Bước" $t$ là số thứ tự sự kiện; sự kiện đến sau khi thuật toán trả lời xong ở lượt trước (giả định, cần ghi vào báo cáo).
 

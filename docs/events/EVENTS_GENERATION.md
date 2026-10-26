@@ -9,36 +9,27 @@ So sánh các thuật toán chỉ có nghĩa nếu chúng gặp **cùng** một 
 1. "Chỗ đang dùng" được đo bằng một **lời giải tham chiếu** không thuộc thuật toán nào: nghiệm của bài LP cho phép tách luồng.
 2. Chuỗi sự kiện được sinh **một lần**, ghi ra file; mọi thuật toán đọc cùng file đó.
 
-Ví dụ: ban tổ chức nhờ một chuyên gia độc lập chỉ ra những con đường tắc nhất, đặt chướng ngại ở đó, ghi lại danh sách chướng ngại ra giấy, rồi phát đúng tờ giấy đó cho mọi đội thi.
+Ví dụ: Ban tổ chức nhờ một chuyên gia độc lập chỉ ra những con đường tắc nhất, đặt chướng ngại ở đó, ghi lại danh sách chướng ngại ra giấy, rồi phát đúng tờ giấy đó cho mọi đội thi.
 
 ## 2. Một lượt sinh sự kiện
 
-"Bước" $t$ ở đây là số thứ tự của sự kiện (1..10), không phải số vòng lặp của thuật toán hay thời gian thật. Với mỗi kịch bản (mạng, mức, seed):
+"Bước" $t$ ở đây là số thứ tự của sự kiện (1..10), không phải số vòng lặp của thuật toán hay thời gian thật. Với mỗi kịch bản (mạng, mức, seed), $T$ = `n_events`, $M$ = `max_tries` (cố định trong `configs/events.yaml`, hiện là 5):
 
-$$
-\begin{aligned}
-&G_0 \leftarrow \text{mạng ban đầu}\\
-&\mathrm{LP}_0 \leftarrow \textsc{GiảiLP}(G_0) \qquad \text{(cận dưới của } G_0\text{)}\\
-&\textbf{for } t = 1, \dots, T \textbf{ do} \qquad (T = \texttt{n\_events})\\
-&\quad \pi \leftarrow \text{thứ tự ngẫu nhiên các loại sự kiện theo trọng số của mức} \quad \text{(phần tử đầu = loại ``đã bốc'')}\\
-&\quad \text{nhận} \leftarrow \text{false}\\
-&\quad \textbf{for each } \ell \in \pi \textbf{ do}\\
-&\qquad \textbf{for } j = 1, \dots, M \textbf{ do} \qquad (M = \texttt{max\_tries})\\
-&\qquad\quad e \leftarrow \textsc{TạoSựKiện}(\ell, G_{t-1}, \mathrm{LP}_{t-1}) \quad \text{(dựa vào tải của } \mathrm{LP}_{t-1}\text{)}\\
-&\qquad\quad \textbf{if } e = \varnothing \textbf{ then break} \quad \text{(không tạo được: thử loại sau)}\\
-&\qquad\quad \mathrm{LP}' \leftarrow \textsc{GiảiLP}(G_{t-1} \oplus e) \quad \text{(LP ứng viên)}\\
-&\qquad\quad \textbf{if } \mathrm{bỏ}(\mathrm{LP}') \le \mathrm{bỏ}(\mathrm{LP}_{t-1}) \textbf{ and } \mathrm{quá\_tải}(\mathrm{LP}') \le \mathrm{quá\_tải}(\mathrm{LP}_{t-1}) \textbf{ then}\\
-&\qquad\qquad \text{nhận} \leftarrow \text{true}; \ \textbf{break} \quad \text{(quy tắc chặn)}\\
-&\quad \textbf{if } \text{nhận} \textbf{ then break}\\
-&\quad \textbf{if not } \text{nhận} \textbf{ then stop} \quad \text{(dừng sớm)}\\
-&\quad G_t \leftarrow G_{t-1} \oplus e\\
-&\quad \mathrm{LP}_t \leftarrow \mathrm{LP}' \quad \text{(cận dưới của } G_t\text{, dùng cho lượt } t+1\text{)}
-\end{aligned}
-$$
+**Chuẩn bị.** $G_0$ là mạng ban đầu. Giải LP trên $G_0$ được $\mathrm{LP}_0$ (cận dưới của $G_0$).
 
-Ký hiệu: $G \oplus e$ là mạng $G$ sau khi áp dụng sự kiện $e$.
+**Với mỗi $t = 1, \dots, T$:**
 
-Mỗi lần thử một sự kiện tốn một lần giải LP (kể cả lần bị từ chối), nên một kịch bản có từ $T+1$ đến khoảng $(T+1) \times$ `max_tries` lần giải LP ($T$ = số sự kiện). LP trên mạng gốc $G_0$ như nhau với mọi seed và mọi mức, nên `make_scenarios.py` giải một lần rồi dùng chung. Không thuật toán nào gọi LP lúc chạy thí nghiệm.
+1. **Bốc thứ tự các loại.** Xáo ngẫu nhiên ba loại sự kiện theo trọng số của mức, được một thứ tự, ví dụ `link_failure → uav_shutdown → congestion`. Loại đứng đầu là loại "đã bốc" (`drawn_kind`); hai loại sau chỉ là dự phòng.
+2. **Xét lần lượt từng loại trong thứ tự đó.** Với mỗi loại, thử tối đa $M$ lần. Mỗi lần thử gồm các bước:
+   1. *Tạo sự kiện $e$:* chọn ngẫu nhiên đối tượng theo quy tắc ở mục 4, dựa trên tải của $\mathrm{LP}_{t-1}$. Nếu loại này không còn ứng viên an toàn thì bỏ cả loại ngay (không giải LP), sang loại kế tiếp.
+   2. *Kiểm tra trùng:* nếu $e$ giống hệt một sự kiện đã thử ở lần trước của cùng loại thì bỏ qua, không giải LP, nhưng vẫn mất một lượt trong $M$ lần.
+   3. *Giải LP ứng viên* $\mathrm{LP}'$ trên mạng $G_{t-1} \oplus e$ ($G \oplus e$ là mạng $G$ sau khi áp dụng sự kiện $e$). **Đây là chỗ duy nhất tốn LP.**
+   4. *Quy tắc chặn:* nhận $e$ nếu LP' không phải bỏ nhiều luồng hơn và không quá tải nhiều hơn so với $\mathrm{LP}_{t-1}$. Nhận thì xong lượt $t$, bỏ qua các bước còn lại. Bị từ chối thì thử lại bước 2.1 (lần thử kế tiếp, bộ đếm lần thử tăng thêm 1).
+
+   Thử đủ $M$ lần mà không có sự kiện nào được nhận thì chuyển sang loại kế tiếp trong thứ tự.
+3. **Kết thúc lượt.** Nếu có sự kiện được nhận: $G_t \leftarrow G_{t-1} \oplus e$ và $\mathrm{LP}_t \leftarrow \mathrm{LP}'$ (LP của sự kiện được nhận được giữ lại, không giải lại). Nếu cả ba loại đều không nhận được sự kiện nào: **dừng sớm**, kịch bản có ít hơn $T$ sự kiện.
+
+**Số lần giải LP.** Mỗi lần thử không bị bỏ qua tốn đúng một lần giải LP, kể cả lần bị từ chối. Một lượt tốn tối đa $3M$ lần giải (ba loại, mỗi loại $M$ lần), nên cả kịch bản tốn từ $T+1$ (mọi lần bốc đầu đều được nhận) đến $1 + 3MT$ lần giải LP ($= 151$ với $T = 10$, $M = 5$; thực đo chỉ khoảng 10–26 lần mỗi kịch bản). LP trên mạng gốc $G_0$ như nhau với mọi seed và mọi mức, nên `make_scenarios.py` giải một lần rồi dùng chung. Không thuật toán nào gọi LP lúc chạy thí nghiệm.
 
 Cùng seed thì cùng kịch bản, từng bit. Ngẫu nhiên đi qua `make_rng(seed, 3, chỉ_số_mức)` nên không đụng bộ sinh ngẫu nhiên khác của dự án.
 
@@ -46,9 +37,9 @@ Cùng seed thì cùng kịch bản, từng bit. Ngẫu nhiên đi qua `make_rng(
 
 LP là bài toán luồng chi phí nhỏ nhất nhiều mặt hàng **cho phép tách luồng**. Vì cho phép tách nên nghiệm của nó là cận dưới của bài toán không tách luồng. Viết theo từng cạnh (không dùng danh sách đường Yen), nên không phụ thuộc việc chưa chốt biểu diễn đường đi.
 
-- **Biến:** lượng luồng của mỗi nguồn trên mỗi cạnh có hướng. Các luồng cùng nút nguồn được gộp thành một mặt hàng (đúng với luồng tách được vì chi phí tuyến tính và không có ràng buộc riêng cho từng luồng); với mạng REPETITA có ma trận mọi cặp nút, số mặt hàng giảm từ $n^2$ xuống $n$.
-- **Ràng buộc:** bảo toàn luồng tại mỗi nút; tải trên mỗi cạnh (cộng hai chiều) không vượt dung lượng.
-- **Hai van xả** để LP luôn giải được kể cả khi mạng đã hỏng nặng: có thể **bỏ một phần luồng** (phạt `drop_penalty` mỗi đơn vị) và **vượt dung lượng một cạnh** (phạt `overload_penalty` mỗi đơn vị). Hai hệ số này lấy bằng đúng hệ số của `evaluate` (`default_params`, bằng `penalty_factor` = 10 lần chi phí đơn vị lớn nhất của đường rẻ nhất, tính trên $G_0$ và giữ cố định cả kịch bản). Nhờ vậy giá trị LP là cận dưới thật sự của `fitness` do `evaluate` tính (có test kiểm tra).
+- **Biến:** Lượng luồng của mỗi nguồn trên mỗi cạnh có hướng. Các luồng cùng nút nguồn được gộp thành một mặt hàng (đúng với luồng tách được vì chi phí tuyến tính và không có ràng buộc riêng cho từng luồng); với mạng REPETITA có ma trận mọi cặp nút, số mặt hàng giảm từ $n^2$ xuống $n$.
+- **Ràng buộc:** Bảo toàn luồng tại mỗi nút; tải trên mỗi cạnh (cộng hai chiều) không vượt dung lượng.
+- **Hai van xả** để LP luôn giải được kể cả khi mạng đã hỏng nặng: Có thể **bỏ một phần luồng** (phạt `drop_penalty` mỗi đơn vị) và **vượt dung lượng một cạnh** (phạt `overload_penalty` mỗi đơn vị). Hai hệ số này lấy bằng đúng hệ số của `evaluate` (`default_params`, bằng `penalty_factor` = 10 lần chi phí đơn vị lớn nhất của đường rẻ nhất, tính trên $G_0$ và giữ cố định cả kịch bản). Nhờ vậy giá trị LP là cận dưới thật sự của `objective` do `evaluate` tính (có test kiểm tra).
 - **Co về cùng thang đo:** trước khi giải, lưu lượng và dung lượng được chia cho lưu lượng trung bình mỗi cặp, rồi nhân lại. Lý do: dữ liệu SNDlib có giá trị tới $10^9$; không co thì HiGHS báo vô nghiệm sai trên mạng `brain` do sai số số học.
 - **Kết quả dùng được:** `edge_load` (lượng lưu lượng qua từng cạnh, gồm cả phần vượt), `node_load` (lượng lưu lượng đi vào từng nút; với UAV trung chuyển đây chính là lượng đi qua), giá trị mục tiêu (cận dưới), lượng bỏ, lượng quá tải.
 
@@ -126,7 +117,7 @@ uv run python scripts/make_scenarios.py --dataset sndlib --n-seeds 30
 ## 7. Kiểm thử và số đo
 
 Test (`tests/test_lp.py`, `tests/test_events.py`) kiểm tra:
-- LP: giá trị và tải trên mạng vuông tính tay (không tách, tách luồng, thiếu dung lượng nên bỏ luồng, nút đích đã chết), đầu vào rỗng, và giá trị LP $\le$ `fitness` của lời giải "đường rẻ nhất".
+- LP: giá trị và tải trên mạng vuông tính tay (không tách, tách luồng, thiếu dung lượng nên bỏ luồng, nút đích đã chết), đầu vào rỗng, và giá trị LP $\le$ `objective` của lời giải "đường rẻ nhất".
 - Sự kiện: cùng seed cùng kịch bản, khác seed khác kịch bản; số thành phần liên thông không tăng; `uav_shutdown` chỉ trúng UAV trung chuyển; mạng mọi nút đều là đầu mút (Abilene) không bao giờ có `uav_shutdown` và loại đã bốc bị thay trong cùng lượt; đối tượng bị trúng luôn có tải $>0$; $\beta$ nằm trong khoảng của mức; không có luồng thì không có sự kiện; file kịch bản đọc lại giống hệt và không bị ghi đè.
 
 ### 7.1 Đo ngày 2026-10-25: $\rho$ và độ nặng sự kiện

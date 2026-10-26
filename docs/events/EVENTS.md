@@ -42,7 +42,7 @@ Các thông số chung (cho cả ba mức):
 |---|---|---|
 | `n_events` | 10 | Số sự kiện tối đa mỗi kịch bản (có thể ít hơn do hết sự kiện an toàn hoặc do quy tắc chặn) |
 | `feasibility_guard` | `true` | Bật quy tắc chặn sự kiện làm mạng vô nghiệm |
-| `max_tries` | 8 | Số lần bốc lại mỗi loại khi quy tắc chặn từ chối |
+| `max_tries` | 5 | Số lần bốc lại mỗi loại khi quy tắc chặn từ chối |
 | `flow_top_frac` | 0,25 | Đứt cạnh: chọn trong 25% cạnh chở nhiều nhất |
 | `congestion_top_frac` | 0,25 | Nghẽn: chọn trong 25% cạnh đầy nhất |
 | `shutdown_top_frac` | 0,25 | Tự ngắt: chọn trong 25% UAV trung chuyển bận nhất |
