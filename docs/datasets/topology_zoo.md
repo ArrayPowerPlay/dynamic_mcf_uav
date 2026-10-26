@@ -1,4 +1,4 @@
-# Topology Zoo (qua REPETITA): cấu trúc và ý nghĩa các trường
+# Topology Zoo (qua REPETITA): Cấu trúc và ý nghĩa các trường
 
 Tài liệu mô tả dữ liệu Topology Zoo mà ta dùng, không mô tả cách chuyển sang mạng UAV (xem `DATASETS_TO_UAV.md`).
 
@@ -30,7 +30,7 @@ Abilene.graph
 Abilene.0000.demands ... Abilene.0004.demands
 ```
 
-Bộ `2016TopologyZooUCL_unary` cũng có 260 mạng với **cùng dung lượng** nhưng ma trận lưu lượng **khác** (ví dụ Abilene: tương quan 0,25 giữa hai thư mục). Hai bộ khác nhau ở trọng số định tuyến, phần ta không dùng. Chưa rõ vì sao ma trận khác nhau. Hai bộ còn lại (`2015DEFO`, `2016RocketFuelUCL`) không thuộc Topology Zoo và ta không dùng.
+Bộ `2016TopologyZooUCL_unary` cũng có 260 mạng với **cùng dung lượng** nhưng ma trận lưu lượng **khác** (ví dụ Abilene: tương quan 0,25 giữa hai thư mục). Hai bộ khác nhau ở trọng số định tuyến, phần ta không dùng. Ma trận khác nhau về giá trị $d_k$ nhưng giống hệt về các cặp (nguồn, đích) (1300/1300 instance), tổng lưu lượng / tổng dung lượng (trung vị 0,124 ở cả hai), độ lệch của $d_k$ (1,69 và 1,70) và mức nghẽn khi đi đường ít chặng nhất (1,38 ở cả hai). Nên mỗi bộ giống một lần sinh ngẫu nhiên độc lập của cùng cách sinh (suy luận), và hai bộ tương đương về độ khó. Hai bộ còn lại (`2015DEFO`, `2016RocketFuelUCL`) không thuộc Topology Zoo và ta không dùng.
 
 ### 3.1 File `.graph`
 
@@ -78,7 +78,7 @@ demand_0 0 1 300632
 
 - Ở cả **260/260** mạng, ma trận là luồng giữa **mọi cặp** nút có thứ tự, tức N × (N − 1) luồng (Abilene: 11 × 10 = 110). Trung vị 729 luồng mỗi ma trận.
 - **5 ma trận** của một mạng khác nhau thật: tương quan trung vị 0,42 giữa ma trận 0 và các ma trận còn lại; tổng lưu lượng chênh nhau trung vị 1,35 lần.
-- Theo bài báo REPETITA, lưu lượng sinh bằng mô hình hấp dẫn ngẫu nhiên và được co sao cho link đầy nhất đạt 90% theo lời giải LP đa hàng hóa (tôi chưa kiểm tra lại con số này trên dữ liệu).
+- Theo bài báo REPETITA, lưu lượng sinh bằng mô hình hấp dẫn ngẫu nhiên và được co sao cho link đầy nhất đạt 90% theo lời giải LP đa hàng hóa (ta chưa kiểm tra lại con số này trên dữ liệu).
 
 ### 3.3 Tọa độ (0, 0)
 
@@ -94,11 +94,11 @@ demand_0 0 1 300632
 |---|---|
 | Số mạng | 260 (251 sau khi xóa 9 mạng trống) |
 | Số nút | 4–197, trung vị 27,5 |
-| Số link vô hướng | trung vị khoảng 35 |
+| Số link vô hướng | Trung vị khoảng 35 |
 | Dung lượng | 161/260 mạng có mọi link bằng nhau; hai chiều của mỗi link luôn bằng nhau (260/260) |
-| Cỡ luồng so với link trung vị | luồng điển hình 0,37%, phân vị 90 là 2,6%; luồng lớn nhất trung vị các mạng là 27%; 133/260 mạng có luồng lớn nhất từ 25% link trở lên |
+| Cỡ luồng so với link trung vị | Luồng điển hình 0,37%, phân vị 90 là 2,6%; luồng lớn nhất trung vị các mạng là 27%; 133/260 mạng có luồng lớn nhất từ 25% link trở lên |
 | Sau khi bỏ nút (0, 0) | 217 mạng vẫn liên thông, 34 mạng bị chia nhiều mảnh (33 trong số đó có mảnh chỉ 1–2 nút); ở 34 mạng này trung vị 24% số cặp nút bị cắt khỏi nhau (phân vị 90: 67%, tệ nhất 93%) |
-| Nút trùng vị trí | Sau khi bỏ (0, 0), 91/251 mạng có ít nhất một link ngắn hơn 10 m; trong các mạng đó trung vị 18% số link thuộc loại này |
+| Nút trùng vị trí | Sau khi bỏ (0, 0), 91/251 mạng (phép chiếu cũ; phép chiếu azimuthal mới: 89) có ít nhất một link ngắn hơn 10 m; trong các mạng đó trung vị 18% số link thuộc loại này |
 
 ## 5. Bản TopoHub trong `data/raw/topology_zoo/` (tham khảo)
 

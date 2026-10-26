@@ -1,6 +1,6 @@
-# Các sự kiện: là gì, xác suất bao nhiêu
+# Mô tả các sự kiện sử dụng trong bài toán
 
-Tài liệu này trả lời: mạng có thể gặp những sự kiện nào, mỗi sự kiện làm gì, và khả năng gặp từng loại là bao nhiêu. Cách chọn đối tượng bị tác động (cạnh nào, UAV nào) nằm ở `EVENTS_GENERATION.md`. Mọi con số dưới đây lấy từ `configs/events.yaml`.
+Tài liệu này trả lời câu hỏi: mạng có thể gặp những sự kiện nào, mỗi sự kiện làm gì, và khả năng gặp từng loại là bao nhiêu. Cách chọn đối tượng bị tác động (cạnh nào, UAV nào) nằm ở `EVENTS_GENERATION.md`. Mọi con số dưới đây lấy từ `configs/events.yaml`.
 
 ## 1. Ba loại sự kiện
 

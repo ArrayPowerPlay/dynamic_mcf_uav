@@ -22,15 +22,15 @@ HEADER = """# Datasets: thống kê sinh tự động
 
 File này do `scripts/describe_data.py` sinh ra, không sửa tay. Nguồn, định dạng và ý nghĩa các trường nằm ở `docs/datasets/sndlib.md` và `docs/datasets/topology_zoo.md`; cách đổi sang mạng UAV nằm ở `docs/datasets/DATASETS_TO_UAV.md`. Tải dữ liệu: `python scripts/download_data.py`.
 
-## SNDlib: thống kê (sau khi chuyển sang mạng UAV, seed 0, cấu hình `configs/uav.yaml`)
-Cột "over(SP)": tổng quá tải khi mọi luồng đi đường rẻ nhất (bỏ qua dung lượng); `> 0` nghĩa là bài toán thật sự cần tối ưu.
+## SNDlib: Thống kê (sau khi chuyển sang mạng UAV, seed 0, cấu hình `configs/uav.yaml`)
+Cột "over(SP)": Tổng quá tải khi mọi luồng đi đường rẻ nhất (bỏ qua dung lượng); `> 0` nghĩa là bài toán thật sự cần tối ưu.
 
 """
 
 
 def main() -> None:
     cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
-    rows = ["| mạng | nút | link gốc | link UAV | K | Σ demand gốc | max demand gốc | dung lượng module 0 | max util(SP) | over(SP) |",
+    rows = ["| Mạng | Nút | Link gốc | Link UAV | K | Σ Demand gốc | Max demand gốc | Dung lượng module 0 | Max util(SP) | Over(SP) |",
             "|---|---|---|---|---|---|---|---|---|---|"]
     from src.core.evaluate import evaluate
 

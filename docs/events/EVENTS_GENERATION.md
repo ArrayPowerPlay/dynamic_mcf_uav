@@ -15,20 +15,28 @@ Ví dụ: ban tổ chức nhờ một chuyên gia độc lập chỉ ra những 
 
 "Bước" $t$ ở đây là số thứ tự của sự kiện (1..10), không phải số vòng lặp của thuật toán hay thời gian thật. Với mỗi kịch bản (mạng, mức, seed):
 
-```
-G_0 = mạng ban đầu
-LP_0 = giải LP trên G_0                       -> cận dưới của G_0
-với t = 1, 2, ..., n_events:
-    bốc thứ tự các loại sự kiện theo trọng số của mức (loại đầu = loại "đã bốc")
-    với từng loại theo thứ tự:
-        thử tối đa max_tries lần:
-            tạo sự kiện trên G_{t-1} dựa vào tải của LP_{t-1}   (không có -> thử loại sau)
-            giải LP trên mạng sau sự kiện                        (LP_t ứng viên)
-            nếu LP_t phải bỏ/quá tải không hơn LP_{t-1} -> nhận sự kiện, dừng thử   (quy tắc chặn)
-    nếu không loại nào nhận được: dừng sớm
-    G_t = G_{t-1} sau sự kiện
-    LP_t                                       -> cận dưới của G_t, dùng cho lượt t+1
-```
+$$
+\begin{aligned}
+&G_0 \leftarrow \text{mạng ban đầu}\\
+&\mathrm{LP}_0 \leftarrow \textsc{GiảiLP}(G_0) \qquad \text{(cận dưới của } G_0\text{)}\\
+&\textbf{for } t = 1, \dots, T \textbf{ do} \qquad (T = \texttt{n\_events})\\
+&\quad \pi \leftarrow \text{thứ tự ngẫu nhiên các loại sự kiện theo trọng số của mức} \quad \text{(phần tử đầu = loại ``đã bốc'')}\\
+&\quad \text{nhận} \leftarrow \text{false}\\
+&\quad \textbf{for each } \ell \in \pi \textbf{ do}\\
+&\qquad \textbf{for } j = 1, \dots, M \textbf{ do} \qquad (M = \texttt{max\_tries})\\
+&\qquad\quad e \leftarrow \textsc{TạoSựKiện}(\ell, G_{t-1}, \mathrm{LP}_{t-1}) \quad \text{(dựa vào tải của } \mathrm{LP}_{t-1}\text{)}\\
+&\qquad\quad \textbf{if } e = \varnothing \textbf{ then break} \quad \text{(không tạo được: thử loại sau)}\\
+&\qquad\quad \mathrm{LP}' \leftarrow \textsc{GiảiLP}(G_{t-1} \oplus e) \quad \text{(LP ứng viên)}\\
+&\qquad\quad \textbf{if } \mathrm{bỏ}(\mathrm{LP}') \le \mathrm{bỏ}(\mathrm{LP}_{t-1}) \textbf{ and } \mathrm{quá\_tải}(\mathrm{LP}') \le \mathrm{quá\_tải}(\mathrm{LP}_{t-1}) \textbf{ then}\\
+&\qquad\qquad \text{nhận} \leftarrow \text{true}; \ \textbf{break} \quad \text{(quy tắc chặn)}\\
+&\quad \textbf{if } \text{nhận} \textbf{ then break}\\
+&\quad \textbf{if not } \text{nhận} \textbf{ then stop} \quad \text{(dừng sớm)}\\
+&\quad G_t \leftarrow G_{t-1} \oplus e\\
+&\quad \mathrm{LP}_t \leftarrow \mathrm{LP}' \quad \text{(cận dưới của } G_t\text{, dùng cho lượt } t+1\text{)}
+\end{aligned}
+$$
+
+Ký hiệu: $G \oplus e$ là mạng $G$ sau khi áp dụng sự kiện $e$.
 
 Mỗi lần thử một sự kiện tốn một lần giải LP (kể cả lần bị từ chối), nên một kịch bản có từ $T+1$ đến khoảng $(T+1) \times$ `max_tries` lần giải LP ($T$ = số sự kiện). LP trên mạng gốc $G_0$ như nhau với mọi seed và mọi mức, nên `make_scenarios.py` giải một lần rồi dùng chung. Không thuật toán nào gọi LP lúc chạy thí nghiệm.
 
