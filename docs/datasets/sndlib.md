@@ -115,9 +115,13 @@ Danh sách đường được phép cho từng demand (dùng khi mô hình đư�
 
 ### 4.6 Mạng nào dùng trường nào
 
-`pre_cap > 0`, `routing_cost > 0`, `setup_cost > 0`: số link có giá trị dương trên tổng số link. `module/link`: số module ít nhất và nhiều nhất trên một link (0 nghĩa là có link không có module). `-`: mạng không dùng trường đó. Đo trực tiếp trên file trong `data/raw/sndlib/`.
+* `pre_cap > 0`, `routing_cost > 0`, `setup_cost > 0`: Số link có giá trị dương trên tổng số link. 
+* `module/link`: Số module ít nhất và nhiều nhất trên một link (0 nghĩa là có link không có module). 
+* `-`: Mạng không dùng trường đó. 
 
-| mạng | META | pre_cap > 0 | routing_cost > 0 | setup_cost > 0 | module/link | max_path_length | ADMISSIBLE_PATHS |
+Số liệu được đo trực tiếp trên file trong `data/raw/sndlib/`.
+
+| Mạng | META | pre_cap > 0 | routing_cost > 0 | setup_cost > 0 | module/link | max_path_length | ADMISSIBLE_PATHS |
 |---|---|---|---|---|---|---|---|
 | abilene | có | 15/15 | 0/15 | 0/15 | 1-1 | - | - |
 | atlanta | - | 19/22 | 22/22 | 0/22 | 2-2 | - | - |
@@ -148,7 +152,9 @@ Danh sách đường được phép cho từng demand (dùng khi mô hình đư�
 
 ## 5. Quy mô các mạng
 
-Từ 10 nút (dfn-bwin) đến 161 nút (brain); trung vị 25,5 nút và 48 link (sau khi gộp link song song). Bảng đầy đủ: `data/DATASETS.md`.
+Từ 10 nút (dfn-bwin) đến 161 nút (brain); trung vị 25,5 nút và 48 link (sau khi gộp link song song). 
+
+**Bảng đầy đủ:** `data/DATASETS.md`.
 
 ## 6. Trường nào ta đọc, trường nào bỏ
 
@@ -169,10 +175,10 @@ Một số quyết định về các trường đang bỏ qua (module nào, dung
 
 ## 7. Vì sao dữ liệu thô không dùng thẳng được
 
-Đo bằng cách lấy dung lượng = module đầu tiên và giữ nguyên `demand_value` (không co, không cắt):
+Đo bằng cách lấy dung lượng là module đầu tiên và giữ nguyên `demand_value` (không co, không cắt):
 
 - **15/26** mạng có ít nhất một demand lớn hơn link lớn nhất, nên bài toán một đường vô nghiệm.
-- Ở 25 mạng đã chạy (trừ brain), chỉ **6** mạng chở được hết lưu lượng; 19 mạng phải bỏ phần lớn lưu lượng ngay cả khi cho phép tách luồng.
-- Ví dụ `abilene`: tổng lưu lượng 3.000.000, tổng dung lượng 600.000, và nếu tính cả việc mỗi luồng chiếm dung lượng ở từng link trên đường thì cần gấp khoảng 17 lần dung lượng có sẵn.
+- Ở 25 mạng đã chạy (trừ brain), chỉ 6 mạng chở được hết lưu lượng; 19 mạng phải bỏ phần lớn lưu lượng ngay cả khi cho phép tách luồng.
+- Ví dụ `abilene`: Tổng lưu lượng 3.000.000, tổng dung lượng 600.000, và nếu tính cả việc mỗi luồng chiếm dung lượng ở từng link trên đường thì cần gấp khoảng 17 lần dung lượng có sẵn.
 
-Lý do: dung lượng trong SNDlib là mức khởi điểm có thể mở rộng thêm bằng cách lắp nhiều module, không phải trần cứng.
+**Lý do:** Dung lượng trong SNDlib là mức khởi điểm có thể mở rộng thêm bằng cách lắp nhiều module, không phải trần cứng.

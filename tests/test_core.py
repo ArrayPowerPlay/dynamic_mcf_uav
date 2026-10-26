@@ -104,3 +104,29 @@ def test_calibrate_demands_hits_rho(rho):
     cfg = UavConfig.from_dict({**load_config("configs/uav.yaml"), "rho": rho})
     net, dem = build_instance(load_sndlib(ABILENE), cfg, 0)
     assert abs(min_max_utilization(net, dem) - rho) < 1e-6
+
+
+def _haversine(a: np.ndarray, b: np.ndarray) -> float:
+    """Great-circle angle (radians) between two (lon, lat) points given in degrees."""
+    lo1, la1, lo2, la2 = np.radians([a[0], a[1], b[0], b[1]])
+    h = np.sin((la2 - la1) / 2) ** 2 + np.cos(la1) * np.cos(la2) * np.sin((lo2 - lo1) / 2) ** 2
+    return float(2 * np.arcsin(np.sqrt(h)))
+
+
+def test_project_km_keeps_link_lengths_and_box():
+    from src.core.uav import _project_km
+    # four European cities (lon, lat): Paris, Berlin, Rome, Madrid
+    ll = np.array([[2.35, 48.86], [13.40, 52.52], [12.50, 41.90], [-3.70, 40.42]])
+    xy = _project_km(ll, 10.0)
+    assert xy.min() >= -1e-9 and abs((xy.max(axis=0) - xy.min(axis=0)).max() - 10.0) < 1e-9
+    pairs = [(i, j) for i in range(4) for j in range(i + 1, 4)]
+    ratio = np.array([np.linalg.norm(xy[i] - xy[j]) / _haversine(ll[i], ll[j]) for i, j in pairs])
+    assert ratio.max() / ratio.min() < 1.1  # one common scale up to a few % of distortion
+
+
+def test_project_km_distances_to_centre_are_exact():
+    from src.core.uav import _project_km
+    ll = np.array([[0.0, 0.0], [10.0, 0.0], [0.0, 10.0], [-10.0, 0.0], [0.0, -10.0]])  # node 0 = centre
+    xy = _project_km(ll, 10.0)
+    r = np.array([np.linalg.norm(xy[k] - xy[0]) / _haversine(ll[0], ll[k]) for k in range(1, 5)])
+    assert r.max() / r.min() < 1.0 + 1e-6

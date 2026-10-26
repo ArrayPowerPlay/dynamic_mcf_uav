@@ -31,10 +31,10 @@ from src.core.utils import load_config  # noqa: E402
 from src.events.generator import generate_scenario, replay  # noqa: E402
 
 FIELDS = ["dataset", "instance", "rho", "severity", "seed", "n_events", "t", "kind", "z_star",
-          "cap_left", "gamma"]
+          "cap_left"]
 
 
-def measure_scenario(net, dem, sc, gamma: float) -> list[dict]:
+def measure_scenario(net, dem, sc) -> list[dict]:
     """One CSV row per time step t = 0..T of scenario `sc` (t = 0 is the unchanged network)."""
     nets = [net] + replay(net, sc.events)
     kinds = ["start"] + [e.kind for e in sc.events]
@@ -44,7 +44,7 @@ def measure_scenario(net, dem, sc, gamma: float) -> list[dict]:
         rows.append({"dataset": sc.dataset, "instance": sc.instance, "severity": sc.severity,
                      "seed": sc.seed, "n_events": len(sc.events), "t": t, "kind": kind,
                      "z_star": min_max_utilization(g, dem),
-                     "cap_left": float(g.capacity[g.usable_mask()].sum()) / cap0, "gamma": gamma})
+                     "cap_left": float(g.capacity[g.usable_mask()].sum()) / cap0})
     return rows
 
 
@@ -95,12 +95,11 @@ def main() -> None:
             net, dem = build_instance(raw, UavConfig.from_dict({**uav_cfg, "rho": rho}), 0)
             params = default_params(net, dem, factor=ev_cfg["penalty_factor"])
             root_lp = solve_lp_bound(net, dem, params)
-            gamma = max(d.value for d in dem) / float(np.median(net.capacity))
             for sev in severities:
                 for seed in range(args.first_seed, args.first_seed + args.n_seeds):
                     sc = generate_scenario(net, dem, sev, seed, ev_cfg, dataset="sndlib",
                                            params=params, root_lp=root_lp)
-                    rows += [{**r, "rho": rho} for r in measure_scenario(net, dem, sc, gamma)]
+                    rows += [{**r, "rho": rho} for r in measure_scenario(net, dem, sc)]
             print(f"{name} rho={rho}: done ({time.time() - t0:.0f}s)", flush=True)
 
     out_dir = ROOT / "results"

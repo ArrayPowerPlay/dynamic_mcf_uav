@@ -13,7 +13,7 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
       v
   RawNetwork           nút có tên + tọa độ, link vô hướng, demand
       |  uav.py        mô hình hóa: tọa độ km, cost, capacity, lưu lượng
-      |                (đang chạy: hiệu chuẩn rho bằng LP; gamma chưa cài)
+      |                (đang chạy: hiệu chuẩn rho bằng LP)
       v
   (Network, [Demand])  bài toán ở thời điểm t = 0
       |  events/generator.py     sinh chuỗi sự kiện bằng LP tham chiếu (core/lp.py),
@@ -75,7 +75,7 @@ dynamic_mcf_uav/
 | `loaders/base.py` | `RawNetwork`, `RawLink`, `RawDemand`: dạng trung gian, không phụ thuộc định dạng file. |
 | `loaders/sndlib.py` | Đọc định dạng SNDlib native (NODES, LINKS, DEMANDS). Bỏ qua META và ADMISSIBLE_PATHS. |
 | `loaders/repetita.py` | **Chưa có.** Đã chốt: đọc `.graph` và `.demands` của REPETITA (bộ `inverseCapacity`), bỏ nút ở tọa độ (0, 0), gộp hai cạnh có hướng thành một link vô hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh không nối nhau, sinh 5 instance mỗi mạng (mỗi ma trận một instance). |
-| `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: chiếu tọa độ về vùng 10x10 km, cost = khoảng cách bình phương, capacity = module 1 (gộp link song song), hiệu chuẩn mức tải $\rho$ bằng LP (`calibrate_demands`: nhân lưu lượng với $\rho / z^\star_0$), tùy chọn lấy mẫu K demand. *Đã chốt, chưa cài đặt:* cỡ luồng $\gamma$; dùng cho cả hai dataset. |
+| `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: chiếu tọa độ (azimuthal equidistant) về vùng 10x10 km, cost = khoảng cách bình phương, capacity = module 1 (gộp link song song), hiệu chuẩn mức tải $\rho$ bằng LP (`calibrate_demands`: nhân lưu lượng với $\rho / z^\star_0$), tùy chọn lấy mẫu K demand. Dùng cho cả hai dataset. |
 | `paths.py` | Yen k đường rẻ nhất (`candidate_paths`), định tuyến đường rẻ nhất (`cheapest_path_solution`), cost một đường, đổi đường cạnh sang dãy nút. |
 | `lp.py` | `solve_lp_bound(network, demands, params)`: LP cho phép tách luồng, viết theo từng cạnh, có hai van xả (bỏ luồng, quá tải) với hệ số phạt của `evaluate`. Cho cận dưới và tải từng cạnh, từng nút; bộ sinh sự kiện dùng tải này. `min_max_utilization(network, demands)`: mức đầy nhỏ nhất $z^\star$ của link đông nhất khi chở hết lưu lượng (cho tách luồng); dùng để hiệu chuẩn $\rho$ và để đo. |
 | `evaluate.py` | `evaluate(...) -> EvalResult` và `default_params(...)`. Định nghĩa chính xác từng đại lượng nằm trong docstring đầu file. |
@@ -126,7 +126,7 @@ Chạy: `uv run pytest`.
 | Hạng mục | Ghi chú |
 |---|---|
 | Loader REPETITA (Topology Zoo) | Đã chốt dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng; cần kế hoạch được duyệt trước khi viết. Gồm tải về `data/raw/` và ghi sha256. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
-| Hiệu chuẩn $\rho$, $\gamma$ | $\rho$ đã cài (các mức $\{0{,}4; 0{,}6; 0{,}8\}$, chính $0{,}4$) thay `target_util` và `max_demand_frac`. $\gamma$ và quy tắc nén/giãn luồng chưa chốt (`docs/HYPERPARAMETERS.md`) |
+| Hiệu chuẩn $\rho$ | $\rho$ đã cài (các mức $\{0{,}4; 0{,}6; 0{,}8\}$, chính $0{,}4$) thay `target_util` và `max_demand_frac`. |
 | Chỉnh độ nặng của sự kiện | Đã có quy tắc chặn sự kiện làm mạng vô nghiệm và không nghẽn lặp; ở $\rho = 0{,}4$ số sự kiện thực tế trung vị $10 / 6 / 4$ (nhẹ / vừa / nặng); tham số độ nặng giữ nguyên (`docs/events/EVENTS_GENERATION.md` mục 7.1) |
 | Kịch bản cho REPETITA | Chờ loader REPETITA |
 | Baseline MILP | Đã chốt làm baseline. Cận dưới LP đã có (`core/lp.py`). MILP phụ thuộc biểu diễn đường đi |

@@ -74,15 +74,15 @@ Cách chuyển dataset thành mô hình uav và các giả định: `docs/DATASE
 
 Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
 
-> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ và cỡ luồng $\gamma$ **đã chốt nhưng chưa cài đặt**. Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu ở `docs/DATASETS_TO_UAV.md` mục 10.
+> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ cho dữ liệu REPETITA **đã chốt nhưng chưa cài đặt** (với SNDlib thì $\rho$ đã cài). Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu ở `docs/DATASETS_TO_UAV.md` mục 10.
 
-### 3.1 Cách chuyển
+### Cách chuyển
 
-- **UAV và link.** Mỗi nút là một UAV; tọa độ (lon, lat) được chiếu về vùng $10\times 10$ km. Mỗi link là một đường điểm–điểm, hai chiều dùng chung dung lượng.
+- **UAV và link.** Mỗi nút là một UAV; tọa độ (lon, lat) được chiếu (azimuthal equidistant) về vùng $10\times 10$ km. Mỗi link là một đường điểm–điểm, hai chiều dùng chung dung lượng.
 - **Chi phí.** $c_e = \kappa \cdot \mathrm{dist}(u,v)^2$, với $\mathrm{dist}$ tính bằng km và $\kappa$ là `cost_scale`. Dạng bình phương lấy từ suy hao không gian tự do (công suất cần tỉ lệ $d^2$); đây là suy luận của nhóm.
 - **Dung lượng.** SNDlib: module đầu tiên, link song song được gộp và cộng dung lượng. REPETITA: dung lượng một chiều làm dung lượng chung của link vô hướng.
 - **Làm sạch REPETITA.** Bỏ các nút ở tọa độ $(0,0)$ (chưa biết vị trí) cùng link của chúng; giữ nguyên mọi thứ còn lại. Luồng có hai đầu ở hai mảnh không nối nhau không đưa vào bài toán.
-- **Lưu lượng.** Hiệu chuẩn bằng hai siêu tham số $\rho$ và $\gamma$ (xem `docs/HYPERPARAMETERS.md`).
+- **Lưu lượng.** Hiệu chuẩn bằng một siêu tham số $\rho$; cỡ luồng giữ tỉ lệ dữ liệu gốc (xem `docs/HYPERPARAMETERS.md`).
 - **Instance.** SNDlib: 1 instance mỗi mạng. REPETITA: mỗi trong 5 ma trận lưu lượng là một instance riêng. 5 instance cùng mạng không độc lập, nên kiểm định thống kê phải ghép cặp hoặc gom theo mạng.
 - **Pin.** Các dataset không có dữ liệu pin, nên không mô phỏng pin: "UAV hết pin" được mô hình hóa là sự kiện một UAV trung chuyển tự ngắt.
 

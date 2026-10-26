@@ -1,6 +1,7 @@
 # SNDlib -> UAV conversion (see src/core/uav.py)
 area_km: 10.0
-cost_scale: 1.0          # cost per unit flow = cost_scale * dist_km^2
+cost_scale: 1.0          # cost per unit flow = cost_scale * dist_km^2 + cost_epsilon
+cost_epsilon: 1.0e-6     # added to every edge cost so co-located nodes (dist 0) still have a positive link cost
 rho: 0.4                 # load level: fullest link is rho full under the best splittable routing (main 0.4; sensitivity 0.6 / 0.8)
 demand_scale: null       # null = calibrate demands to rho; a number = raw multiplier (overrides rho)
 num_demands: null        # null = keep all demands
