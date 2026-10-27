@@ -53,7 +53,7 @@ dynamic_mcf_uav/
 ├── src/
 │   ├── core/                 mô hình bài toán + chấm điểm (đã có): network, uav, paths, lp, evaluate, utils, loaders/
 │   ├── events/               sinh và áp dụng sự kiện (đã có): generator, store
-│   ├── algorithms/           baseline và thuật toán đề xuất (chưa làm)
+│   ├── algorithms/           baseline và thuật toán đề xuất: milp.py (đã có); ga_scratch.py, wir_ga.py (chưa làm)
 │   └── experiments/          chạy thực nghiệm, thống kê, vẽ hình (chưa làm)
 ├── tests/                    pytest: test_core.py, test_lp.py, test_events.py
 ├── results/                  kết quả thô CSV (hiện có rho_events_*.csv từ measure_rho_events.py)
@@ -128,8 +128,7 @@ Chạy: `uv run pytest`.
 | Hiệu chuẩn $\rho$ | $\rho$ đã cài (các mức $\{0{,}4; 0{,}6; 0{,}8\}$, chính $0{,}4$) thay `target_util` và `max_demand_frac`. |
 | Chỉnh độ nặng của sự kiện | Đã có quy tắc chặn sự kiện làm mạng vô nghiệm và không nghẽn lặp; ở $\rho = 0{,}4$ số sự kiện thực tế trung vị $10 / 6 / 4$ (nhẹ / vừa / nặng); tham số độ nặng giữ nguyên (`docs/events/EVENTS_GENERATION.md` mục 7.1) |
 | Kịch bản cho REPETITA | Chờ loader REPETITA |
-| Baseline MILP | Đã chốt làm baseline. Cận dưới LP đã có (`core/lp.py`). MILP phụ thuộc biểu diễn đường đi |
-| Biểu diễn đường đi | Chưa chốt: danh sách Yen dùng chung (hiện trong `paths.py`) hay mô hình theo từng cạnh |
+| ~~Baseline MILP~~ | **Đã làm 2026-10-27:** `src/algorithms/milp.py` (path-indexed MILP, HiGHS, solve-from-scratch). Config `configs/milp.yaml`. Test `tests/test_milp.py` (7 tests, 35/35 passed). Biểu diễn path-based với K=10 đường Yen (quyết định D2 tạm chốt theo config). |
 | Baseline Pha 1 (thuật toán) | Chưa chốt |
 | Thuật toán đề xuất (sửa lời giải cũ rồi cải thiện) | Pha 2 |
 | `src/experiments/` | Chạy 20-30 seed, kiểm định thống kê, lưu CSV, vẽ hình |
