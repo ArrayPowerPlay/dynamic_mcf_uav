@@ -1,0 +1,3 @@
+# Shared candidate path set (src/core/candidates.py); every algorithm picks paths from this same set (decision D2)
+k_paths: 10            # Yen k cheapest simple paths per demand, computed on the usable network after each event
+inject_old_path: true  # append the old solution's path of a demand if it is still valid and not already listed

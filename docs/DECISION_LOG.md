@@ -1,6 +1,6 @@
 # Nhật ký quyết định và việc cần làm tiếp
 
-Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-27.
+Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-27 (chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8).
 
 Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/HYPERPARAMETERS.md` (siêu tham số), `docs/PROJECT_ARCHITECTURE.md` (kiến trúc code).
 
@@ -13,7 +13,6 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | # | Việc | Ghi chú |
 |---|---|---|
 | D1 | **Duyệt kế hoạch viết bộ đọc REPETITA** sinh 5 instance mỗi mạng | Bạn đã chọn "lập kế hoạch" trong Lavish; kế hoạch chi tiết (các bước, kiểm thử, rủi ro) tôi chưa gửi. Theo `CLAUDE.md`, thay đổi lớn cần duyệt kế hoạch trước khi code |
-| D2 | **Chốt biểu diễn đường đi** | Danh sách Yen $K=10$ dùng chung (theo `CLAUDE.md`) hay mô hình theo từng cạnh. Quyết định này kéo theo số lộ trình mỗi luồng $k$ và cách viết baseline MILP. Đã đo: $k=10$ đủ khi mạng thoáng, chưa đủ khi mạng đông |
 | D6 | **Các mục SNDlib còn mở** | (a) luồng không tự đi nổi thì loại hay cắt giá trị; (b) dùng dung lượng lắp sẵn và nhiều module hay chỉ module đầu; (c) có tôn trọng giới hạn hop (3 file) không |
 | D7 | **Có cập nhật `docs/PROJECT_ARCHITECTURE.md` không** | Mục 7 vẫn ghi loader Topology Zoo "chờ kiểm tra", và sơ đồ luồng dữ liệu còn theo cách cũ (co demand, `target_util`) |
 
@@ -26,6 +25,7 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | I3 | Hiệu chuẩn $\rho$ trong `uav.py` | **Đã làm 2026-10-25** (`min_max_utilization` trong `lp.py`, `calibrate_demands` trong `uav.py`, `rho` trong `configs/uav.yaml`, thay `target_util` và `max_demand_frac`; có test). Không có $\gamma$ (bỏ 2026-10-26): không còn cắt luồng, nên một luồng có thể lớn hơn một link và bị bỏ kèm phạt (đo trên 4 mạng thử: luồng lớn nhất / link trung vị $\le 0{,}39$). Áp dụng cho cả SNDlib và REPETITA khi có loader |
 | I4 | Sửa `src/events/generator.py` | **Đã làm 2026-10-25** (xem mục 5). `uav_shutdown` chỉ chọn UAV trung chuyển và không phải điểm khớp; mạng không có UAV như vậy thì bỏ loại này; `link_failure` không chọn cạnh cầu; dừng sớm khi hết sự kiện an toàn. **Thêm 2026-10-25:** quy tắc chặn sự kiện làm mạng vô nghiệm và không nghẽn lại cạnh đã nghẽn (mục 2, "Sự kiện") |
 | I5 | ~~Cận dưới LP và baseline MILP~~ | **Đã làm 2026-10-27.** LP đã có từ trước (`core/lp.py`). MILP path-indexed đã cài (`src/algorithms/milp.py`): dùng Yen K=10 đường, solver HiGHS qua `scipy.optimize.milp`, solve-from-scratch. Config: `configs/milp.yaml`. Test: `tests/test_milp.py` (7 tests). Đã chọn path-based (quyết định D2 mặc định K=10 có thể điều chỉnh trong config). |
+| I9 | ~~Baseline B1 greedy, B3 GA từ đầu, tập đường chung~~ | **Đã làm 2026-10-27** (mục 6): `core/candidates.py`, `algorithms/base.py`, `greedy.py`, `ga_scratch.py`; MILP chuyển sang tập đường chung và trả `SolveResult`. Còn lại: B2 repair-only, B4 MILP biết lời giải cũ, sửa MILP (mục 6, "Chưa làm") |
 | I6 | Cập nhật `configs/*.yaml` | Thêm $\rho$, nguồn dữ liệu, các ma trận lưu lượng; không hard-code (theo `CLAUDE.md`) |
 | I7 | Kiểm thử `pytest` | Bộ đọc (Abilene), bỏ nút (0, 0), gộp cạnh có hướng, bỏ luồng giữa các mảnh, tên 5 instance, hiệu chuẩn $\rho$ đúng sai số cho phép, sự kiện không tắt nguồn/đích và không cắt đứt mạng |
 | I8 | Viết giả định vào báo cáo (U7) | Danh sách 10 giả định ở `docs/DATASETS_TO_UAV.md` mục 9 |
@@ -97,6 +97,15 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | U6: sự kiện hư hại một phần theo UAV | Chưa cần |
 | Cách chia đầu cuối / trung chuyển bằng $\tau$ | Đã thay bằng phương án B |
 
+### Biểu diễn đường đi (2026-10-27)
+
+| Quyết định | Lý do ngắn |
+|---|---|
+| **D2 chốt: biểu diễn theo danh sách đường.** Tập đường ứng viên của mỗi luồng = Yen $K=10$ cheapest trên mạng còn dùng được (sinh lại sau mỗi sự kiện, tính vào runtime), **cộng đường cũ của luồng nếu nó còn hợp lệ mà Yen chưa liệt kê**. Mọi thuật toán (MILP, greedy, GA, và các thuật toán sau) chọn trong đúng tập này | Theo `CLAUDE.md`: nếu chọn Yen thì mọi thuật toán phải chọn trong cùng tập đường. Chèn đường cũ để lời giải cũ luôn biểu diễn được (nếu không, thuật toán sửa lời giải cũ và churn không tính đúng). Mô hình theo cạnh bị loại vì MILP và GA khi đó khác hẳn nhau về không gian tìm kiếm |
+| Tập đường chỉ phụ thuộc `(network, demands, old_solution)`, không phụ thuộc thuật toán; thuật toán giải từ đầu cũng nhận tập có đường cũ (chỉ không ưu tiên nó) | Cùng tập thì so sánh công bằng |
+
+Hệ quả cần ghi trong báo cáo: $K=10$ là giới hạn của biểu diễn, nên "tối ưu" của MILP là tối ưu trong tập này, không phải tối ưu thật; ở mạng đông $K=10$ chưa đủ (số đo cũ, mục 3). Số $K$ nằm ở `configs/candidates.yaml`, quét được để làm độ nhạy.
+
 ## 3. Tóm tắt phát hiện số liệu (làm căn cứ)
 
 Tất cả đo bằng code của repo hoặc script thử nghiệm ngoài repo, thường với một seed. Chi tiết và giới hạn: `docs/HYPERPARAMETERS.md` mục 6–7 và `docs/DATASETS_TO_UAV.md` mục 8–9.
@@ -123,3 +132,79 @@ Tất cả đo bằng code của repo hoặc script thử nghiệm ngoài repo, 
 - "Bước" $t$ là số thứ tự sự kiện; sự kiện đến sau khi thuật toán trả lời xong ở lượt trước (giả định, cần ghi vào báo cáo).
 
 Còn mở: (a) bộ sinh mới chạy ở cấu hình dữ liệu hiện tại, mức vừa và nặng làm gần nửa lưu lượng không chở nổi sau 10 sự kiện, cần chỉnh độ nặng cùng với hiệu chuẩn $\rho$; (b) kịch bản cho REPETITA chờ loader; (c) `--n-seeds` chưa có giá trị chốt.
+
+## 6. Cập nhật 2026-10-27: tập đường chung, B1 greedy, B3 GA từ đầu
+
+**Đã làm** (50 test qua):
+
+- `core/candidates.py` + `configs/candidates.yaml`: tập đường chung (quyết định D2 ở mục 2). `evaluate.py` đổi tên hàm nội bộ `_valid` thành `is_valid_path` (công khai) để tập đường dùng lại, không viết lại logic.
+- `algorithms/base.py`: `SolveResult` (solution, runtime gồm thời gian dựng tập đường, status, trace anytime, n_evals, meta). Mọi thuật toán trả kiểu này; MILP đã chuyển theo (`k_paths` chuyển từ `milp.yaml` sang `candidates.yaml`; test MILP đọc `.solution`).
+- **B1** `greedy.py`: luồng giảm dần theo $d_k$, đường rẻ nhất còn chỗ, không có thì bỏ.
+- **B3** `ga_scratch.py`: GA từ đầu trên tập đường chung, fitness là `objective` của `evaluate`, ngân sách theo số lần fitness hoặc thời gian. Quần thể đầu có kèm lời giải greedy (`seed_greedy: true`, tắt được để làm ablation).
+
+**Giả định tôi tự đặt (cần bạn xác nhận):** (1) GA seed bằng greedy: vẫn là "từ đầu" vì greedy không dùng lời giải cũ, và đảm bảo GA không tệ hơn B1; (2) số liệu mặc định GA (`pop_size 50`, `max_evals 5000`, `mutation_genes 2`, ...) chỉ là giá trị khởi đầu, chưa chỉnh; (3) greedy dùng biên `fit_tol` $10^{-9}$ nên từ chối luồng vừa khít dung lượng; (4) GA tự cài bằng NumPy, không thêm DEAP.
+
+**Số đo thử, chạy trước khi sửa lỗi ở mục 7 (cột GA chưa có luật Deb; một seed, SNDlib, tập đường chung $K=10$, GA 60 giây hoặc 5000 lần fitness, MILP 30 giây; gap so với cận LP, "bỏ" là số luồng bị bỏ):**
+
+| $
+ho$ | Mạng ($K$ luồng) | Greedy | GA từ đầu | MILP |
+|---|---|---|---|---|
+| 0,4 | abilene (132) | 0%, bỏ 0 | 0%, bỏ 0 | 0%, tối ưu |
+| 0,4 | germany50 (662) | 60,5%, bỏ 21 | 2,4%, bỏ 0 | 0,02%, tối ưu |
+| 0,4 | ta2 (1869) | 450,7%, bỏ 522 | 368,7%, bỏ 481 | 0,90%, tối ưu |
+| 0,8 | abilene | 163,8%, bỏ 48 | 10,5%, bỏ 0 | 0,26%, tối ưu |
+| 0,8 | germany50 | 445,5%, bỏ 175 | 321,3%, bỏ 123 | 27,8%, hết giờ, bỏ 4 |
+| 0,8 | ta2 | 591,4%, bỏ 1029 | 591,4%, bỏ 1029 | 434,2%, hết giờ, bỏ 500 |
+
+Nhận xét (chỉ từ phép đo này, chưa kiểm định thống kê): greedy rẻ-nhất-trước bỏ rất nhiều luồng khi mạng đông; GA với ngân sách hiện tại cải thiện tốt trên mạng nhỏ nhưng gần như không nhúc nhích ở $K$ lớn (mỗi lần fitness tốn $O(K)$ nên 5000 lần là quá ít; ta2 đã hết 60 giây trước khi hết số lần fitness). Ngân sách và toán tử GA cần chỉnh trước khi so sánh với WIR-GA. MILP ở $\rho=0{,}8$ mạng lớn cũng yếu (có thể do $K=10$ và hết giờ).
+
+**Chưa làm** (chờ duyệt): B2 repair-only, B4 MILP biết lời giải cũ. (Phần "sửa MILP" và "dung sai overload" nêu trước đây: MILP đã sửa ở mục 8; `evaluate` giữ nguyên.) `CLAUDE.md` mục 3 vẫn ghi "Biểu diễn đường đi: chưa chốt" và "Baseline Pha 1: chưa chốt"; file này của bạn nên tôi không sửa.
+
+## 7. Cập nhật 2026-10-27: sửa lỗi sau review B1, B3
+
+Nguyên tắc bạn đặt: hiệu năng kém **do giải từ đầu** thì giữ nguyên (GA chậm ở $K$ lớn; sinh lại toàn bộ Yen sau mỗi sự kiện). Chỉ sửa lỗi logic và phần chậm không phải do giải từ đầu.
+
+| # | Vấn đề | Sửa | Kiểm chứng |
+|---|---|---|---|
+| R1 | GA trả lời giải **quá tải** khi nó có `objective` thấp hơn lời giải bỏ luồng (hai hệ số phạt bằng nhau mỗi đơn vị). Đã gặp: germany50, $\rho=0{,}8$, GA overload $0{,}38$, `feasible = False`, trong khi greedy hợp lệ | Luật khả thi của Deb trong chọn lọc, tinh hoa và lời giải trả về; **không đổi** định nghĩa `objective` | Chạy lại germany50 $\rho=0{,}8$: GA hợp lệ, bỏ 166 luồng (greedy 175). Test `test_ga_prefers_feasible_drop_over_cheaper_overload` |
+| R2 | `params=None` khiến greedy/GA tính hệ số phạt trên mạng hiện tại $G_t$, khác hệ số của kịch bản (tính trên $G_0$) nên GA tối ưu một objective khác objective dùng để chấm | `params` bắt buộc với greedy và GA | Test báo lỗi khi thiếu |
+| R3 | GA quay vòng không làm gì khi `pop_size <= n_elite`; chạy mãi khi không đặt ngân sách nào; có thể quay vòng khi mọi con đều đã gặp | Kiểm tra cấu hình đầu `solve`; dừng với `status = "converged"` khi một thế hệ không có cá thể mới | Test `test_ga_rejects_bad_settings` |
+| R4 | `evaluate` chậm (gọi `np.add.at` cho từng luồng, truy cập từng phần tử numpy) | Viết lại vòng trong bằng list Python, một lần `np.add.at`; tổng cost cộng tuần tự như cũ | Trùng **từng bit** với bản cũ (`tests/test_evaluate_reference.py`); nhanh hơn 2,9–4,2 lần (germany50, ta2) |
+| R5 | GA đánh giá lại cá thể đã gặp (4,6% số lần fitness trên germany50) | Cache theo băm nhiễm sắc thể, lần trúng không tính vào ngân sách | `meta["cache_hits"]` |
+| R6 | Greedy truy cập từng phần tử numpy trong vòng trong | Đổi sang list Python | Kết quả không đổi (test cũ qua) |
+
+Tổng hợp R4–R6: phần tìm kiếm của GA cho 3000 lần fitness trên germany50 ($\rho=0{,}8$) giảm từ 38,1 s xuống 4,4 s. Lưu ý: máy đo dao động tới khoảng 2 lần giữa các lần chạy (cùng lệnh Yen trên germany50: 2,2 s rồi 4,3 s), nên số đo runtime chính thức cần chạy lặp trên máy rảnh.
+
+**Giữ nguyên (do giải từ đầu):** GA cải thiện ít ở $K$ lớn; sinh lại toàn bộ tập Yen sau mỗi sự kiện (chiếm trên 99% thời gian của greedy: định tuyến 8–29 ms, dựng tập đường 2–20 s). Ghi chú cho Pha 2: cập nhật tập đường tăng dần (giữ nguyên khi `congestion`; chỉ tính lại luồng có đường ứng viên đi qua cạnh/nút vừa chết) cho kết quả như tính lại toàn bộ (chỉ có thể khác thứ tự giữa các đường cùng cost), có thể là một phần của cơ chế WIR-GA.
+
+**Lựa chọn của tôi, cần bạn xác nhận:** R1 dùng luật Deb thay vì tăng `overload_penalty` (tăng hệ số phạt sẽ đổi định nghĩa objective).
+
+**Chưa sửa (đã xử lý ở mục 8):** MILP mặc định hệ số phạt 1e6 và có thể trả lời giải quá tải theo cùng cơ chế R1.
+
+## 8. Cập nhật 2026-10-27: sửa MILP (phương án 2)
+
+Kiểm tra trước khi sửa: MILP **có** trả lời giải quá tải (germany50 $\rho=0{,}8$: overload $0{,}19$; ta2 $\rho=0{,}8$: $1{,}87\cdot10^5$), cùng cơ chế với R1: vì phạt quá tải và phạt bỏ luồng bằng nhau mỗi đơn vị, quá tải nhỏ hơn $d_k$ rẻ hơn bỏ luồng.
+
+| # | Thay đổi | Ghi chú |
+|---|---|---|
+| M1 | **Phương án 2:** bỏ biến slack quá tải; dung lượng là ràng buộc cứng $\sum d_k x_{k,i} \le u_e(1-\text{fit\_tol})$, bỏ luồng là lối thoát duy nhất | Lời giải luôn overload bằng 0. Với lời giải không quá tải, objective của mô hình bằng objective của `evaluate`; cận dưới LP vẫn là cận dưới. MILP giờ giải bài toán "không cho phép quá tải" còn `evaluate` vẫn cho phép (và phạt) quá tải, hai giá trị trùng nhau trên lời giải hợp lệ |
+| M2 | `params` bắt buộc, bỏ mặc định 1e6 | Chỉ dùng `drop_penalty` |
+| M3 | Chừa biên `fit_tol` ($10^{-9}$, `configs/milp.yaml`) trên vế phải; nếu sau làm tròn vẫn có cạnh quá tải (dung sai HiGHS cỡ $10^{-6}$ có thể làm biến nhị phân lệch nhẹ) thì bỏ luồng nhỏ nhất trên cạnh đó (`_enforce_capacity`, `meta["repaired"]`) | Chưa gặp lần nào trên 5 ca đo |
+| M4 | `time_limit` là ngân sách **tổng** (dựng tập đường + dựng mô hình + HiGHS), kể cả khi truyền tập đường dựng sẵn (thời gian dựng của nó được cộng vào) | Trước đây chỉ HiGHS bị giới hạn: ta2 mất 6,4 s Yen ngoài ngân sách |
+| M5 | Hết giờ mà chưa có nghiệm thì trả lời giải **greedy**, ghi `meta["fallback"] = "greedy"` | Trước đây trả về "bỏ hết luồng" mà `evaluate` vẫn báo `feasible = True` |
+| M6 | `mip_rel_gap` đưa vào `configs/milp.yaml` ($10^{-4}$, giá trị mặc định của HiGHS); bỏ `_DEFAULT_CFG` viết cứng trong code | Theo `CLAUDE.md`: không hard-code tham số |
+| M7 | Tính chi phí đường từ `CandidateSet.unit_cost` (không tính lại); chỉ tạo hàng dung lượng cho cạnh có đường ứng viên đi qua | Mô hình nhỏ hơn |
+
+**Số đo sau khi sửa** (một seed, SNDlib, MILP 30 giây tổng; gap so với cận LP):
+
+| $\rho$ | Mạng | Trạng thái | Hợp lệ | Bỏ luồng | Gap |
+|---|---|---|---|---|---|
+| 0,8 | abilene | tối ưu | có | 0 | 0,26% |
+| 0,4 | germany50 | tối ưu | có | 0 | 0,02% |
+| 0,8 | germany50 | hết giờ | có | 8 | 27,9% |
+| 0,4 | ta2 | tối ưu | có | 0 | 0,89% |
+| 0,8 | ta2 | hết giờ | có | 373 | 453,0% |
+
+So với trước khi sửa: germany50 $\rho=0{,}8$ bỏ 8 luồng (trước đó bỏ 4 nhưng quá tải $0{,}19$, tức không hợp lệ); ta2 $\rho=0{,}8$ bỏ 373 luồng và hợp lệ (trước đó bỏ 500 trong 20 giây và quá tải). Bảng ở mục 6 chạy trước các sửa này.
+
+**Chưa làm:** nếu MILP có nghiệm nhưng tệ hơn greedy (hết giờ sớm) thì vẫn trả nghiệm MILP, chưa chọn "tốt hơn trong hai" (đề xuất nếu bạn muốn MILP không bao giờ tệ hơn B1).

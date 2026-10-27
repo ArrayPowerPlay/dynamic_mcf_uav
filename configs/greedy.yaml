@@ -1,0 +1,2 @@
+# Greedy baseline B1 (src/algorithms/greedy.py)
+fit_tol: 1.0e-9   # a path fits only if load + d <= capacity * (1 - fit_tol); guards evaluate's exact overload == 0 test against float rounding

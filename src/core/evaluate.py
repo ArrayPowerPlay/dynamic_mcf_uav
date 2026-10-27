@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .network import Demand, Network, Solution
-from .paths import candidate_paths, path_nodes, path_unit_cost
+from .paths import candidate_paths, path_unit_cost
 
 
 @dataclass(frozen=True)
@@ -47,24 +47,45 @@ class EvalResult:
     objective: float
 
 
-def _valid(network: Network, usable: np.ndarray, d: Demand, path: tuple[int, ...]) -> bool:
+def _walk_ok(eu: list[int], ev: list[int], usable: list[bool], d: Demand, path: tuple[int, ...]) -> bool:
+    """Core of is_valid_path on plain Python lists (fast inner loop of evaluate)."""
+    if not path:
+        return False
+    cur, seen = d.src, {d.src}
+    for e in path:
+        if not usable[e]:
+            return False
+        u, v = eu[e], ev[e]
+        if cur == u:
+            cur = v
+        elif cur == v:
+            cur = u
+        else:
+            return False  # not contiguous
+        if cur in seen:
+            return False  # not simple
+        seen.add(cur)
+    return cur == d.dst
+
+
+def is_valid_path(network: Network, usable: np.ndarray, d: Demand, path: tuple[int, ...]) -> bool:
     """True if `path` is a simple d.src -> d.dst path using only usable edges."""
-    if not path or not all(usable[e] for e in path):
-        return False
-    try:
-        nodes = path_nodes(network, path, d.src)
-    except ValueError:
-        return False
-    return nodes[-1] == d.dst and len(set(nodes)) == len(nodes)
+    return _walk_ok(network.edge_u.tolist(), network.edge_v.tolist(), usable.tolist(), d, path)
 
 
 def evaluate(network: Network, demands: list[Demand], solution: Solution,
              old_solution: Solution | None = None, params: EvalParams = EvalParams()) -> EvalResult:
-    """Score `solution` on `network` (see module docstring for exact definitions)."""
+    """Score `solution` on `network` (see module docstring for exact definitions).
+
+    Works on Python lists and adds all loads in one np.add.at call (same order as per-demand adds), so
+    results are bit-identical to the straightforward per-demand version but several times faster.
+    """
     if len(solution.paths) != len(demands):
         raise ValueError("solution must have one path (or None) per demand")
-    usable = network.usable_mask()
-    load = np.zeros(network.n_edges)
+    usable = network.usable_mask().tolist()
+    eu, ev, unit = network.edge_u.tolist(), network.edge_v.tolist(), network.cost.tolist()
+    eids: list[int] = []
+    vols: list[float] = []
     cost = 0.0
     dropped_vol = 0.0
     n_dropped = n_invalid = 0
@@ -72,12 +93,18 @@ def evaluate(network: Network, demands: list[Demand], solution: Solution,
         if p is None:
             n_dropped += 1
             dropped_vol += d.value
-        elif _valid(network, usable, d, p):
-            np.add.at(load, list(p), d.value)
-            cost += d.value * path_unit_cost(network, p)
+        elif _walk_ok(eu, ev, usable, d, p):
+            eids.extend(p)
+            vols.extend([d.value] * len(p))
+            c = 0.0
+            for e in p:  # plain sequential sum, as path_unit_cost (builtin sum() of floats is compensated)
+                c += unit[e]
+            cost += d.value * c
         else:
             n_invalid += 1
             dropped_vol += d.value
+    load = np.zeros(network.n_edges)
+    np.add.at(load, np.asarray(eids, dtype=np.int64), np.asarray(vols, dtype=float))
     overload = float(np.maximum(load - network.capacity, 0.0).sum())
     churn = 0 if old_solution is None else sum(a != b for a, b in zip(solution.paths, old_solution.paths))
     objective = (cost + params.drop_penalty * dropped_vol + params.lam * churn
