@@ -1,0 +1,3 @@
+# MILP baseline (src/algorithms/milp.py)
+k_paths: 10       # Yen candidate paths per demand (D2: path-based representation)
+time_limit: 30.0  # HiGHS solver wall-clock limit in seconds

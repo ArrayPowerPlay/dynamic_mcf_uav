@@ -1,6 +1,6 @@
 # Nhật ký quyết định và việc cần làm tiếp
 
-Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-26.
+Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-27.
 
 Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/HYPERPARAMETERS.md` (siêu tham số), `docs/PROJECT_ARCHITECTURE.md` (kiến trúc code).
 
@@ -25,7 +25,7 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | I2 | Loader REPETITA (`src/core/loaders/`) | Đọc `.graph` và `.demands`; bỏ nút ở tọa độ (0, 0); gộp hai cạnh có hướng thành một link vô hướng; xóa 9 mạng trống; bỏ luồng giữa hai mảnh; sinh 5 instance mỗi mạng |
 | I3 | Hiệu chuẩn $\rho$ trong `uav.py` | **Đã làm 2026-10-25** (`min_max_utilization` trong `lp.py`, `calibrate_demands` trong `uav.py`, `rho` trong `configs/uav.yaml`, thay `target_util` và `max_demand_frac`; có test). Không có $\gamma$ (bỏ 2026-10-26): không còn cắt luồng, nên một luồng có thể lớn hơn một link và bị bỏ kèm phạt (đo trên 4 mạng thử: luồng lớn nhất / link trung vị $\le 0{,}39$). Áp dụng cho cả SNDlib và REPETITA khi có loader |
 | I4 | Sửa `src/events/generator.py` | **Đã làm 2026-10-25** (xem mục 5). `uav_shutdown` chỉ chọn UAV trung chuyển và không phải điểm khớp; mạng không có UAV như vậy thì bỏ loại này; `link_failure` không chọn cạnh cầu; dừng sớm khi hết sự kiện an toàn. **Thêm 2026-10-25:** quy tắc chặn sự kiện làm mạng vô nghiệm và không nghẽn lại cạnh đã nghẽn (mục 2, "Sự kiện") |
-| I5 | Cận dưới LP và baseline MILP | LP làm cận dưới; MILP (HiGHS) làm baseline. Còn phụ thuộc D2 |
+| I5 | ~~Cận dưới LP và baseline MILP~~ | **Đã làm 2026-10-27.** LP đã có từ trước (`core/lp.py`). MILP path-indexed đã cài (`src/algorithms/milp.py`): dùng Yen K=10 đường, solver HiGHS qua `scipy.optimize.milp`, solve-from-scratch. Config: `configs/milp.yaml`. Test: `tests/test_milp.py` (7 tests). Đã chọn path-based (quyết định D2 mặc định K=10 có thể điều chỉnh trong config). |
 | I6 | Cập nhật `configs/*.yaml` | Thêm $\rho$, nguồn dữ liệu, các ma trận lưu lượng; không hard-code (theo `CLAUDE.md`) |
 | I7 | Kiểm thử `pytest` | Bộ đọc (Abilene), bỏ nút (0, 0), gộp cạnh có hướng, bỏ luồng giữa các mảnh, tên 5 instance, hiệu chuẩn $\rho$ đúng sai số cho phép, sự kiện không tắt nguồn/đích và không cắt đứt mạng |
 | I8 | Viết giả định vào báo cáo (U7) | Danh sách 10 giả định ở `docs/DATASETS_TO_UAV.md` mục 9 |

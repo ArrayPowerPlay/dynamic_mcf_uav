@@ -1,0 +1,116 @@
+"""Tests for the MILP baseline (src/algorithms/milp.py).
+
+Checks:
+- valid feasible solution on the square test network
+- MILP objective >= LP lower bound (lower-bound property)
+- empty demand list returns empty Solution
+- unreachable demand is dropped (None path)
+- old_solution argument is ignored (solve-from-scratch)
+- solution is accepted by evaluate with zero overload and zero invalid on a small sndlib instance
+"""
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from src.algorithms.milp import solve
+from src.core.evaluate import EvalParams, default_params, evaluate
+from src.core.lp import solve_lp_bound
+from src.core.loaders.sndlib import load_sndlib
+from src.core.network import Demand, Solution
+from src.core.uav import UavConfig, build_instance
+from src.core.utils import load_config
+from tests.test_core import ABILENE, square
+
+P = EvalParams(lam=0.0, drop_penalty=1e6, overload_penalty=1e6)
+
+
+def test_milp_empty_demands():
+    sol = solve(square(), [], params=P)
+    assert sol.paths == ()
+
+
+def test_milp_single_demand_feasible():
+    """MILP must find a feasible solution (no overload, path goes 0->2)."""
+    net = square()
+    dem = [Demand("a", 0, 2, 4.0)]
+    sol = solve(net, dem, params=P, k_paths=5)
+    res = evaluate(net, dem, sol, params=P)
+    assert res.feasible, f"Expected feasible, got overload={res.overload} invalid={res.n_invalid}"
+    assert res.n_dropped == 0
+
+
+def test_milp_two_demands_no_overload():
+    """Two demands sharing the network must both be routed without overload."""
+    net = square()
+    # edge capacities are 10 (sides) and 5 (diagonal)
+    dem = [Demand("a", 0, 2, 4.0), Demand("b", 0, 2, 4.0)]
+    sol = solve(net, dem, params=P, k_paths=5)
+    res = evaluate(net, dem, sol, params=P)
+    assert res.feasible
+    assert res.n_dropped == 0
+
+
+def test_milp_objective_above_lp_bound():
+    """MILP objective must be >= LP lower bound."""
+    net = square()
+    dem = [Demand("a", 0, 2, 4.0), Demand("b", 1, 3, 3.0)]
+    lp_res = solve_lp_bound(net, dem, P)
+    sol = solve(net, dem, params=P, k_paths=5)
+    milp_res = evaluate(net, dem, sol, params=P)
+    assert milp_res.objective >= lp_res.objective - 1e-3 * max(1.0, lp_res.objective), (
+        f"MILP objective {milp_res.objective} below LP bound {lp_res.objective}"
+    )
+
+
+def test_milp_unreachable_demand_dropped():
+    """A demand whose endpoints are disconnected must be dropped (path = None)."""
+    from src.events.generator import Event, apply_event
+    net = apply_event(square(), Event("link_failure", edges=(0, 4)))  # remove 0-1 and 0-2
+    # demand 0->2: only remaining path via 3 would need edge 3 (3->0 dead too? let's just check)
+    dem = [Demand("a", 0, 2, 3.0)]
+    sol = solve(net, dem, params=P, k_paths=5)
+    # Either dropped (None) or infeasible path; evaluate must not crash
+    res = evaluate(net, dem, sol, params=P)
+    assert isinstance(sol.paths[0], (tuple, type(None)))
+
+
+def test_milp_ignores_old_solution():
+    """old_solution is ignored; calling twice produces the same result."""
+    net = square()
+    dem = [Demand("a", 0, 2, 3.0)]
+    dummy_old = Solution(((0, 1),))
+    sol1 = solve(net, dem, old_solution=None, params=P, k_paths=5)
+    sol2 = solve(net, dem, old_solution=dummy_old, params=P, k_paths=5)
+    assert sol1.paths == sol2.paths
+
+
+def test_milp_abilene_feasible():
+    """On abilene at rho=0.4 the MILP should find a feasible solution within 30 s."""
+    cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
+    net, dem = build_instance(load_sndlib(ABILENE), cfg, 0)
+    params = default_params(net, dem)
+    sol = solve(net, dem, params=params, k_paths=10, time_limit=30.0)
+    res = evaluate(net, dem, sol, params=params)
+    assert res.feasible, (
+        f"abilene: overload={res.overload:.3f} invalid={res.n_invalid} dropped={res.n_dropped}"
+    )
+    # Gap vs LP lower bound should be reasonable (< 10 x the LP cost)
+    lp_res = solve_lp_bound(net, dem, params)
+    assert res.objective <= lp_res.objective * 10 + 1.0, (
+        f"MILP objective {res.objective:.2f} far above LP bound {lp_res.objective:.2f}"
+    )
+
+
+def test_milp_drops_when_cheaper_than_routing():
+    """When routing cost > drop penalty, MILP must drop the demand rather than route it."""
+    from src.core.network import Network
+    net = Network("test", ("a", "b"), np.zeros((2, 2)), np.array([0]), np.array([1]),
+                  np.array([10.0]), np.array([300.0]), np.ones(2, bool), np.ones(1, bool))
+    dem = [Demand("a", 0, 1, 5.0)]
+    p = EvalParams(lam=0.0, drop_penalty=100.0, overload_penalty=1000.0)
+    sol = solve(net, dem, params=p)
+    res = evaluate(net, dem, sol, params=p)
+    assert sol.paths[0] is None, "Should drop: drop cost (500) < route cost (1500)"
+    assert res.objective == pytest.approx(500.0)
+

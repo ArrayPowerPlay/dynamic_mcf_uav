@@ -50,7 +50,7 @@ def main() -> None:
     topo = len(glob.glob(str(ROOT / "data/raw/topology_zoo/*.gml")))
     tail = (f"\n## Topology Zoo / Internet2 / GEANT\n{topo} file GML đã tải về, chưa được xử lý "
             "(xem `docs/datasets/topology_zoo.md`).\n")
-    (ROOT / "data/DATASETS.md").write_text(HEADER + "\n".join(rows) + "\n" + tail)
+    (ROOT / "data/DATASETS.md").write_text(HEADER + "\n".join(rows) + "\n" + tail, encoding="utf-8")
 
 
 if __name__ == "__main__":
