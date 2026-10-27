@@ -24,7 +24,7 @@ Mọi giá trị phải nằm trong `configs/*.yaml`, không viết cứng trong
 - Các mức $\rho$ quét: $\{0{,}4;\ 0{,}6;\ 0{,}8\}$ (chốt 2026-10-25). **Mức chính của thí nghiệm động là $\rho = 0{,}4$**; $0{,}6$ và $0{,}8$ dùng cho phân tích độ nhạy. $\rho = 0{,}95$ chỉ dành cho Pha 1 (bài tĩnh), vì ở bài động không còn chỗ cho sự kiện nào.
 - $\rho$ là một con số cố định cho mỗi instance, áp dụng một lần khi dựng instance (`calibrate_demands` trong `src/core/uav.py`); thuật toán không đổi nó khi chạy. Đã cài đặt.
 - Cận dưới là LP, baseline là MILP.
-- Biểu diễn đường đi (danh sách Yen, $K=10$) **chưa chốt**, nên số lộ trình mỗi luồng $k$ chưa chọn.
+- Biểu diễn đường đi chốt 2026-10-27 (D2): danh sách Yen $K=10$ cộng đường cũ nếu còn hợp lệ, dùng chung cho mọi thuật toán (`configs/candidates.yaml`). $K$ vẫn quét được để làm độ nhạy.
 
 ## 3. $\rho$: Mức tải
 
@@ -100,7 +100,8 @@ Các mức quét đã chốt cho bài động: $\rho \in \{0{,}4;\ 0{,}6;\ 0{,}8
 | `cost_epsilon` ($\varepsilon$) | Chi phí cộng thêm cho mọi link, để link giữa hai nút trùng vị trí không miễn phí | $10^{-6}$ | Cố định | Giữ $10^{-6}$: đủ nhỏ để không đổi thứ hạng đường đi ở link có chiều dài thật, đủ lớn để chi phí luôn dương. Đặt trong `configs/uav.yaml` (trước đây viết cứng trong code). | Đã chốt (R4-a) |
 | $\rho$ | Mức tải: link đầy nhất dùng bao nhiêu % dung lượng ở lời giải LP | cách đặt tải cũ (tải trung bình $0{,}3$) | Tự hiệu chuẩn + quét | Quét $0{,}4 / 0{,}6 / 0{,}8$, mức chính $0{,}4$ ($0{,}95$ chỉ cho Pha 1). Đã đo: tải thấp quá dễ, tải cao làm MILP hết giờ. REPETITA dùng $0{,}9$. Chi tiết: mục 3 | Đã chốt |
 | `num_demands` ($K$) | Số luồng | tất cả | Tự hiệu chuẩn | Được điều chỉnh để đạt $\rho$; không chọn tay. | Đề xuất |
-| $k$ | Số lộ trình dự phòng mỗi luồng | $5$–$10$ | Chưa quyết | Chỉ có nghĩa nếu giữ biểu diễn "chọn trong danh sách". | **Mở** |
+| `k_paths` ($K$) | Số lộ trình Yen mỗi luồng (`configs/candidates.yaml`) | $10$ | Cố định + quét | Giữ $10$; quét $5 / 10 / 20$ ở phần độ nhạy. Đo cũ: $k=10$ kém $k=30$ tới $39\%$ ở `germany50` tải $0{,}8$. | Đã chốt (D2) |
+| `inject_old_path` | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Cố định | Để lời giải cũ luôn biểu diễn được; tập đường không phụ thuộc thuật toán. | Đã chốt (D2) |
 | `n_events` ($T$) | Số sự cố tối đa trong một kịch bản | $10$ | Theo dự án | $10$, dừng sớm nếu mạng hết sự kiện an toàn. | Đã chốt (U4) |
 | Hệ số nghẽn ($\beta$) | Đường nghẽn còn bao nhiêu % | $0{,}3$–$0{,}7$ | Theo dự án | Giữ nguyên theo yêu cầu dự án. | Theo dự án |
 | Mức nhẹ / vừa / nặng | Độ mạnh của kịch bản | 3 mức | Theo dự án | Giữ 3 mức. Nên định nghĩa theo kết quả: đo được dung lượng mất sau 10 sự kiện khoảng $26\%$ / $36\%$ / $48\%$. Ni et al. dùng tỉ lệ hỏng $30$–$70\%$. | Đề xuất |
@@ -108,6 +109,32 @@ Các mức quét đã chốt cho bài động: $\rho \in \{0{,}4;\ 0{,}6;\ 0{,}8
 | `max_tries` | Số lần bốc lại tối đa cho mỗi loại sự kiện khi quy tắc chặn từ chối (đặt trong `configs/events.yaml`) | $5$ | Cố định | Giữ $5$ (đo thử 10 seed trên `abilene`, `polska`, `germany50`: từ 4 trở lên số sự kiện gần như không tăng, ít hơn 4 thì kịch bản dừng sớm nhiều hơn). Mỗi lần thử tốn một lần giải LP Min-Cost (kể cả lần bị từ chối), nên một kịch bản tốn từ $T+1$ đến $1+3\,T\times$`max_tries` lần giải (ba loại, mỗi loại tối đa `max_tries` lần mỗi lượt). Nhỏ quá: kịch bản dừng sớm nhiều hơn và tỷ lệ các loại sự kiện lệch xa trọng số. Lớn quá: sinh kịch bản lâu hơn. Chỉ ảnh hưởng bước sinh kịch bản (chạy một lần, `make_scenarios.py`), không ảnh hưởng thuật toán. Hết `max_tries` lần mà vẫn bị từ chối thì thử loại sự kiện tiếp theo của cùng lượt; hết cả ba loại thì kịch bản dừng. Lần bốc trùng hệt lần trước bị bỏ qua (không giải LP nhưng vẫn mất một lượt thử). Chi tiết: `EVENTS_GENERATION.md` mục 5.1. | Đề xuất |
 | Hệ số phạt bỏ luồng ($M$) | Phạt mỗi đơn vị luồng bỏ, gấp mấy lần đường đắt nhất | $10\times$ | Quét | Kiểm tra kết quả không đổi khi lên $100\times$. Chưa chạy kiểm tra này. | Đề xuất |
 | $\lambda$ | Phạt mỗi lần đổi đường | $0$ ở Pha 1 | Quét | Sau Pha 1: $0{,}1 / 0{,}5 / 1 / 2$ lần chi phí trung bình của một luồng. | Đề xuất |
+
+### Tham số MILP (`configs/milp.yaml`)
+
+| Tham số | Nghĩa | Hiện tại | Cách chọn | Ghi chú |
+|---|---|---|---|---|
+| `time_limit` | Ngân sách thời gian tổng (giây): dựng tập đường + dựng mô hình + HiGHS | $30$ | Theo dự án | Hết giờ mà chưa có nghiệm thì dùng greedy (`meta["fallback"]`). |
+| `mip_rel_gap` | Khoảng cách tương đối HiGHS dừng và coi là tối ưu | $10^{-4}$ | Cố định | Mặc định của HiGHS; "tối ưu" của MILP nghĩa là trong khoảng này và trong tập đường chung. |
+| `fit_tol` | Biên an toàn dung lượng: vế phải $u_e(1-\text{fit\_tol})$ | $10^{-9}$ | Cố định | Cùng ý nghĩa với `fit_tol` của greedy. |
+
+### Tham số thuật toán (baseline B1, B3)
+
+Giá trị khởi đầu của tôi, **chưa chỉnh và chưa duyệt** (số đo thử ở `DECISION_LOG.md` mục 6 cho thấy ngân sách GA hiện quá nhỏ cho $K$ lớn). Nằm trong `configs/greedy.yaml`, `configs/ga.yaml`.
+
+| Tham số | Nghĩa | Hiện tại | Cách chọn | Ghi chú |
+|---|---|---|---|---|
+| `fit_tol` (greedy) | Biên an toàn: đường chỉ nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Cố định | Chống lệch làm tròn với phép kiểm `overload == 0` của `evaluate`; luồng vừa khít dung lượng bị từ chối. |
+| `pop_size` | Kích thước quần thể | $50$ | Quét | Cùng ngân sách số lần fitness thì quần thể lớn = ít thế hệ. |
+| `n_elite` | Số cá thể giữ nguyên | $2$ | Cố định | |
+| `tournament` | Cỡ giải đấu chọn bố mẹ | $3$ | Cố định | |
+| `crossover_prob` | Xác suất lai đều | $0{,}9$ | Cố định | Không lai thì con sao chép bố mẹ A. |
+| `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (xác suất mỗi gen $=$ giá trị này $/K$) | $2$ | Quét | Tỉ lệ theo $K$ để các mạng khác cỡ so sánh được. |
+| `cheap_bias` | Tham số hình học $p$ khi bốc chỉ số đường (cao = lệch về đường rẻ) | $0{,}5$ | Quét | |
+| `mutation_drop_prob` | Xác suất gen đột biến chọn bỏ luồng | $0{,}02$ | Cố định | |
+| `seed_greedy` | Đưa lời giải greedy vào quần thể đầu | `true` | Ablation | Tắt để xem GA thuần túy. |
+| `max_evals` | Ngân sách số lần fitness | $5000$ | Theo dự án (cùng ngân sách) | Phải bằng nhau giữa các thuật toán tiến hóa khi so sánh. |
+| `time_limit` | Ngân sách thời gian (giây), gồm dựng tập đường | $30$ | Theo dự án | |
 
 ## 5. Quy trình chốt các mức (sau khi duyệt)
 

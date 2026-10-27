@@ -4,7 +4,8 @@ Checks:
 - valid feasible solution on the square test network
 - MILP objective >= LP lower bound (lower-bound property)
 - empty demand list returns empty Solution
-- unreachable demand is dropped (None path)
+- unreachable demand is dropped (None path); params required; no overload even when a drop costs more
+- no time left -> greedy fallback; the budget includes candidate generation
 - old_solution argument is ignored (solve-from-scratch)
 - solution is accepted by evaluate with zero overload and zero invalid on a small sndlib instance
 """
@@ -26,7 +27,7 @@ P = EvalParams(lam=0.0, drop_penalty=1e6, overload_penalty=1e6)
 
 
 def test_milp_empty_demands():
-    sol = solve(square(), [], params=P)
+    sol = solve(square(), [], params=P).solution
     assert sol.paths == ()
 
 
@@ -34,7 +35,7 @@ def test_milp_single_demand_feasible():
     """MILP must find a feasible solution (no overload, path goes 0->2)."""
     net = square()
     dem = [Demand("a", 0, 2, 4.0)]
-    sol = solve(net, dem, params=P, k_paths=5)
+    sol = solve(net, dem, params=P, k_paths=5).solution
     res = evaluate(net, dem, sol, params=P)
     assert res.feasible, f"Expected feasible, got overload={res.overload} invalid={res.n_invalid}"
     assert res.n_dropped == 0
@@ -45,7 +46,7 @@ def test_milp_two_demands_no_overload():
     net = square()
     # edge capacities are 10 (sides) and 5 (diagonal)
     dem = [Demand("a", 0, 2, 4.0), Demand("b", 0, 2, 4.0)]
-    sol = solve(net, dem, params=P, k_paths=5)
+    sol = solve(net, dem, params=P, k_paths=5).solution
     res = evaluate(net, dem, sol, params=P)
     assert res.feasible
     assert res.n_dropped == 0
@@ -56,7 +57,7 @@ def test_milp_objective_above_lp_bound():
     net = square()
     dem = [Demand("a", 0, 2, 4.0), Demand("b", 1, 3, 3.0)]
     lp_res = solve_lp_bound(net, dem, P)
-    sol = solve(net, dem, params=P, k_paths=5)
+    sol = solve(net, dem, params=P, k_paths=5).solution
     milp_res = evaluate(net, dem, sol, params=P)
     assert milp_res.objective >= lp_res.objective - 1e-3 * max(1.0, lp_res.objective), (
         f"MILP objective {milp_res.objective} below LP bound {lp_res.objective}"
@@ -64,15 +65,14 @@ def test_milp_objective_above_lp_bound():
 
 
 def test_milp_unreachable_demand_dropped():
-    """A demand whose endpoints are disconnected must be dropped (path = None)."""
+    """A demand whose endpoints are disconnected must be dropped (path = None); the rest is still routed."""
     from src.events.generator import Event, apply_event
-    net = apply_event(square(), Event("link_failure", edges=(0, 4)))  # remove 0-1 and 0-2
-    # demand 0->2: only remaining path via 3 would need edge 3 (3->0 dead too? let's just check)
-    dem = [Demand("a", 0, 2, 3.0)]
-    sol = solve(net, dem, params=P, k_paths=5)
-    # Either dropped (None) or infeasible path; evaluate must not crash
-    res = evaluate(net, dem, sol, params=P)
-    assert isinstance(sol.paths[0], (tuple, type(None)))
+    net = apply_event(square(), Event("link_failure", edges=(0, 3, 4)))  # node 0 isolated
+    dem = [Demand("a", 0, 2, 3.0), Demand("b", 1, 3, 2.0)]
+    res = solve(net, dem, params=P, k_paths=5)
+    assert res.solution.paths[0] is None and res.solution.paths[1] is not None
+    ev = evaluate(net, dem, res.solution, params=P)
+    assert ev.feasible and ev.n_dropped == 1
 
 
 def test_milp_ignores_old_solution():
@@ -80,8 +80,8 @@ def test_milp_ignores_old_solution():
     net = square()
     dem = [Demand("a", 0, 2, 3.0)]
     dummy_old = Solution(((0, 1),))
-    sol1 = solve(net, dem, old_solution=None, params=P, k_paths=5)
-    sol2 = solve(net, dem, old_solution=dummy_old, params=P, k_paths=5)
+    sol1 = solve(net, dem, old_solution=None, params=P, k_paths=5).solution
+    sol2 = solve(net, dem, old_solution=dummy_old, params=P, k_paths=5).solution
     assert sol1.paths == sol2.paths
 
 
@@ -90,7 +90,7 @@ def test_milp_abilene_feasible():
     cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
     net, dem = build_instance(load_sndlib(ABILENE), cfg, 0)
     params = default_params(net, dem)
-    sol = solve(net, dem, params=params, k_paths=10, time_limit=30.0)
+    sol = solve(net, dem, params=params, k_paths=10, time_limit=30.0).solution
     res = evaluate(net, dem, sol, params=params)
     assert res.feasible, (
         f"abilene: overload={res.overload:.3f} invalid={res.n_invalid} dropped={res.n_dropped}"
@@ -109,8 +109,54 @@ def test_milp_drops_when_cheaper_than_routing():
                   np.array([10.0]), np.array([300.0]), np.ones(2, bool), np.ones(1, bool))
     dem = [Demand("a", 0, 1, 5.0)]
     p = EvalParams(lam=0.0, drop_penalty=100.0, overload_penalty=1000.0)
-    sol = solve(net, dem, params=p)
+    sol = solve(net, dem, params=p).solution
     res = evaluate(net, dem, sol, params=p)
     assert sol.paths[0] is None, "Should drop: drop cost (500) < route cost (1500)"
     assert res.objective == pytest.approx(500.0)
 
+
+
+def test_milp_requires_params():
+    with pytest.raises(ValueError):
+        solve(square(), [Demand("a", 0, 2, 1.0)])
+
+
+def test_milp_drops_instead_of_overloading():
+    """Capacity is a hard constraint: dropping 6 units (6e3) costs more than overloading the diagonal by 1
+    unit (1e3), but the MILP must still return an overload-free solution."""
+    net = square()  # sides capacity 10, diagonal capacity 5
+    dem = [Demand("a", 0, 2, 6.0), Demand("b", 0, 2, 6.0), Demand("c", 0, 2, 6.0)]
+    res = solve(net, dem, params=P, k_paths=5)
+    ev = evaluate(net, dem, res.solution, params=P)
+    assert res.status == "optimal" and ev.overload == 0.0 and ev.feasible and ev.n_dropped == 1
+    assert res.meta["repaired"] == 0 and res.meta["fallback"] is None
+
+
+def test_milp_no_time_falls_back_to_greedy():
+    """With no budget left there is no incumbent: the result is the greedy solution, flagged as such."""
+    from src.algorithms import greedy
+    net, dem = square(), [Demand("a", 0, 2, 4.0), Demand("b", 0, 2, 4.0)]
+    res = solve(net, dem, params=P, k_paths=5, time_limit=0.0)
+    assert res.status == "time_limit" and res.meta["fallback"] == "greedy"
+    assert res.solution == greedy.solve(net, dem, params=P, k_paths=5).solution
+
+
+def test_milp_budget_includes_candidate_build_time():
+    """A prebuilt candidate set whose build time exceeds the budget leaves no time for the solver."""
+    from dataclasses import replace
+    from src.core.candidates import build_candidates
+    net, dem = square(), [Demand("a", 0, 2, 4.0)]
+    cs = replace(build_candidates(net, dem, k_paths=5), build_time=100.0)
+    res = solve(net, dem, params=P, candidates=cs, time_limit=30.0)
+    assert res.meta["fallback"] == "greedy" and res.runtime >= 100.0
+
+
+def test_milp_enforce_capacity_drops_smallest_flow_on_overloaded_edge():
+    from src.algorithms.milp import _enforce_capacity
+    net = square()  # edge 4 (diagonal, capacity 5)
+    dem = [Demand("a", 0, 2, 3.0), Demand("b", 0, 2, 4.0)]
+    chosen = [(4,), (4,)]
+    assert _enforce_capacity(net, dem, chosen) == 1
+    assert chosen == [None, (4,)]  # a (3.0) dropped, b (4.0) fits
+    ok = [(0, 1), (3, 2)]
+    assert _enforce_capacity(net, dem, ok) == 0 and ok == [(0, 1), (3, 2)]
