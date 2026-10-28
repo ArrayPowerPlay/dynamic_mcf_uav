@@ -75,7 +75,7 @@ Cách chuyển dataset thành mô hình uav và các giả định: `docs/DATASE
 
 Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
 
-> **Baseline.** Đã cài MILP, greedy (B1) và GA từ đầu (B3), cùng chọn đường trong một tập đường chung (Yen $K=10$ cộng đường cũ, quyết định D2). Còn lại: repair-only (B2), MILP biết lời giải cũ (B4). Chi tiết: `docs/PROJECT_ARCHITECTURE.md` mục 3, `docs/DECISION_LOG.md` mục 6.
+> **Baseline.** Đã cài MILP, greedy (B1), repair-only (B2), GA từ đầu (B3) và MILP biết lời giải cũ (B4), cùng chọn đường trong một tập đường chung (Yen $K=10$ cộng đường cũ, quyết định D2). Còn lại: thuật toán đề xuất (WIR-GA) và `src/experiments/`. Chi tiết: `docs/PROJECT_ARCHITECTURE.md` mục 3, `docs/DECISION_LOG.md` mục 6.
 >
 > **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ cho dữ liệu REPETITA **đã chốt nhưng chưa cài đặt** (với SNDlib thì $\rho$ đã cài). Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu ở `docs/DATASETS_TO_UAV.md` mục 10.
 
@@ -92,13 +92,13 @@ Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
 ## 4. Cấu trúc
 
 ```
-configs/        uav.yaml, events.yaml, candidates.yaml, milp.yaml, greedy.yaml, ga.yaml
-scripts/        download_data.py, describe_data.py, make_scenarios.py
+configs/        uav.yaml, events.yaml, candidates.yaml, milp.yaml, greedy.yaml, ga.yaml, repair.yaml, milp_old.yaml
+scripts/        download_data.py, describe_data.py, make_scenarios.py, measure_rho_events.py, compare_evict_rules.py
 data/raw/       dataset gốc (MANIFEST.json có sha256)    data/DATASETS.md
 docs/           PROJECT_ARCHITECTURE.md, HYPERPARAMETERS.md, DATASETS_TO_UAV.md, datasets/, events/, references/
 src/core/       network.py  loaders/  uav.py  paths.py  candidates.py  evaluate.py  lp.py  utils.py
 src/events/     generator.py (sinh và áp dụng sự kiện), store.py (file kịch bản)
-src/algorithms/ base.py  milp.py  greedy.py  ga_scratch.py   (repair, WIR-GA: chưa làm)
+src/algorithms/ base.py  milp.py  greedy.py  repair.py  milp_old.py  ga_scratch.py   (WIR-GA: chưa làm)
 src/experiments/ (chưa làm)
 tests/          pytest
 ```

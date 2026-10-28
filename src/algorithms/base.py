@@ -9,7 +9,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..core.candidates import CandidateSet
 from ..core.network import Solution
+
+
+def require_full(candidates: CandidateSet | None, n_demands: int) -> None:
+    """Reject a partial candidate set in an algorithm that may route any demand."""
+    if candidates is not None and not candidates.covers(range(n_demands)):
+        raise ValueError("a partial candidate set (built for a subset) cannot be used here")
 
 
 @dataclass(frozen=True)

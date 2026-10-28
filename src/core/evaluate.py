@@ -17,6 +17,7 @@ Definitions (k = demand index, P_k = its path, d_k = its value, u_e = capacity o
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 import numpy as np
@@ -71,6 +72,28 @@ def _walk_ok(eu: list[int], ev: list[int], usable: list[bool], d: Demand, path: 
 def is_valid_path(network: Network, usable: np.ndarray, d: Demand, path: tuple[int, ...]) -> bool:
     """True if `path` is a simple d.src -> d.dst path using only usable edges."""
     return _walk_ok(network.edge_u.tolist(), network.edge_v.tolist(), usable.tolist(), d, path)
+
+
+def load_in_demand_order(demands: list[Demand], ids: Iterable[int]) -> float:
+    """Load of one edge carrying demands `ids`, summed exactly as evaluate does (index order, plain adds).
+
+    Use it to re-check an edge after removing flows: subtracting from a running total can round below the
+    sum evaluate computes, so a solution that looks within capacity could still overload by one ulp.
+    """
+    total = 0.0
+    for k in sorted(ids):
+        total += demands[k].value
+    return total
+
+
+def path_validity(network: Network, demands: list[Demand], paths: tuple[tuple[int, ...] | None, ...]) -> list[bool]:
+    """Per demand: True if its path is a valid simple src -> dst path over usable edges (None -> False).
+
+    Same test as is_valid_path, converting the network arrays once for the whole list.
+    """
+    usable = network.usable_mask().tolist()
+    eu, ev = network.edge_u.tolist(), network.edge_v.tolist()
+    return [p is not None and _walk_ok(eu, ev, usable, d, p) for d, p in zip(demands, paths)]
 
 
 def evaluate(network: Network, demands: list[Demand], solution: Solution,

@@ -1,8 +1,11 @@
 """Tests for the shared candidate path set (src/core/candidates.py)."""
 from src.core.candidates import build_candidates
+from src.core.loaders.sndlib import load_sndlib
 from src.core.network import Demand, Solution
+from src.core.uav import UavConfig, build_instance
+from src.core.utils import load_config
 from src.events.generator import Event, apply_event
-from tests.test_core import square
+from tests.test_core import ABILENE, square
 
 
 def test_candidates_cost_sorted_and_costs_match():
@@ -30,6 +33,37 @@ def test_old_path_not_injected_when_dead_or_disabled():
     assert build_candidates(net, dem, k_paths=1, old_solution=old).n_injected == 0
     assert build_candidates(square(), dem, k_paths=1, old_solution=Solution(((4,),)),
                             inject_old_path=False).n_injected == 0
+
+
+def test_add_old_paths_matches_build_candidates():
+    from src.core.candidates import add_old_paths
+    net = square()
+    dem = [Demand("a", 0, 2, 1.0), Demand("b", 1, 3, 1.0)]
+    old = Solution(((4,), (1, 2)))
+    yen = build_candidates(net, dem, k_paths=1, inject_old_path=False)
+    a = add_old_paths(net, dem, yen, old)
+    b = build_candidates(net, dem, k_paths=1, old_solution=old)
+    assert a.paths == b.paths and a.n_injected == b.n_injected
+    assert all(list(x) == list(y) for x, y in zip(a.unit_cost, b.unit_cost))
+    assert add_old_paths(net, dem, yen, None) is yen
+
+
+def test_subset_build_gives_the_same_paths_as_a_full_build():
+    cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
+    net, dem = build_instance(load_sndlib(ABILENE), cfg, 0)
+    old = Solution(tuple(c[-1] if c else None for c in build_candidates(net, dem, k_paths=12).paths))
+    full = build_candidates(net, dem, k_paths=5, old_solution=old)  # old paths are 12th-cheapest: injected
+    sub = [3, 17, 40, 41, 100]
+    part = build_candidates(net, dem, k_paths=5, old_solution=old, subset=sub)
+    assert part.subset == frozenset(sub) and part.covers(sub) and not part.covers([0])
+    for k in range(len(dem)):
+        if k in sub:
+            assert part.paths[k] == full.paths[k] and list(part.unit_cost[k]) == list(full.unit_cost[k])
+        else:
+            assert part.paths[k] == ()
+    yen = build_candidates(net, dem, k_paths=5, inject_old_path=False)
+    assert part.n_injected == sum(1 for k in sub if old.paths[k] is not None and old.paths[k] not in yen.paths[k])
+    assert full.covers(range(len(dem))) and full.subset is None
 
 
 def test_unreachable_demand_has_no_candidates():

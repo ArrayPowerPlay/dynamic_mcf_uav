@@ -1,6 +1,6 @@
 # Nhật ký quyết định và việc cần làm tiếp
 
-Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-27 (chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8).
+Ghi lại những gì đã chốt và những gì còn phải làm sau các phiên làm việc về mô hình hóa và chuyển dataset sang UAV. Cập nhật lần cuối: 2026-10-28 (chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8; B2 repair-only — mục 9; B4 MILP biết lời giải cũ — mục 10; luật đuổi của B2 và đính chính số đo — mục 11; tập đường theo tập con — mục 12; sửa lỗi B2/B4 — mục 13).
 
 Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/HYPERPARAMETERS.md` (siêu tham số), `docs/PROJECT_ARCHITECTURE.md` (kiến trúc code).
 
@@ -26,6 +26,8 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | I4 | Sửa `src/events/generator.py` | **Đã làm 2026-10-25** (xem mục 5). `uav_shutdown` chỉ chọn UAV trung chuyển và không phải điểm khớp; mạng không có UAV như vậy thì bỏ loại này; `link_failure` không chọn cạnh cầu; dừng sớm khi hết sự kiện an toàn. **Thêm 2026-10-25:** quy tắc chặn sự kiện làm mạng vô nghiệm và không nghẽn lại cạnh đã nghẽn (mục 2, "Sự kiện") |
 | I5 | ~~Cận dưới LP và baseline MILP~~ | **Đã làm 2026-10-27.** LP đã có từ trước (`core/lp.py`). MILP path-indexed đã cài (`src/algorithms/milp.py`): dùng Yen K=10 đường, solver HiGHS qua `scipy.optimize.milp`, solve-from-scratch. Config: `configs/milp.yaml`. Test: `tests/test_milp.py` (7 tests). Đã chọn path-based (quyết định D2 mặc định K=10 có thể điều chỉnh trong config). |
 | I9 | ~~Baseline B1 greedy, B3 GA từ đầu, tập đường chung~~ | **Đã làm 2026-10-27** (mục 6): `core/candidates.py`, `algorithms/base.py`, `greedy.py`, `ga_scratch.py`; MILP chuyển sang tập đường chung và trả `SolveResult`. Còn lại: B2 repair-only, B4 MILP biết lời giải cũ, sửa MILP (mục 6, "Chưa làm") |
+| I10 | ~~Baseline B2 repair-only~~ | **Đã làm 2026-10-28** (mục 9): `algorithms/repair.py`, `evaluate.path_validity`, `greedy_route(base=...)`. Còn lại: B4 MILP biết lời giải cũ |
+| I11 | ~~Baseline B4 MILP biết lời giải cũ (V11)~~ | **Đã làm 2026-10-28** (mục 10): `algorithms/milp_old.py`, `milp.solve_model`, `repair.keep_old`. Còn lại: warm start thật (`highspy`) nếu bạn duyệt thêm thư viện |
 | I6 | Cập nhật `configs/*.yaml` | Thêm $\rho$, nguồn dữ liệu, các ma trận lưu lượng; không hard-code (theo `CLAUDE.md`) |
 | I7 | Kiểm thử `pytest` | Bộ đọc (Abilene), bỏ nút (0, 0), gộp cạnh có hướng, bỏ luồng giữa các mảnh, tên 5 instance, hiệu chuẩn $\rho$ đúng sai số cho phép, sự kiện không tắt nguồn/đích và không cắt đứt mạng |
 | I8 | Viết giả định vào báo cáo (U7) | Danh sách 10 giả định ở `docs/DATASETS_TO_UAV.md` mục 9 |
@@ -103,6 +105,7 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 |---|---|
 | **D2 chốt: biểu diễn theo danh sách đường.** Tập đường ứng viên của mỗi luồng = Yen $K=10$ cheapest trên mạng còn dùng được (sinh lại sau mỗi sự kiện, tính vào runtime), **cộng đường cũ của luồng nếu nó còn hợp lệ mà Yen chưa liệt kê**. Mọi thuật toán (MILP, greedy, GA, và các thuật toán sau) chọn trong đúng tập này | Theo `CLAUDE.md`: nếu chọn Yen thì mọi thuật toán phải chọn trong cùng tập đường. Chèn đường cũ để lời giải cũ luôn biểu diễn được (nếu không, thuật toán sửa lời giải cũ và churn không tính đúng). Mô hình theo cạnh bị loại vì MILP và GA khi đó khác hẳn nhau về không gian tìm kiếm |
 | Tập đường chỉ phụ thuộc `(network, demands, old_solution)`, không phụ thuộc thuật toán; thuật toán giải từ đầu cũng nhận tập có đường cũ (chỉ không ưu tiên nó) | Cùng tập thì so sánh công bằng |
+| Tập đường có thể dựng cho **một tập con** luồng (2026-10-28): thuật toán chỉ định tuyến một phần luồng (B2, B4-fix) chỉ chạy Yen cho phần đó | Đường của một luồng không phụ thuộc luồng khác, nên các đường dựng ra giống hệt bản đầy đủ: quy tắc "mọi thuật toán chọn trong cùng tập đường" vẫn giữ. Thuật toán có thể định tuyến mọi luồng thì từ chối tập con. Chi tiết mục 12 |
 
 Hệ quả cần ghi trong báo cáo: $K=10$ là giới hạn của biểu diễn, nên "tối ưu" của MILP là tối ưu trong tập này, không phải tối ưu thật; ở mạng đông $K=10$ chưa đủ (số đo cũ, mục 3). Số $K$ nằm ở `configs/candidates.yaml`, quét được để làm độ nhạy.
 
@@ -158,7 +161,7 @@ ho$ | Mạng ($K$ luồng) | Greedy | GA từ đầu | MILP |
 
 Nhận xét (chỉ từ phép đo này, chưa kiểm định thống kê): greedy rẻ-nhất-trước bỏ rất nhiều luồng khi mạng đông; GA với ngân sách hiện tại cải thiện tốt trên mạng nhỏ nhưng gần như không nhúc nhích ở $K$ lớn (mỗi lần fitness tốn $O(K)$ nên 5000 lần là quá ít; ta2 đã hết 60 giây trước khi hết số lần fitness). Ngân sách và toán tử GA cần chỉnh trước khi so sánh với WIR-GA. MILP ở $\rho=0{,}8$ mạng lớn cũng yếu (có thể do $K=10$ và hết giờ).
 
-**Chưa làm** (chờ duyệt): B2 repair-only, B4 MILP biết lời giải cũ. (Phần "sửa MILP" và "dung sai overload" nêu trước đây: MILP đã sửa ở mục 8; `evaluate` giữ nguyên.) `CLAUDE.md` mục 3 vẫn ghi "Biểu diễn đường đi: chưa chốt" và "Baseline Pha 1: chưa chốt"; file này của bạn nên tôi không sửa.
+**Chưa làm** (chờ duyệt): (B2 đã làm ở mục 9, B4 ở mục 10). (Phần "sửa MILP" và "dung sai overload" nêu trước đây: MILP đã sửa ở mục 8; `evaluate` giữ nguyên.) `CLAUDE.md` mục 3 vẫn ghi "Biểu diễn đường đi: chưa chốt" và "Baseline Pha 1: chưa chốt"; file này của bạn nên tôi không sửa.
 
 ## 7. Cập nhật 2026-10-27: sửa lỗi sau review B1, B3
 
@@ -208,3 +211,124 @@ Kiểm tra trước khi sửa: MILP **có** trả lời giải quá tải (germa
 So với trước khi sửa: germany50 $\rho=0{,}8$ bỏ 8 luồng (trước đó bỏ 4 nhưng quá tải $0{,}19$, tức không hợp lệ); ta2 $\rho=0{,}8$ bỏ 373 luồng và hợp lệ (trước đó bỏ 500 trong 20 giây và quá tải). Bảng ở mục 6 chạy trước các sửa này.
 
 **Chưa làm:** nếu MILP có nghiệm nhưng tệ hơn greedy (hết giờ sớm) thì vẫn trả nghiệm MILP, chưa chọn "tốt hơn trong hai" (đề xuất nếu bạn muốn MILP không bao giờ tệ hơn B1).
+
+## 9. Cập nhật 2026-10-28: B2 repair-only
+
+**Đã làm** (69 test qua): `algorithms/repair.py` cùng hai thay đổi nhỏ để dùng lại mã: `evaluate.path_validity` (kiểm đường hợp lệ cho cả danh sách) và tham số `base` của `greedy_route` (đường giữ nguyên, trừ vào dung lượng trước).
+
+**Quy tắc sửa** (chi tiết: `PROJECT_ARCHITECTURE.md` mục 3): giữ đường cũ còn hợp lệ; cạnh vượt dung lượng thì đuổi luồng lớn nhất trên cạnh đó cho tới khi vừa; định tuyến lại luồng chưa có đường bằng luật greedy; không vừa thì bỏ. Không có lời giải cũ thì bằng B1.
+
+**Lựa chọn của tôi, cần bạn xác nhận:**
+1. Đuổi **luồng lớn nhất** trước (giải phóng nhiều chỗ nhất bằng ít luồng bị đổi nhất, vì churn đếm số luồng chứ không đếm lưu lượng). Đổi lại, luồng lớn đắt hơn khi đi đường vòng; chưa so với cách đuổi luồng đắt nhất hoặc nhỏ nhất.
+2. Luồng đã bị bỏ ở bước trước được thử định tuyến lại (nếu bỏ thì mãi mãi bỏ thì B2 yếu một cách giả tạo).
+3. B2 không thay đổi đường của luồng còn hợp lệ ngay cả khi có đường rẻ hơn (không tối ưu chi phí, chỉ sửa).
+4. Không có `repair.yaml`: tham số duy nhất `fit_tol` dùng chung với greedy.
+
+> **Đính chính 2026-10-28 (mục 11):** bảng dưới đây đã chạy lại. Bản trước dùng script đo bị lệch chỉ số (bỏ mất sự kiện đầu, ghép mạng $G_{t+1}$ với cận LP và nhãn sự kiện của $G_t$), nên các số cũ không dùng được.
+
+**Số đo thử** (một seed, SNDlib germany50, $\rho=0{,}4$, mức vừa, K = 662 luồng, tập đường chung $K=10$, $\lambda=0$; lời giải đầu là MILP, rồi B2 đi theo chuỗi sự kiện của chính nó; ở mỗi sự kiện chạy cả greedy và MILP từ đầu trên cùng tập đường; gap so với cận LP của đúng mạng đó):
+
+| Sự kiện | B2: gap, bỏ, churn | Greedy: gap, bỏ, churn | MILP: gap, bỏ, churn |
+|---|---|---|---|
+| 1 đứt cạnh | 2,9%, 1, 223 | 5,8%, 2, 258 | 0,00%, 0, 247 |
+| 2 đứt cạnh | 25,8%, 11, 167 | 26,9%, 11, 219 | 0,00%, 0, 191 |
+| 6 nghẽn | 1,9%, 0, 0 | 0,7%, 0, 102 | 0,01%, 0, 87 |
+| 7 nghẽn | 52,0%, 1, 8 | 15,2%, 7, 159 | 0,01%, 0, 112 |
+| 9 đứt cạnh | 101,3%, 68, 192 | 127,2%, 87, 286 | 89,6%, 55, 273 |
+
+Thời gian phần thuật toán: B2 và greedy $\le 0{,}02$ s; MILP $0{,}8$–$6{,}8$ s; dựng tập đường $3{,}9$–$5{,}9$ s (chiếm gần hết thời gian của B2 và greedy).
+
+Nhận xét (một chuỗi sự kiện, chưa kiểm định thống kê): B2 đổi ít đường hơn rõ rệt (sự kiện 6: 0 so với 87–102; sự kiện 7: 8 so với 112–159) và gần như không tốn thời gian, nhưng gap cao hơn MILP khi phải bỏ luồng: B2 không dời được luồng đang giữ đường để nhường chỗ, nên phải bỏ luồng mà MILP không cần bỏ (sự kiện 2, 7). Ở sự kiện 9 mọi thuật toán đều bỏ hàng chục luồng; nguyên nhân chưa được tách, có thể do tập đường $K=10$, do ràng buộc không tách luồng (LP tách được), hoặc do thuật toán; chưa kiểm tra.
+
+**Chưa làm:** (B4 đã làm ở mục 10); chỉnh ngân sách GA; `src/experiments/`.
+
+## 10. Cập nhật 2026-10-28: B4 MILP biết lời giải cũ
+
+**Đã làm** (82 test qua). `algorithms/milp_old.py` với hai chế độ, dựng trên `milp.solve_model` (tách từ `milp.solve`, hành vi MILP gốc không đổi) và `repair.keep_old` (tách từ `repair`):
+
+- `fix`: giữ đường cũ còn hợp lệ và vừa dung lượng, chỉ giải MILP cho các luồng chưa có đường.
+- `churn`: giải lại tất cả, mục tiêu có thêm $\lambda\cdot$churn ($\lambda$ = `params.lam`).
+
+**Lựa chọn của tôi, cần bạn xác nhận:**
+1. Làm **cả hai** phương án (a) giải lại luồng bị ảnh hưởng và (b) thêm $\lambda\cdot$churn, vì V11 nêu cả hai và chúng trả lời hai câu hỏi khác nhau (b là đối thủ khi $\lambda>0$ trong mục tiêu, a là đối thủ về tốc độ).
+2. Không có warm start thật (`scipy.milp` không hỗ trợ; `highspy` là thư viện mới, chưa thêm). Thay bằng: lời giải B2 làm điểm xuất phát, trả lời giải **tốt hơn** giữa MILP và B2. Hệ quả: B4 không bao giờ tệ hơn B2 (theo `objective` có $\lambda$), kể cả khi MILP hết giờ với nghiệm kém. Nếu muốn B4 "thuần" thì bỏ bước chọn này.
+3. Chế độ `fix` chỉ tối ưu luồng chưa có đường, **không dời** luồng đang giữ đường hợp lệ; vì vậy cải thiện so với B2 chỉ nhờ xếp tối ưu thay vì greedy. Có thể mở rộng "vùng lân cận" (thả thêm luồng dùng chung cạnh với luồng hỏng), chưa làm.
+4. Cách tính churn trong MILP đúng với `evaluate`: đổi sang đường khác hoặc bị bỏ tính 1; luồng đã bị bỏ mà vẫn bỏ không tính; luồng có đường cũ hỏng luôn tính 1 (hằng số).
+5. $\lambda$ đặt qua `params.lam`, không có tham số riêng. $\lambda=0$ thì chế độ `churn` bằng MILP từ đầu.
+
+> **Đính chính 2026-10-28 (mục 11):** bảng dưới đây đã chạy lại. Bản trước dùng script đo bị lệch chỉ số (bỏ mất sự kiện đầu, ghép mạng $G_{t+1}$ với cận LP và nhãn sự kiện của $G_t$), nên các số cũ không dùng được.
+
+**Số đo thử** (một seed, germany50, $\rho=0{,}4$, mức vừa, K = 662, tập đường chung $K=10$, $\lambda = 0{,}707$ = nửa cost trung bình một luồng của lời giải đầu; B4-fix đi theo chuỗi sự kiện của chính nó, ở mỗi sự kiện chạy cả bốn thuật toán từ cùng điểm; "mục tiêu/LB" là `objective` có $\lambda\cdot$churn chia cho cận dưới LP của đúng mạng đó, nên không nhỏ hơn 1; MILP 30 giây tổng):
+
+| Sự kiện | B2 | B4-fix | B4-churn | MILP từ đầu |
+|---|---|---|---|---|
+| 2 đứt cạnh | 1,367; bỏ 11; churn 179 | 1,111; bỏ 0; churn 179 | 1,111; bỏ 0; churn 179 | 1,121; bỏ 0; churn 198 |
+| 6 nghẽn | 1,010; bỏ 0; churn 0 | 1,010; bỏ 0; churn 0 | 1,010; bỏ 0; churn 0 | 1,039; bỏ 0; churn 72 |
+| 7 nghẽn | 1,080; bỏ 1; churn 6 | 1,030; bỏ 0; churn 6 | 1,020; bỏ 0; churn 26 | 1,051; bỏ 0; churn 95 |
+| 8 đứt cạnh | 1,119; bỏ 4; churn 66 | 1,070; bỏ 1; churn 66 | 1,048; bỏ 0; churn 79 | 1,091; bỏ 0; churn 186 |
+| 10 nghẽn | 2,043; bỏ 50; churn 10 | 1,956; bỏ 36; churn 24 | 1,903; bỏ 43; churn 34 | 1,947; bỏ 56; churn 180 |
+
+Thời gian phần thuật toán: B2 $\approx 0$; B4-fix $0$–$0{,}3$ s; B4-churn $0{,}3$–$5{,}0$ s; MILP từ đầu $0{,}3$–$2{,}0$ s. Dựng tập đường $4$–$6$ s cho mọi thuật toán.
+
+Nhận xét (một chuỗi sự kiện, chưa kiểm định thống kê): (i) khi sự kiện không làm hỏng gì thêm (sự kiện 6), B2 và B4 giữ nguyên lời giải, churn bằng 0, trong khi MILP từ đầu đổi 72 đường mà mục tiêu còn cao hơn; (ii) B4-fix tốt hơn B2 rõ rệt khi có nhiều luồng cần xếp lại (sự kiện 2: 1,367 xuống 1,111 vì xếp tối ưu thay vì greedy, không bỏ luồng nào) với cùng churn và chỉ tốn tới 0,3 s; (iii) B4-churn cho mục tiêu thấp nhất ở mọi sự kiện, đổi thêm một ít đường so với B4-fix (sự kiện 7: 26 so với 6) và luôn ít hơn nhiều so với MILP từ đầu; (iv) B4-churn chậm nhất khi mạng đã yếu (5,0 s ở sự kiện 10). Đây là đối thủ mà WIR-GA phải vượt.
+
+**Chưa làm:** warm start thật; mở rộng vùng lân cận của `fix`; chỉnh ngân sách GA; `src/experiments/`; thuật toán đề xuất WIR-GA.
+
+## 11. Cập nhật 2026-10-28: luật đuổi của B2, gia cố, đính chính số đo
+
+**Gia cố (theo review B2/B4):**
+1. Ngưỡng đuổi luồng của B2 là **chính dung lượng** (thứ `evaluate` kiểm tra), không còn là `u·(1 − fit_tol)`; biên `fit_tol` chỉ dùng khi đặt luồng mới. Lời giải cũ hợp lệ nằm sát dung lượng không bao giờ bị đuổi oan (test `test_feasible_old_solution_on_capacity_margin_is_not_evicted`). Tải được cộng theo thứ tự luồng như `evaluate`, nên kết quả so ngưỡng khớp từng bit với `evaluate`.
+2. Vòng lặp đuổi dừng khi cạnh không còn luồng (chỉ còn sai số làm tròn), tránh gọi `min()` trên tập rỗng.
+
+**Luật đuổi (`evict_rule`, `configs/repair.yaml`).** Bốn luật, cài trong `repair.evict_overloaded`: `largest` (luồng lớn nhất), `smallest_sufficient` (luồng nhỏ nhất mà riêng nó đủ gỡ phần vượt, không có thì lớn nhất), `most_edges` (luồng đi qua nhiều cạnh quá tải nhất, rồi lớn nhất), `most_edges_sufficient` (nhiều cạnh quá tải nhất, rồi như `smallest_sufficient`).
+
+Đo bằng `scripts/compare_evict_rules.py`, kết quả thô `results/evict_rules_20261028_100825.csv`: 6 mạng SNDlib (abilene, polska, geant, nobel-eu, france, germany50), $\rho=0{,}4$, 3 mức, 5 seed (germany50: 3), tổng 84 kịch bản, 631 sự kiện mỗi luật; mỗi luật đi theo chuỗi của chính nó từ cùng lời giải MILP; so theo cặp trên trung bình "mục tiêu/LB" của từng kịch bản ($\lambda=0$), kiểm định Wilcoxon so với `largest`:
+
+| Luật | Trung bình mục tiêu/LB | Trung vị | Tổng luồng bỏ | Tổng churn | Tốt hơn / kém hơn / bằng `largest` | p |
+|---|---|---|---|---|---|---|
+| `largest` | 1,824 | 1,299 | 9138 | 30705 | | |
+| `smallest_sufficient` | 1,804 | 1,374 | 9509 | 30652 | 36 / 32 / 16 | 0,93 |
+| `most_edges` | 1,818 | 1,324 | 9458 | 30660 | 15 / 16 / 53 | 0,42 |
+| `most_edges_sufficient` | 1,794 | 1,378 | 9768 | 30727 | 35 / 33 / 16 | 0,76 |
+
+**Kết luận: giữ `largest`.** Không luật nào khác biệt có ý nghĩa thống kê ($p \ge 0{,}42$), số kịch bản tốt hơn và kém hơn gần cân bằng. Hai luật "sufficient" có trung bình thấp hơn khoảng 1–2% nhưng trung vị cao hơn và bỏ nhiều luồng hơn (thêm 370–630 luồng); `largest` có trung vị tốt nhất và bỏ ít luồng nhất. Churn gần như bằng nhau (chênh dưới 0,3%) vì churn chủ yếu do luồng có đường bị hỏng, không do bước đuổi. Các luật khác giữ lại làm tùy chọn cho ablation. B4 chế độ `fix` dùng cùng luật.
+
+**Đính chính số đo.** Các script đo tạm (ngoài repo) dùng cho bảng ở mục 9, mục 10 và bản so luật đầu tiên đã viết `replay(...)[1:]`, trong khi `replay` vốn trả về $G_1..G_T$ (không có $G_0$): bỏ mất sự kiện đầu, ghép mạng $G_{t+1}$ với cận LP và nhãn của $G_t$. Đã chạy lại và thay bảng ở mục 9 và 10; kết luận định tính về B2 không đổi, kết luận về B4 thay đổi: B4-fix tốt hơn B2 rõ rệt (trước ghi "gần như trùng B2"), B4-churn chậm nhất 5,0 s (trước ghi 17,9 s). Code trong repo (`compare_evict_rules.py`, `measure_rho_events.py`, các test) dùng `replay` đúng. So luật đuổi lấy từ bản chạy bằng script trong repo.
+
+**Thêm:** `core/candidates.add_old_paths` (bước chèn đường cũ tách khỏi `build_candidates`, để tính Yen một lần rồi chèn nhiều lời giải cũ; có test so với `build_candidates`). 89 test qua.
+
+**Còn lại từ review B2/B4:** đã làm ở mục 12.
+
+## 12. Cập nhật 2026-10-28: tập đường theo tập con, B4-fix gọi `keep_old` một lần
+
+**Đã làm** (93 test qua):
+
+1. `build_candidates(..., subset=...)` chỉ chạy Yen cho các luồng trong tập con; `CandidateSet` có thêm `subset` và `covers(ids)`. `add_old_paths` chỉ chèn đường cũ cho luồng trong tập con, và kiểm tra hợp lệ một lần cho cả danh sách (`path_validity`) thay cho từng luồng.
+2. B2 (`repair.solve`) chạy `keep_old` trước rồi chỉ dựng tập đường cho các luồng chưa có đường. B4-fix làm tương tự cho các luồng tự do; B4-churn vẫn dựng tập đầy đủ vì nó định tuyến lại mọi luồng.
+3. B4 gọi `keep_old` **một lần** (trước đây hai lần) và dùng lại kết quả của đánh giá lời giải B2 cho trace (bớt một lần `evaluate`).
+4. Chống dùng nhầm: greedy, GA, MILP và B4-churn báo lỗi nếu nhận tập con (`base.require_full`); B2 và B4-fix báo lỗi nếu tập truyền vào không đủ cho các luồng cần định tuyến.
+
+**Vì sao vẫn đúng quy tắc D2:** đường ứng viên của một luồng chỉ phụ thuộc mạng, cặp nguồn–đích và đường cũ của chính nó, nên các đường dựng ra giống hệt bản đầy đủ. Đã kiểm: test so từng luồng của tập con với bản đầy đủ, và test so lời giải B2, B4-fix (tập con) với khi dùng tập đầy đủ qua cả chuỗi sự kiện.
+
+**Số đo** (một seed, germany50, $\rho=0{,}4$, mức vừa, 10 sự kiện; B2 đi theo chuỗi của chính nó; lời giải tập con và tập đầy đủ giống hệt ở cả 10 sự kiện):
+
+| | Tổng thời gian 10 sự kiện | Sự kiện nghẽn (9, 0, 8 luồng chưa có đường) | Sự kiện đứt cạnh nặng nhất (223 luồng) |
+|---|---|---|---|
+| B2, tập con | 3,0 s | 0,00–0,04 s | 0,68 s |
+| B2, tập đầy đủ | 14,8 s | 1,45–1,58 s | 1,63 s |
+| B4-fix, tập con | 3,8 s | 0,01–0,08 s | 0,77 s |
+| B4-fix, tập đầy đủ | 15,5 s | 1,45–1,58 s | 1,74 s |
+
+Lưu ý cho `src/experiments/` (chưa làm): để đo đúng thời gian của B2 và B4-fix, **không** truyền cho chúng tập đường đầy đủ dựng sẵn (thời gian dựng tập đầy đủ sẽ bị tính vào), mà để chúng tự dựng tập con. Các thuật toán khác vẫn có thể dùng chung một tập đầy đủ dựng sẵn để tiết kiệm thời gian chạy thí nghiệm. Máy đo lần này nhanh hơn các lần trước (dựng tập đầy đủ khoảng 1,4 s thay vì 4–6 s), nên chỉ nên so tỷ lệ trong cùng một lần đo.
+
+## 13. Cập nhật 2026-10-28: kiểm tra và sửa ba điểm bạn nêu ở B4 (và một lỗi thật ở B2)
+
+| # | Điểm được nêu | Kết luận sau khi kiểm tra | Sửa |
+|---|---|---|---|
+| 1 | `meta["n_dropped"]` của B4 lấy từ lời giải B2 xuất phát, không cập nhật khi chọn nghiệm MILP | **Lỗi thật.** Tái hiện: một ca B2 bỏ 2 luồng, B4 trả nghiệm MILP chỉ bỏ 1 nhưng `meta` vẫn ghi 2 | `meta["n_dropped"]` lấy từ lời giải được trả về. Test `test_meta_n_dropped_counts_the_returned_solution` |
+| 2 | Chọn MILP chỉ theo `objective`, không xét `feasible` | **Đúng là thiếu**, nhưng tiền đề "lời giải B2 luôn khả thi" **sai**: đã tái hiện được B2 trả lời giải quá tải $8{,}9\cdot10^{-16}$ (`feasible = False`), xem dưới | Chọn theo luật Deb (khả thi trước, rồi `objective`), giống GA. Test `test_choice_prefers_feasible_solution` (cả hai chế độ) |
+| 3 | `if base_load` dựa vào truthiness | **Không phải lỗi** với kiểu hiện tại (`list[float]` có $m>0$ phần tử), nhưng sẽ lỗi nếu ai truyền mảng NumPy | Đổi thành `base_load is not None` |
+
+**Lỗi thật phát hiện thêm (B2 và `_enforce_capacity` của MILP).** Sau khi đuổi/bỏ một luồng, tải của cạnh được cập nhật bằng cách **trừ dần**. Phép trừ số thực có thể cho kết quả nhỏ hơn tổng mà `evaluate` cộng lại từ đầu. Ví dụ tìm được: ba luồng $a, b, c$ trên một cạnh có dung lượng $(a+b+c)-b$; B2 đuổi $b$, tổng trừ dần bằng đúng dung lượng nên dừng, nhưng `evaluate` cộng $a+c$ ra lớn hơn dung lượng một ulp, gắn lời giải là không khả thi. Sửa: sau mỗi lần đuổi/bỏ, cộng lại tải các cạnh liên quan theo đúng thứ tự `evaluate` (`evaluate.load_in_demand_order`, cộng tuần tự, không dùng `sum()` vì `sum()` của Python 3.12 có bù sai số). Hai test hồi quy dùng đúng các bộ số tìm được.
+
+**Kiểm chứng:** tạm đưa code về bản cũ thì cả 4 test hồi quy (n_dropped, Deb ở hai chế độ, hai ca ulp) đều fail; với bản sửa, 98 test qua.

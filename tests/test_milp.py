@@ -160,3 +160,17 @@ def test_milp_enforce_capacity_drops_smallest_flow_on_overloaded_edge():
     assert chosen == [None, (4,)]  # a (3.0) dropped, b (4.0) fits
     ok = [(0, 1), (3, 2)]
     assert _enforce_capacity(net, dem, ok) == 0 and ok == [(0, 1), (3, 2)]
+
+
+def test_enforce_capacity_rechecks_loads_exactly_as_evaluate():
+    """Regression: after dropping c, the running total (a + b + c) - c rounds to the capacity while
+    evaluate's sum a + b is one ulp above it. Loads must be re-summed, not decremented."""
+    from src.algorithms.milp import _enforce_capacity
+    a, b, c = 7.280409986954765, 6.573273509577104, 4.369144812896321
+    cap = (a + b + c) - c
+    assert a + b > cap
+    net = square().with_changes(capacity=np.array([10.0, 10, 10, 10, cap]))
+    dem = [Demand("a", 0, 2, a), Demand("b", 0, 2, b), Demand("c", 0, 2, c)]
+    chosen = [(4,), (4,), (4,)]
+    _enforce_capacity(net, dem, chosen)
+    assert evaluate(net, dem, Solution(tuple(chosen)), params=P).overload == 0.0
