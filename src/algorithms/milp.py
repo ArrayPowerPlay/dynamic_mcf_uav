@@ -18,8 +18,11 @@ overloaded edge are dropped (`meta["repaired"]` counts them).
 Budget: `time_limit` covers candidate generation, model building and the solve. If the solver ends with no
 incumbent (or no time is left), the greedy solution (B1) is returned and `meta["fallback"] == "greedy"`.
 
-Solver: HiGHS (scipy.optimize.milp), same engine used by lp.py. `old_solution` only enters the candidate set
-(old path injected); the model has no churn term and the baseline always solves from scratch.
+`solve_model` is the shared model builder: it can optimise only a subset of the demands (`free`) on top of
+fixed flows (`base_load`) and add a churn term (`old`, `lam`); milp_old.py (B4) uses those options.
+
+Solver: HiGHS (scipy.optimize.milp), same engine used by lp.py. In `solve`, `old_solution` only enters the
+candidate set (old path injected); the baseline has no churn term and always solves from scratch.
 
 Config: configs/milp.yaml (time_limit, mip_rel_gap, fit_tol); candidate paths: configs/candidates.yaml.
 Returns SolveResult (no anytime trace: scipy.optimize.milp has no callback).
@@ -33,35 +36,105 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 
 from ..core.candidates import CandidateSet, build_candidates
-from ..core.evaluate import EvalParams
+from ..core.evaluate import EvalParams, load_in_demand_order
 from ..core.network import Demand, Network, Path, Solution
 from ..core.utils import load_config
-from .base import SolveResult
+from .base import SolveResult, require_full
 from .greedy import greedy_route
 
 _STATUS = {0: "optimal", 1: "time_limit", 2: "infeasible", 3: "unbounded", 4: "other"}
 
 
 def _enforce_capacity(network: Network, demands: list[Demand], chosen: list[Path | None]) -> int:
-    """Drop the smallest flows on any edge loaded above its capacity; returns how many were dropped."""
+    """Drop the smallest flows on any edge loaded above its capacity; returns how many were dropped.
+
+    Loads are summed as evaluate sums them and re-summed after each drop (never decremented), so the
+    result has evaluate's overload exactly 0.
+    """
     cap = network.capacity.tolist()
     load = [0.0] * network.n_edges
-    for d, p in zip(demands, chosen):
+    users: dict[int, set[int]] = {}
+    for k, p in enumerate(chosen):
         for e in p or ():
-            load[e] += d.value
+            load[e] += demands[k].value
+            users.setdefault(e, set()).add(k)
     dropped = 0
     while True:
-        over = [e for e in range(network.n_edges) if load[e] > cap[e]]
+        over = [e for e in users if load[e] > cap[e]]
         if not over:
             return dropped
-        e = over[0]
-        users = sorted((k for k, p in enumerate(chosen) if p is not None and e in p),
-                       key=lambda k: (demands[k].value, k))
-        k = users[0]
+        e = min(over)
+        k = min(users[e], key=lambda j: (demands[j].value, j))
         for f in chosen[k]:
-            load[f] -= demands[k].value
+            users[f].discard(k)
+            load[f] = load_in_demand_order(demands, users[f])
         chosen[k] = None
         dropped += 1
+
+
+def solve_model(network: Network, demands: list[Demand], cset: CandidateSet, drop_penalty: float,
+                time_limit: float, mip_rel_gap: float, fit_tol: float, *, free: list[int] | None = None,
+                base_load: list[float] | None = None, old: Solution | None = None,
+                lam: float = 0.0) -> tuple[dict[int, Path | None] | None, str]:
+    """Build and solve the path-indexed MILP for the demands in `free` (default: all).
+
+    base_load[e] is the load already placed on edge e by flows outside `free` (they stay as they are and
+    use up capacity). With `old` and `lam > 0`, each change with respect to `old` costs `lam` (the churn
+    term of evaluate): choosing the old path saves `lam`, and so does dropping a demand that `old` dropped.
+    Returns ({demand: path or None} for the free demands, status), or (None, status) without an incumbent.
+    """
+    free = list(range(len(demands))) if free is None else list(free)
+    if not free:
+        return {}, "optimal"
+    if time_limit <= 0:
+        return None, "time_limit"
+    nf = len(free)
+    entries: list[tuple[int, int, Path]] = [(j, k, p) for j, k in enumerate(free) for p in cset.paths[k]]
+    n_x = len(entries)
+    if n_x == 0:
+        return {k: None for k in free}, "optimal"
+    n_total = n_x + nf  # z = [x | y]
+    unit = np.concatenate([cset.unit_cost[k] for k in free])
+    value = np.array([demands[k].value for _, k, _ in entries])
+    c = np.concatenate([value * unit, np.array([demands[k].value * drop_penalty for k in free])])
+    if old is not None and lam > 0:
+        for idx, (j, k, p) in enumerate(entries):
+            if old.paths[k] is not None and p == old.paths[k]:
+                c[idx] -= lam  # keeping the old path avoids one unit of churn
+        for j, k in enumerate(free):
+            if old.paths[k] is None:
+                c[n_x + j] -= lam  # staying dropped avoids one unit of churn
+
+    # (a) assignment / drop rows 0..nf-1; (b) one capacity row per edge used by some candidate
+    rows = [j for j, _, _ in entries] + list(range(nf))
+    cols = list(range(n_x)) + [n_x + j for j in range(nf)]
+    vals = [1.0] * (n_x + nf)
+    edge_row: dict[int, int] = {}
+    for idx, (_, k, path) in enumerate(entries):
+        for e in path:
+            r = edge_row.setdefault(e, nf + len(edge_row))
+            rows.append(r)
+            cols.append(idx)
+            vals.append(demands[k].value)
+    b_lo = np.concatenate([np.ones(nf), np.full(len(edge_row), -np.inf)])
+    room = [max(network.capacity[e] * (1.0 - fit_tol) - (base_load[e] if base_load is not None else 0.0), 0.0)
+            for e in edge_row]
+    b_hi = np.concatenate([np.ones(nf), np.array(room)])
+    A = coo_matrix((vals, (rows, cols)), shape=(nf + len(edge_row), n_total)).tocsr()
+
+    integrality = np.zeros(n_total)
+    integrality[:n_x] = 1  # x binary; y continuous in [0, 1]
+    result = milp(c, constraints=LinearConstraint(A, b_lo, b_hi), integrality=integrality,
+                  bounds=Bounds(np.zeros(n_total), np.ones(n_total)),
+                  options={"time_limit": time_limit, "disp": False, "mip_rel_gap": mip_rel_gap})
+    status = _STATUS.get(result.status, "other")
+    if result.x is None:
+        return None, status
+    chosen: dict[int, Path | None] = {k: None for k in free}
+    for idx in np.flatnonzero(result.x[:n_x] > 0.5):
+        _, k, path = entries[int(idx)]
+        chosen[k] = path
+    return chosen, status
 
 
 def solve(
@@ -95,69 +168,23 @@ def solve(
     cfg = load_config("configs/milp.yaml")
     T = float(cfg["time_limit"] if time_limit is None else time_limit)
     fit_tol = float(cfg["fit_tol"])
-    dp = params.drop_penalty
     n_dem = len(demands)
     if n_dem == 0:
         return SolveResult(Solution(()), time.perf_counter() - t_start, "optimal")
 
+    require_full(candidates, len(demands))
     cset = candidates if candidates is not None else build_candidates(network, demands, k_paths, old_solution)
     prior = candidates.build_time if candidates is not None else 0.0
-
-    def spent() -> float:
-        return time.perf_counter() - t_start + prior
-
     meta = {"n_candidates": int(cset.counts().sum()), "cand_time": cset.build_time, "fallback": None,
             "repaired": 0}
-
-    def finish(chosen: list[Path | None], status: str) -> SolveResult:
-        return SolveResult(Solution(tuple(chosen)), spent(), status, (), 0, meta)
-
-    # entries[idx] = (demand index, path); costs from the shared set (identical to path_unit_cost)
-    entries: list[tuple[int, Path]] = [(k, p) for k, ps in enumerate(cset.paths) for p in ps]
-    n_x = len(entries)
-    if n_x == 0:
-        return finish([None] * n_dem, "optimal")
-    n_total = n_x + n_dem  # z = [x | y]
-    unit = np.concatenate([u for u in cset.unit_cost])
-    value = np.array([demands[k].value for k, _ in entries])
-    c = np.concatenate([value * unit, np.array([d.value * dp for d in demands])])
-
-    # (a) assignment / drop rows 0..n_dem-1; (b) one capacity row per edge used by some candidate
-    rows = [k for k, _ in entries] + list(range(n_dem))
-    cols = list(range(n_x)) + [n_x + k for k in range(n_dem)]
-    vals = [1.0] * (n_x + n_dem)
-    edge_row: dict[int, int] = {}
-    for idx, (k, path) in enumerate(entries):
-        for e in path:
-            r = edge_row.setdefault(e, n_dem + len(edge_row))
-            rows.append(r)
-            cols.append(idx)
-            vals.append(demands[k].value)
-    n_rows = n_dem + len(edge_row)
-    b_lo = np.concatenate([np.ones(n_dem), np.full(len(edge_row), -np.inf)])
-    b_hi = np.concatenate([np.ones(n_dem),
-                           np.array([network.capacity[e] * (1.0 - fit_tol) for e in edge_row])])
-    A = coo_matrix((vals, (rows, cols)), shape=(n_rows, n_total)).tocsr()
-
-    integrality = np.zeros(n_total)
-    integrality[:n_x] = 1  # x binary; y continuous in [0, 1]
-    remaining = T - spent()
-    result = None
-    if remaining > 0:
-        result = milp(c, constraints=LinearConstraint(A, b_lo, b_hi), integrality=integrality,
-                      bounds=Bounds(np.zeros(n_total), np.ones(n_total)),
-                      options={"time_limit": remaining, "disp": False, "mip_rel_gap": cfg["mip_rel_gap"]})
-    status = "time_limit" if result is None else _STATUS.get(result.status, "other")
-
-    if result is None or result.x is None:
+    remaining = T - (time.perf_counter() - t_start + prior)
+    chosen, status = solve_model(network, demands, cset, params.drop_penalty, remaining,
+                                 cfg["mip_rel_gap"], fit_tol)
+    if chosen is None:
         # no incumbent (out of time before the first solution, or numerical failure): greedy fallback
         meta["fallback"] = "greedy"
-        sol = greedy_route(network, demands, cset, load_config("configs/greedy.yaml")["fit_tol"])
-        return finish(list(sol.paths), status)
-
-    chosen: list[Path | None] = [None] * n_dem
-    for idx in np.flatnonzero(result.x[:n_x] > 0.5):
-        k, path = entries[int(idx)]
-        chosen[k] = path
-    meta["repaired"] = _enforce_capacity(network, demands, chosen)
-    return finish(chosen, status)
+        paths = list(greedy_route(network, demands, cset, load_config("configs/greedy.yaml")["fit_tol"]).paths)
+    else:
+        paths = [chosen[k] for k in range(n_dem)]
+        meta["repaired"] = _enforce_capacity(network, demands, paths)
+    return SolveResult(Solution(tuple(paths)), time.perf_counter() - t_start + prior, status, (), 0, meta)

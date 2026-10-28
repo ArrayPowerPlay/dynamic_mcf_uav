@@ -5,16 +5,22 @@ old solution's path when it is still a valid path and not already listed (so the
 representable and churn is measured on the same footing). Capacity is ignored here. The set depends only
 on (network, demands, old_solution), never on the algorithm.
 
+The paths of one demand do not depend on the other demands, so a set may be built for a `subset` of the
+demands only (the others get no candidate). Algorithms that route only some demands (repair-only B2, B4
+mode "fix") use this to skip the Yen work for demands they keep; their paths are identical to the ones a
+full build would give. Algorithms that may route any demand must reject such a partial set (`covers`).
+
 Config: configs/candidates.yaml.
 """
 from __future__ import annotations
 
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 import numpy as np
 
-from .evaluate import is_valid_path
+from .evaluate import path_validity
 from .network import Demand, Network, Path, Solution
 from .paths import candidate_paths, path_unit_cost
 from .utils import load_config
@@ -22,32 +28,66 @@ from .utils import load_config
 
 @dataclass(frozen=True)
 class CandidateSet:
-    """Candidate paths per demand. `paths[k][i]` is path i of demand k, `unit_cost[k][i]` its cost per unit."""
+    """Candidate paths per demand. `paths[k][i]` is path i of demand k, `unit_cost[k][i]` its cost per unit.
+
+    `subset` is None for a full set; otherwise only the demands in it have candidates computed (the others
+    have an empty list that does NOT mean "unreachable").
+    """
 
     paths: tuple[tuple[Path, ...], ...]
     unit_cost: tuple[np.ndarray, ...]
     build_time: float  # seconds spent building the set (counted in every algorithm's runtime)
     n_injected: int  # old paths appended because Yen did not list them
+    subset: frozenset[int] | None = None
 
     def counts(self) -> np.ndarray:
         """Number of candidates per demand."""
         return np.array([len(p) for p in self.paths], dtype=np.int64)
 
+    def covers(self, demand_ids: Iterable[int]) -> bool:
+        """True if candidates were computed for every demand in `demand_ids`."""
+        return self.subset is None or set(demand_ids) <= self.subset
+
 
 def build_candidates(network: Network, demands: list[Demand], k_paths: int | None = None,
-                     old_solution: Solution | None = None, inject_old_path: bool | None = None) -> CandidateSet:
-    """Build the shared candidate set; arguments left as None are read from configs/candidates.yaml."""
+                     old_solution: Solution | None = None, inject_old_path: bool | None = None,
+                     subset: Iterable[int] | None = None) -> CandidateSet:
+    """Build the shared candidate set; arguments left as None are read from configs/candidates.yaml.
+
+    With `subset`, Yen runs only for those demand indices (see module docstring).
+    """
     cfg = load_config("configs/candidates.yaml")
     k = cfg["k_paths"] if k_paths is None else k_paths
     inject = cfg["inject_old_path"] if inject_old_path is None else inject_old_path
     t0 = time.perf_counter()
-    lists = [list(p) for p in candidate_paths(network, demands, k)]
-    n_injected = 0
-    if inject and old_solution is not None:
-        usable = network.usable_mask()
-        for i, (d, old) in enumerate(zip(demands, old_solution.paths)):
-            if old is not None and old not in lists[i] and is_valid_path(network, usable, d, old):
-                lists[i].append(old)
-                n_injected += 1
-    unit = tuple(np.array([path_unit_cost(network, p) for p in ps], dtype=float) for ps in lists)
-    return CandidateSet(tuple(tuple(ps) for ps in lists), unit, time.perf_counter() - t0, n_injected)
+    sub = None if subset is None else frozenset(int(i) for i in subset)
+    ids = range(len(demands)) if sub is None else sorted(sub)
+    yen: list[tuple[Path, ...]] = [()] * len(demands)
+    for i, ps in zip(ids, candidate_paths(network, [demands[i] for i in ids], k)):
+        yen[i] = tuple(ps)
+    unit = tuple(np.array([path_unit_cost(network, p) for p in ps], dtype=float) for ps in yen)
+    cset = CandidateSet(tuple(yen), unit, 0.0, 0, sub)
+    if inject:
+        cset = add_old_paths(network, demands, cset, old_solution)
+    return CandidateSet(cset.paths, cset.unit_cost, time.perf_counter() - t0, cset.n_injected, sub)
+
+
+def add_old_paths(network: Network, demands: list[Demand], cset: CandidateSet,
+                  old_solution: Solution | None) -> CandidateSet:
+    """Append each demand's old path to `cset` if it is still valid and not listed yet (the D2 rule).
+
+    Lets callers compute the Yen lists once and inject different old solutions into them. For a partial
+    set only the demands in its subset are touched.
+    """
+    if old_solution is None:
+        return cset
+    paths = [list(ps) for ps in cset.paths]
+    unit = list(cset.unit_cost)
+    valid = path_validity(network, demands, old_solution.paths)
+    n_injected = cset.n_injected
+    for i, (old, ok) in enumerate(zip(old_solution.paths, valid)):
+        if ok and (cset.subset is None or i in cset.subset) and old not in paths[i]:
+            paths[i].append(old)
+            unit[i] = np.append(unit[i], path_unit_cost(network, old))
+            n_injected += 1
+    return CandidateSet(tuple(tuple(ps) for ps in paths), tuple(unit), cset.build_time, n_injected, cset.subset)

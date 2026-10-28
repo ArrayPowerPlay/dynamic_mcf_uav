@@ -16,17 +16,25 @@ from ..core.candidates import CandidateSet, build_candidates
 from ..core.evaluate import EvalParams, evaluate
 from ..core.network import Demand, Network, Solution
 from ..core.utils import load_config
-from .base import SolveResult, TracePoint
+from .base import SolveResult, TracePoint, require_full
 
 
 def greedy_route(network: Network, demands: list[Demand], cands: CandidateSet,
-                 fit_tol: float, order: list[int] | None = None) -> Solution:
-    """Route demands in `order` (default: value descending) on the cheapest candidate with room left."""
+                 fit_tol: float, order: list[int] | None = None, base: Solution | None = None) -> Solution:
+    """Route demands in `order` (default: value descending) on the cheapest candidate with room left.
+
+    `base` (optional) holds paths that stay fixed and use up capacity first; by default only the demands
+    without a path in `base` are routed. The paths in `base` must already fit within the capacities.
+    """
+    chosen: list = [None] * len(demands) if base is None else list(base.paths)
     if order is None:
-        order = sorted(range(len(demands)), key=lambda k: (-demands[k].value, k))
+        order = sorted((k for k in range(len(demands)) if chosen[k] is None),
+                       key=lambda k: (-demands[k].value, k))
     limit = (network.capacity * (1.0 - fit_tol)).tolist()  # plain lists: far faster than numpy scalar access
     load = [0.0] * network.n_edges
-    chosen: list = [None] * len(demands)
+    for k, p in enumerate(chosen):
+        for e in p or ():
+            load[e] += demands[k].value
     for k in order:
         d = demands[k].value
         best, best_cost = None, math.inf
@@ -58,6 +66,7 @@ def solve(
         raise ValueError("params is required (use the scenario's penalties)")
     t0 = time.perf_counter()
     cfg = load_config("configs/greedy.yaml")
+    require_full(candidates, len(demands))
     cands = candidates if candidates is not None else build_candidates(network, demands, k_paths, old_solution)
     sol = greedy_route(network, demands, cands, cfg["fit_tol"])
     runtime = time.perf_counter() - t0

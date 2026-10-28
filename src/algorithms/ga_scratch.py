@@ -28,7 +28,7 @@ from ..core.candidates import CandidateSet, build_candidates
 from ..core.evaluate import EvalParams, evaluate
 from ..core.network import Demand, Network, Solution
 from ..core.utils import EvalCounter, load_config, make_rng
-from .base import SolveResult, TracePoint
+from .base import SolveResult, TracePoint, require_full
 from .greedy import greedy_route
 
 ALGO_STREAM = 4
@@ -101,6 +101,7 @@ def solve(
     if n_dem == 0:
         return SolveResult(Solution(()), time.perf_counter() - t0, "done")
 
+    require_full(candidates, len(demands))
     cands = candidates if candidates is not None else build_candidates(network, demands, k_paths, old_solution)
     prior = candidates.build_time if candidates is not None else 0.0  # prebuilt set: charge its build time
     counts = cands.counts()

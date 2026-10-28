@@ -118,13 +118,22 @@ Các mức quét đã chốt cho bài động: $\rho \in \{0{,}4;\ 0{,}6;\ 0{,}8
 | `mip_rel_gap` | Khoảng cách tương đối HiGHS dừng và coi là tối ưu | $10^{-4}$ | Cố định | Mặc định của HiGHS; "tối ưu" của MILP nghĩa là trong khoảng này và trong tập đường chung. |
 | `fit_tol` | Biên an toàn dung lượng: vế phải $u_e(1-\text{fit\_tol})$ | $10^{-9}$ | Cố định | Cùng ý nghĩa với `fit_tol` của greedy. |
 
+### Tham số B4 (`configs/milp_old.yaml`)
+
+| Tham số | Nghĩa | Hiện tại | Cách chọn | Ghi chú |
+|---|---|---|---|---|
+| `mode` | `fix`: giữ đường cũ hợp lệ, giải phần còn lại; `churn`: giải lại tất cả với $\lambda\cdot$churn | `fix` | Ablation | Hai chế độ là hai baseline riêng; thí nghiệm chạy cả hai. |
+| $\lambda$ | Phạt mỗi luồng đổi đường (`params.lam`, không phải khóa của file này) | $0$ | Quét | Chỉ chế độ `churn` dùng. Đề xuất quét $0{,}1 / 0{,}5 / 1 / 2$ lần cost trung bình một luồng (mục $\lambda$ ở bảng trên). |
+| `time_limit`, `mip_rel_gap`, `fit_tol` | Dùng chung `configs/milp.yaml` | | | |
+
 ### Tham số thuật toán (baseline B1, B3)
 
 Giá trị khởi đầu của tôi, **chưa chỉnh và chưa duyệt** (số đo thử ở `DECISION_LOG.md` mục 6 cho thấy ngân sách GA hiện quá nhỏ cho $K$ lớn). Nằm trong `configs/greedy.yaml`, `configs/ga.yaml`.
 
 | Tham số | Nghĩa | Hiện tại | Cách chọn | Ghi chú |
 |---|---|---|---|---|
-| `fit_tol` (greedy) | Biên an toàn: đường chỉ nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Cố định | Chống lệch làm tròn với phép kiểm `overload == 0` của `evaluate`; luồng vừa khít dung lượng bị từ chối. |
+| `fit_tol` (greedy, repair) | Biên an toàn: đường chỉ nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Cố định | Chống lệch làm tròn với phép kiểm `overload == 0` của `evaluate`; luồng vừa khít dung lượng bị từ chối. Repair-only (B2) dùng chung giá trị này cho việc đặt luồng mới; ngưỡng đuổi luồng của B2 là chính dung lượng. |
+| `evict_rule` (repair, `configs/repair.yaml`) | Luồng nào bị đuổi khỏi cạnh quá tải: `largest`, `smallest_sufficient`, `most_edges`, `most_edges_sufficient` | `largest` | Đã đo, ablation | So trên 84 kịch bản (`DECISION_LOG.md` mục 11): không luật nào khác biệt có ý nghĩa thống kê; giữ `largest`. B4 chế độ `fix` dùng cùng luật. |
 | `pop_size` | Kích thước quần thể | $50$ | Quét | Cùng ngân sách số lần fitness thì quần thể lớn = ít thế hệ. |
 | `n_elite` | Số cá thể giữ nguyên | $2$ | Cố định | |
 | `tournament` | Cỡ giải đấu chọn bố mẹ | $3$ | Cố định | |
