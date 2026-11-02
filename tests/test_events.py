@@ -115,7 +115,11 @@ def test_guard_keeps_every_network_carrying_all_demands():
 
 def test_without_guard_events_can_break_the_network():
     net, dem = abilene()
-    off = {**EC, "feasibility_guard": False}
+    # Fixed harsh settings (independent of how far configs/events.yaml is relaxed): the test is
+    # about the guard, so the unguarded generator must be able to break the network.
+    harsh = {**EC["severities"]["heavy"], "congestion_factor": [0.3, 0.5]}
+    off = {**EC, "feasibility_guard": False, "flow_top_frac": 0.25, "congestion_top_frac": 0.25,
+           "severities": {**EC["severities"], "heavy": harsh}}
     broken = 0
     for seed in range(6):
         sc = generate_scenario(net, dem, "heavy", seed, off)

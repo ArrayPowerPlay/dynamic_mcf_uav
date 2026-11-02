@@ -5,22 +5,24 @@ feasibility_guard: true        # keep an event only if the reference LP need not
 max_tries: 5                   # redraws per event kind when the guard rejects a draw
 penalty_factor: 10.0           # drop/overload penalty = factor * largest cheapest-path unit cost (same as evaluate's default_params)
 # Each event is drawn uniformly inside the top fraction of its safe, loaded candidates, ranked by the reference LP.
-flow_top_frac: 0.25            # link failure: edges ranked by LP volume carried
-congestion_top_frac: 0.25      # congestion: edges ranked by LP volume / capacity
+# 2026-10-27: flow/congestion top_frac 0.25 -> 0.5 and every congestion_factor range +0.1 (scenarios were too short on small
+# networks). shutdown_top_frac stays 0.25 (0.5 changes almost nothing: few relay UAVs). See docs/events/EVENTS_GENERATION.md 7.2.
+flow_top_frac: 0.5             # link failure: edges ranked by LP volume carried
+congestion_top_frac: 0.5       # congestion: edges ranked by LP volume / capacity
 shutdown_top_frac: 0.25        # UAV shutdown: relay UAVs ranked by LP volume through the node
 severities:
   light:
     kind_weights: {link_failure: 0.45, congestion: 0.45, uav_shutdown: 0.10}
     failure_edges: [1, 1]        # [min, max] edges removed per link-failure event
     congestion_edges: [1, 1]
-    congestion_factor: [0.5, 0.7]  # capacity multiplier range
+    congestion_factor: [0.6, 0.8]  # capacity multiplier range
   medium:
     kind_weights: {link_failure: 0.35, congestion: 0.40, uav_shutdown: 0.25}
     failure_edges: [1, 2]
     congestion_edges: [1, 2]
-    congestion_factor: [0.4, 0.6]
+    congestion_factor: [0.5, 0.7]
   heavy:
     kind_weights: {link_failure: 0.30, congestion: 0.35, uav_shutdown: 0.35}
     failure_edges: [2, 3]
     congestion_edges: [2, 3]
-    congestion_factor: [0.3, 0.5]
+    congestion_factor: [0.4, 0.6]

@@ -332,3 +332,12 @@ Lưu ý cho `src/experiments/` (chưa làm): để đo đúng thời gian của 
 **Lỗi thật phát hiện thêm (B2 và `_enforce_capacity` của MILP).** Sau khi đuổi/bỏ một luồng, tải của cạnh được cập nhật bằng cách **trừ dần**. Phép trừ số thực có thể cho kết quả nhỏ hơn tổng mà `evaluate` cộng lại từ đầu. Ví dụ tìm được: ba luồng $a, b, c$ trên một cạnh có dung lượng $(a+b+c)-b$; B2 đuổi $b$, tổng trừ dần bằng đúng dung lượng nên dừng, nhưng `evaluate` cộng $a+c$ ra lớn hơn dung lượng một ulp, gắn lời giải là không khả thi. Sửa: sau mỗi lần đuổi/bỏ, cộng lại tải các cạnh liên quan theo đúng thứ tự `evaluate` (`evaluate.load_in_demand_order`, cộng tuần tự, không dùng `sum()` vì `sum()` của Python 3.12 có bù sai số). Hai test hồi quy dùng đúng các bộ số tìm được.
 
 **Kiểm chứng:** tạm đưa code về bản cũ thì cả 4 test hồi quy (n_dropped, Deb ở hai chế độ, hai ca ulp) đều fail; với bản sửa, 98 test qua.
+
+## 14. Cập nhật 2026-10-27: nới tham số sự kiện
+
+Đã chốt với bạn và đã ghi vào `configs/events.yaml` và các tài liệu (`HYPERPARAMETERS.md`, `docs/events/`, `README.md`, `CLAUDE.md`):
+
+- `flow_top_frac` và `congestion_top_frac` từ 0,25 lên **0,5**; `shutdown_top_frac` giữ 0,25 (đổi sang 0,5 gần như không khác).
+- $\beta$ nới thêm 0,1 cho cả ba mức: nhẹ 0,6–0,8, vừa 0,5–0,7, nặng 0,4–0,6 (trước: 0,5–0,7 / 0,4–0,6 / 0,3–0,5). Khoảng chung của dự án đổi từ 30–70% thành 40–80%.
+- Lý do: ở $\rho = 0{,}4$ kịch bản mức vừa và nặng quá ngắn trên mạng nhỏ. Sau khi nới, mức nhẹ đủ 10 sự kiện ở mọi mạng đã đo; mức nặng trên `abilene`, `polska`, `nobel-us` vẫn chỉ 3–5 sự kiện vì giới hạn $m - n + 1$ cạnh có thể đứt. **Chấp nhận** kịch bản ngắn và báo cáo số sự kiện thực tế. Số đo: `EVENTS_GENERATION.md` mục 7.2.
+- Không đổi: trọng số loại sự kiện, số cạnh mỗi lần, `n_events`, quy tắc chặn.

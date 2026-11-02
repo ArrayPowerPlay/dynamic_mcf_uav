@@ -17,7 +17,7 @@ Ví dụ đời thường (mạng đường bộ): đứt cạnh là sập một
 Các quy tắc an toàn áp dụng cho mọi loại (chi tiết ở `EVENTS_GENERATION.md` mục 4):
 - Sự kiện **không bao giờ** làm số thành phần liên thông của mạng tăng lên (không cắt mạng thành hai mảnh).
 - `uav_shutdown` **không bao giờ** chọn UAV là nguồn hoặc đích của một luồng. Nếu không UAV nào đủ điều kiện thì loại sự kiện này không xảy ra trên mạng đó (hoặc ở lượt đó).
-- **Quy tắc chặn** (`feasibility_guard`, `max_tries` trong `configs/events.yaml`): sự kiện chỉ được nhận nếu sau đó LP tham chiếu không phải bỏ thêm luồng hoặc để thêm cạnh quá tải. Kịch bản có thể ngắn hơn `n_events`; số sự kiện thực tế được giữ và báo cáo (`EVENTS_GENERATION.md` mục 5.1).
+- **Quy tắc chặn** (`feasibility_guard`, `max_tries` trong `configs/events.yaml`): Sự kiện chỉ được nhận nếu sau đó LP tham chiếu không phải bỏ thêm luồng hoặc để thêm cạnh quá tải. Kịch bản có thể ngắn hơn `n_events`; số sự kiện thực tế được giữ và báo cáo (`EVENTS_GENERATION.md` mục 5.1).
 - `congestion` **không nghẽn lại cạnh đã nghẽn**, nên hệ số $\beta$ không nhân dồn trên cùng một cạnh.
 - Sự kiện chỉ nhắm vào cạnh hoặc UAV **đang có tải** theo lời giải LP tham chiếu, để sự kiện thật sự gây khó cho lời giải cũ.
 
@@ -32,7 +32,7 @@ Mức độ thuộc về **cả kịch bản**, không thuộc từng loại s�
 | Xác suất bốc `uav_shutdown` | 0,10 | 0,25 | 0,35 |
 | Số cạnh bị đứt mỗi lần (`failure_edges`) | 1 | 1–2 | 2–3 |
 | Số cạnh bị nghẽn mỗi lần (`congestion_edges`) | 1 | 1–2 | 2–3 |
-| Hệ số dung lượng còn lại $\beta$ (`congestion_factor`) | 0,5–0,7 | 0,4–0,6 | 0,3–0,5 |
+| Hệ số dung lượng còn lại $\beta$ (`congestion_factor`) | 0,6–0,8 | 0,5–0,7 | 0,4–0,6 |
 
 Số cạnh trong một lần là số nguyên bốc đều trong khoảng. Hệ số $\beta$ bốc đều trong khoảng, mỗi cạnh một giá trị riêng. Cả hai bốc theo seed của kịch bản.
 
@@ -43,8 +43,8 @@ Các thông số chung (cho cả ba mức):
 | `n_events` | 10 | Số sự kiện tối đa mỗi kịch bản (có thể ít hơn do hết sự kiện an toàn hoặc do quy tắc chặn) |
 | `feasibility_guard` | `true` | Bật quy tắc chặn sự kiện làm mạng vô nghiệm |
 | `max_tries` | 5 | Số lần bốc lại mỗi loại khi quy tắc chặn từ chối |
-| `flow_top_frac` | 0,25 | Đứt cạnh: chọn trong 25% cạnh chở nhiều nhất |
-| `congestion_top_frac` | 0,25 | Nghẽn: chọn trong 25% cạnh đầy nhất |
+| `flow_top_frac` | 0,5 | Đứt cạnh: chọn trong 50% cạnh chở nhiều nhất |
+| `congestion_top_frac` | 0,5 | Nghẽn: chọn trong 50% cạnh đầy nhất |
 | `shutdown_top_frac` | 0,25 | Tự ngắt: chọn trong 25% UAV trung chuyển bận nhất |
 
 ## 3. "Xác suất" nghĩa là gì

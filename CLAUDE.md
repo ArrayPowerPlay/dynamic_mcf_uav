@@ -32,7 +32,7 @@ Project môn Tính toán tiến hóa.
 - **Pha 2:** Tối ưu động/online (chính) + constraint repair (công cụ bên trong). Đa mục tiêu (cost vs churn, NSGA-II) chỉ làm nếu còn thời gian.
 - **Câu hỏi:** Xuất phát từ lời giải cũ, sửa chỗ hỏng rồi để GA cải thiện (WIR-GA) có nhanh hơn, gap nhỏ, ít churn hơn giải lại từ đầu không?
 - **Mạng UAV:** Mỗi nút là một UAV, tọa độ thu về 10×10 km; cost cạnh $\propto$ bình phương khoảng cách; capacity = 1 module SNDlib.
-- **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 30–70%; xóa 1 UAV ngẫu nhiên), 3 mức nhẹ/vừa/nặng.
+- **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 40–80%; xóa 1 UAV ngẫu nhiên), 3 mức nhẹ/vừa/nặng.
 - **Biểu diễn đường đi: chưa chốt.** Ứng viên: Yen K đường rẻ nhất mỗi luồng (`networkx.shortest_simple_paths`; K chưa cố định) hoặc mô hình theo từng cạnh. Nếu chọn Yen thì mọi thuật toán phải chọn trong cùng tập đường.
 - **Giao diện chung:** `solve(network, demands, old_solution, time_limit)`.
 - **Baseline Pha 1:** Chưa chốt.
