@@ -47,7 +47,7 @@ Mạng $G_t=(V_t,E_t)$ đổi theo chuỗi $T$ sự kiện $\varepsilon_1,\dots,
 | Sự kiện | Tác động lên $G_t$ |
 |---|---|
 | `link_failure` | Xóa 1–3 cạnh, chọn trong các cạnh đang chở nhiều lưu lượng theo LP tham chiếu, trừ cạnh cầu (xóa nó sẽ cắt đứt mạng) |
-| `congestion` | 1–3 cạnh giảm dung lượng, $u_e \leftarrow \beta u_e$ với $\beta \in [0.3, 0.7]$, chọn trong các cạnh đầy nhất theo LP tham chiếu |
+| `congestion` | 1–3 cạnh giảm dung lượng, $u_e \leftarrow \beta u_e$ với $\beta \in [0.4, 0.8]$ (khoảng cụ thể theo mức, xem `configs/events.yaml`), chọn trong các cạnh đầy nhất theo LP tham chiếu |
 | `uav_shutdown` | Một UAV **trung chuyển** tự ngắt: xóa UAV đó cùng mọi cạnh nối với nó. Chỉ chọn UAV không phải nguồn hoặc đích của luồng nào và không phải điểm khớp. Mạng không có UAV như vậy thì không có loại sự kiện này |
 
 Mỗi kịch bản có tối đa $T=10$ sự kiện, dừng sớm nếu mạng không còn sự kiện nào an toàn, với ba mức nhẹ / vừa / nặng. Kịch bản được sinh một lần và lưu thành file, mọi thuật toán dùng chung (xem `docs/events/`).
