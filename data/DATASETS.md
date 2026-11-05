@@ -1,6 +1,6 @@
 # Datasets: thống kê sinh tự động
 
-File này do `scripts/describe_data.py` sinh ra, không sửa tay. Nguồn, định dạng và ý nghĩa các trường nằm ở `docs/datasets/sndlib.md` và `docs/datasets/topology_zoo.md`; cách đổi sang mạng UAV nằm ở `docs/datasets/DATASETS_TO_UAV.md`. Tải dữ liệu: `python scripts/download_data.py`.
+File này do `scripts/describe_data.py` sinh ra, không sửa tay. Nguồn, định dạng và ý nghĩa các trường nằm ở `docs/datasets/sndlib.md` và `docs/datasets/topology_zoo.md`; cách đổi sang mạng UAV nằm ở `docs/datasets/DATA_PREPARATION.md` và `docs/datasets/UAV_MODEL.md`. Tải dữ liệu: `python scripts/download_data.py`.
 
 ## SNDlib: Thống kê (sau khi chuyển sang mạng UAV, seed 0, cấu hình `configs/uav.yaml`)
 Cột "over(SP)": Tổng quá tải khi mọi luồng đi đường rẻ nhất (bỏ qua dung lượng); `> 0` nghĩa là bài toán thật sự cần tối ưu.

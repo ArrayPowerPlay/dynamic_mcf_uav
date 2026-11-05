@@ -1,6 +1,6 @@
 # Topology Zoo (qua REPETITA): Cấu trúc và ý nghĩa các trường
 
-Tài liệu mô tả dữ liệu Topology Zoo mà ta dùng, không mô tả cách chuyển sang mạng UAV (xem `DATASETS_TO_UAV.md`).
+Tài liệu mô tả dữ liệu Topology Zoo mà ta dùng, không mô tả cách chuyển sang mạng UAV (xem `DATA_PREPARATION.md` và `UAV_MODEL.md`).
 
 ## 1. Ba phiên bản liên quan, và phiên bản ta chọn
 
@@ -19,7 +19,7 @@ Lý do chọn REPETITA: Zoo không có lưu lượng và dung lượng, REPETITA
 - Dữ liệu Topology Zoo gốc: CC BY 4.0 (ghi công, được sửa đổi, kể cả thương mại, không bắt buộc chia sẻ giống) theo kho lưu trữ chính thức `mroughan/InternetTopologyZoo`. Cần trích dẫn Knight et al. (IEEE JSAC 2011).
 - Phần REPETITA bổ sung (dung lượng, độ trễ, ma trận lưu lượng): không tìm thấy giấy phép riêng.
 - Đây là kết quả tra cứu từ file trên GitHub, không phải tư vấn pháp lý.
-- Khi báo cáo: trích dẫn REPETITA (arXiv 1710.08665) và Topology Zoo, và nêu rõ các chỉnh sửa của ta (xem `DATASETS_TO_UAV.md`).
+- Khi báo cáo: trích dẫn REPETITA (arXiv 1710.08665) và Topology Zoo, và nêu rõ các chỉnh sửa của ta (xem `DATA_PREPARATION.md`).
 
 ## 3. Cấu trúc dữ liệu REPETITA
 
@@ -98,7 +98,7 @@ demand_0 0 1 300632
 | Dung lượng | 161/260 mạng có mọi link bằng nhau; hai chiều của mỗi link luôn bằng nhau (260/260) |
 | Cỡ luồng so với link trung vị | Luồng điển hình 0,37%, phân vị 90 là 2,6%; luồng lớn nhất trung vị các mạng là 27%; 133/260 mạng có luồng lớn nhất từ 25% link trở lên |
 | Sau khi bỏ nút (0, 0) | 217 mạng vẫn liên thông, 34 mạng bị chia nhiều mảnh (33 trong số đó có mảnh chỉ 1–2 nút); ở 34 mạng này trung vị 24% số cặp nút bị cắt khỏi nhau (phân vị 90: 67%, tệ nhất 93%) |
-| Nút trùng vị trí | Sau khi bỏ (0, 0), 91/251 mạng (phép chiếu cũ; phép chiếu azimuthal mới: 89) có ít nhất một link ngắn hơn 10 m; trong các mạng đó trung vị 18% số link thuộc loại này |
+| Nút trùng vị trí | Sau khi bỏ (0, 0), 89/251 mạng có ít nhất một link ngắn hơn 10 m; trong các mạng đó trung vị 18% số link thuộc loại này |
 
 ## 5. Bản TopoHub trong `data/raw/topology_zoo/` (tham khảo)
 
