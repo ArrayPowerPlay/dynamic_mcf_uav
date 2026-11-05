@@ -30,13 +30,14 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | V12 | **Đo lại luật đuổi của B2** (`evict_rule`) ở cấu hình sự kiện hiện tại | Bản so cũ chạy ở cấu hình sự kiện cũ nên đã xóa. Chạy lại bằng `scripts/compare_evict_rules.py` |
 | V13 | **Chạy thử 1 mạng, 1 seed** để đo thời gian thật trước khi chỉnh GA | Cần cho D9 |
 | V3 | Kiểm tra hệ số phạt bỏ luồng $M$: $10\times$ so với $100\times$ | Kết luận có đổi không |
-| V4 | Số sự kiện thực hiện được khi chỉ yêu cầu các đầu cuối liên thông | Hiện chỉ đo khi yêu cầu mọi nút liên thông |
+| V4 | Số sự kiện thực hiện được khi chỉ yêu cầu các đầu cuối liên thông | Đã đo số sự kiện thực tế của toàn bộ kịch bản hiện tại (`EVENTS_GENERATION.md` mục 7.2, chấp nhận ít sự kiện). Còn lại: chưa đo khi chỉ yêu cầu đầu cuối liên thông |
 | V5 | Số cầu và nút lá thay đổi thế nào sau khi bỏ nút (0, 0) | |
 | V6 | Đối chiếu sha256 các file SNDlib với bản chính thức | Hiện lấy từ bản sao GitHub vì trang chính thức lỗi chứng chỉ |
 | V7 | Vì sao hai thư mục `inverseCapacity` và `unary` của REPETITA có ma trận lưu lượng khác nhau | Hai bộ tương đương về độ khó nên đang dùng `inverseCapacity`; chưa rõ cách REPETITA sinh lưu lượng |
 | V8 | Đơn vị của `bw` và `delay` trong REPETITA | Hiện chỉ là suy luận |
 | V9 | Giấy phép phần dữ liệu REPETITA bổ sung | Có thể hỏi tác giả nếu cần đăng lại dữ liệu đã chỉnh |
 | V10 | Thí nghiệm riêng về "UAV tự ngắt" (nếu cần thêm bằng chứng) | Chỉ 5/26 mạng SNDlib và không mạng REPETITA nào có loại sự kiện này |
+| V11 | Vì sao `Roedunet#2` ghi 1560 luồng trong `configs/network_split.yaml` nhưng chỉ còn 1524 sau `build_instance` | Chưa tìm hiểu (hoãn 2026-11-05). Có thể do bước làm sạch bỏ luồng; kiểm tra xem các mạng khác có lệch số luồng không |
 
 ## 3. Cần cài đặt
 
@@ -48,7 +49,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
 | I15 | Mở rộng "vùng lân cận" của B4 `fix` (thả thêm luồng dùng chung cạnh với luồng hỏng) | Tùy chọn |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
-| I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Để tái lập được theo `CLAUDE.md` |
+| I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |
 | I18 | Cài baseline B5 (sửa rồi leo đồi), mô tả ở `docs/BASELINE.md` mục 7 | Bạn đồng ý 2026-11-05 (D17); cài ở phiên khác |
 | I20 | Chuyển MILP và B4 sang `highspy` để warm start thật (đưa lời giải greedy / B2 cho solver) | `highspy` đã thêm 2026-11-05 (D18); bạn để sau |
 | I21 | Tăng tốc dựng tập đường, dùng chung cho mọi thuật toán (D21): lưu tập đường ở mạng lúc đầu một lần cho mỗi instance; sau mỗi sự kiện chỉ tính lại Yen cho luồng có đường ứng viên đi qua cạnh/nút bị mất | Đã chốt 2026-11-05 (`DECISION_LOG.md` mục 22). Cần test: kết quả giống hệt dựng lại từ đầu. Cách tính thời gian đã chốt (D24, mục 23): thời gian cập nhật tập đường ghi ở cột riêng, không trừ vào 30 s; cần thêm cột này vào CSV kết quả |

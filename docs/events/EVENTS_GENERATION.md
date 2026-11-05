@@ -83,7 +83,7 @@ Nếu mạng còn $\le 2$ UAV sống thì không tắt thêm.
 
 ## 5. Khi loại đã bốc không làm được
 
-Nếu loại được bốc không có ứng viên an toàn (ví dụ UAV nào cũng là điểm khớp), bộ sinh **thử loại tiếp theo trong thứ tự đã bốc cho cùng lượt $t$**. Nó không nhảy sang lượt $t+1$ và không dừng cả kịch bản. Chỉ khi cả ba loại đều không làm được thì kịch bản **dừng sớm** (ít hơn `n_events` sự kiện). `congestion` gần như luôn làm được miễn là còn cạnh có tải, nên dừng sớm hiếm.
+Nếu loại được bốc không có ứng viên an toàn (ví dụ UAV nào cũng là điểm khớp), bộ sinh **thử loại tiếp theo trong thứ tự đã bốc cho cùng lượt $t$**. Nó không nhảy sang lượt $t+1$ và không dừng cả kịch bản. Chỉ khi cả ba loại đều không làm được thì kịch bản **dừng sớm** (ít hơn `n_events` sự kiện). `congestion` gần như luôn làm được miễn là còn cạnh có tải, nên ở SNDlib dừng sớm khá hiếm (mức nhẹ), nhưng ở Topology Zoo thì phổ biến (xem mục 7.2). Đã chấp nhận (2026-11-05): giữ kịch bản ngắn và báo cáo số sự kiện thực tế.
 
 ### 5.1 Quy tắc chặn sự kiện làm mạng vô nghiệm (`feasibility_guard`)
 
@@ -150,6 +150,21 @@ Nhận xét:
 - $z^\star_T$ vẫn thường trên 0,9 ở mức vừa và nặng: mạng sát bão hòa ở cuối kịch bản, nên bài toán không tách luồng có thể vô nghiệm ở đó (chưa đo).
 - Nâng `shutdown_top_frac` từ 0,25 lên 0,5 cho kết quả giống hệt trên `sun`, `abilene`, `polska`, `nobel-us`, `geant`; chỉ `ta1`, `zib54` đổi chút ít. Nâng mọi `*_top_frac` lên 1,0 làm sự kiện gần như vô hại (mức phá lời giải cũ trung vị còn 0–3%) mà $z^\star_T$ vẫn 0,8–0,97.
 - Chưa đo `ta2` và `brain`.
+
+### 7.2 Đo ngày 2026-11-05: toàn bộ kịch bản đã sinh
+
+Sinh đủ 20 seed × 3 mức cho 26 mạng SNDlib và 65 mạng Topology Zoo (5460 file, `scripts/make_scenarios.py`). Đếm số sự kiện thực tế bằng `scripts/scenario_stats.py` (mọi mạng, không chỉ tập test).
+
+| Dataset | Mức | Số file | Đủ 10 sự kiện | Trung bình | Ít nhất |
+|---|---|---|---|---|---|
+| SNDlib | nhẹ | 520 | 518 | 9,99 | 7 |
+| SNDlib | vừa | 520 | 475 | 9,73 | 3 |
+| SNDlib | nặng | 520 | 341 | 8,54 | 2 |
+| Topology Zoo | nhẹ | 1300 | 1058 | 9,07 | 1 |
+| Topology Zoo | vừa | 1300 | 810 | 8,10 | 1 |
+| Topology Zoo | nặng | 1300 | 355 | 6,22 | 1 |
+
+Không kịch bản nào có 0 sự kiện. Lý do vẫn là cấu trúc đồ thị (mục 7.1): mạng Zoo thưa, nhiều cầu và nút lá, nên ít cạnh đứt được. Ví dụ ở mức vừa seed 0, 27/65 mạng Zoo có dưới 10 sự kiện; nhiều mạng nhỏ (`Telecomserbia#0`, `Epoch#3`, `Napnet#2`, `Sanren#0`) chỉ được 1 sự kiện, và `Sanet#1` (1056 luồng) chỉ được 2. **Chấp nhận** (2026-11-05): không lọc, không nới quy tắc; báo cáo số sự kiện thực tế của từng mạng và kèm bảng này. Số sự kiện khác nhau giữa các kịch bản nên khi so sánh nên gom theo mạng, không cộng thô theo sự kiện.
 
 ## 8. Giả định và giới hạn
 
