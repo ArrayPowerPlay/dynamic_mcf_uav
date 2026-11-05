@@ -91,7 +91,7 @@ Một sự kiện bốc ra chỉ được nhận nếu, trên mạng sau sự ki
 
 Lý do (đã chốt 2026-10-25): Luồng bị bỏ vì mạng không còn chỗ cũng là nhiễu giống như luồng mất đầu mút; chi phí LP lúc đó chủ yếu là tiền phạt nên gap mất nghĩa. Hệ quả là kịch bản có thể ngắn hơn `n_events`.
 
-Quy tắc phụ cho `congestion`: **Không nghẽn lại cạnh đã bị nghẽn** (so dung lượng hiện tại với dung lượng ban đầu), để các hệ số $\beta$ không nhân dồn vào cùng một cạnh. Đo trước khi có quy tắc này: một cạnh bị nghẽn hai lần còn 32% dung lượng.
+Quy tắc phụ cho `congestion`: **Không nghẽn lại cạnh đã bị nghẽn** (so dung lượng hiện tại với dung lượng ban đầu), để các hệ số $\beta$ không nhân dồn vào cùng một cạnh.
 
 **Hệ quả:** Tỷ lệ các loại thực sự xảy ra lệch khỏi trọng số trong config (xem `EVENTS.md` mục 3). File kịch bản ghi cả loại đã bốc và loại thực sự xảy ra để báo cáo độ lệch này.
 
@@ -130,59 +130,23 @@ Test (`tests/test_lp.py`, `tests/test_events.py`) kiểm tra:
 - LP: giá trị và tải trên mạng vuông tính tay (không tách, tách luồng, thiếu dung lượng nên bỏ luồng, nút đích đã chết), đầu vào rỗng, và giá trị LP $\le$ `objective` của lời giải "đường rẻ nhất".
 - Sự kiện: cùng seed cùng kịch bản, khác seed khác kịch bản; số thành phần liên thông không tăng; `uav_shutdown` chỉ trúng UAV trung chuyển; mạng mọi nút đều là đầu mút (Abilene) không bao giờ có `uav_shutdown` và loại đã bốc bị thay trong cùng lượt; đối tượng bị trúng luôn có tải $>0$; $\beta$ nằm trong khoảng của mức; không có luồng thì không có sự kiện; file kịch bản đọc lại giống hệt và không bị ghi đè.
 
-### 7.1 Đo ngày 2026-10-25: $\rho$ và độ nặng sự kiện
+### 7.1 Đo ngày 2026-10-27: cấu hình hiện tại
 
-Script: `scripts/measure_rho_events.py`; dữ liệu thô: `results/rho_events_*.csv`. Mạng: `abilene`, `sun`, `polska`, `nobel-us` (SNDlib). $z^\star_t$ là mức đầy nhỏ nhất của link đông nhất ở $G_t$ khi chở hết lưu lượng và cho tách luồng; $z^\star_t > 1$ nghĩa là buộc phải bỏ luồng.
+Cấu hình: `flow_top_frac` = `congestion_top_frac` = 0,5, `shutdown_top_frac` = 0,25, $\beta$ nhẹ 0,6–0,8, vừa 0,5–0,7, nặng 0,4–0,6. Mạng: 7 mạng SNDlib, 10 seed, $\rho = 0{,}4$, mỗi ô 10 kịch bản. Chương trình đo nằm ngoài repo (scratchpad của phiên làm việc), chưa đưa vào `scripts/`.
 
-**Trước khi có quy tắc chặn** (5 seed × 4 mạng = 20 kịch bản mỗi ô, 10 sự kiện): $z^\star_T$ trung vị rất lớn ở mọi $\rho$.
-
-| $\rho$ | Nhẹ | Vừa | Nặng |
-|---|---|---|---|
-| 0,4 | 1,8 | 9,8 | 188 |
-| 0,6 | 3,7 | 14 | 255 |
-| 0,8 | 4,8 | 14 | 308 |
-
-Nguyên nhân: (1) đứt cạnh nhân $z^\star$ lên khoảng 1,4 (nhẹ) đến 1,9 (nặng) mỗi lần vì mạng thưa dồn luồng sang vài cạnh còn lại; nghẽn nhân 1,1–1,4; tắt UAV gần như không đổi; (2) cùng một cạnh bị nghẽn nhiều lần nên các $\beta$ nhân dồn.
-
-**Sau khi có quy tắc chặn và không nghẽn lặp** (10 seed × 4 mạng = 40 kịch bản mỗi ô, **cấu hình cũ trước 2026-10-27**: `flow_top_frac` = `congestion_top_frac` = 0,25 và $\beta$ cũ 0,5–0,7 / 0,4–0,6 / 0,3–0,5; số mới ở 7.2). Mọi $G_t$ đều có $z^\star \le 1$.
-
-| $\rho$ | Mức | Số sự kiện thực tế (trung bình / trung vị / nhỏ nhất) | $z^\star_T$ trung vị | Dung lượng còn lại ở $G_T$ |
-|---|---|---|---|---|
-| 0,4 | Nhẹ | 8,8 / 10 / 4 | 0,92 | 72% |
-| 0,4 | Vừa | 6,5 / 6 / 2 | 0,90 | 70% |
-| 0,4 | Nặng | 4,4 / 4 / 1 | 0,92 | 67% |
-| 0,6 | Nhẹ | 9,0 / 10 / 4 | 0,98 | 75% |
-| 0,6 | Vừa | 5,5 / 5 / 2 | 0,96 | 78% |
-| 0,6 | Nặng | 2,9 / 2 / 1 | 0,95 | 80% |
-| 0,8 | Nhẹ | 6,0 / 6 / 2 | 0,98 | 86% |
-| 0,8 | Vừa | 4,0 / 4 / 1 | 0,98 | 86% |
-| 0,8 | Nặng | 1,9 / 1 / 0 | 0,94 | 90% |
+| Mạng | Số sự kiện thực tế trung bình (nhẹ / vừa / nặng) | $z^\star_T$ trung vị (nhẹ / vừa / nặng) |
+|---|---|---|
+| `abilene` | 10 / 6,2 / 3,1 | 0,93 / 0,88 / 0,80 |
+| `polska` | 10 / 8,7 / 4,8 | 0,86 / 0,94 / 0,94 |
+| `nobel-us` | 10 / 8,2 / 4,2 | 0,96 / 0,95 / 0,91 |
+| `geant` | 10 / 9,9 / 9,2 | 0,60 / 0,93 / 0,91 |
+| `sun` | 10 / 9,6 / 8,7 | 0,83 / 0,93 / 0,94 |
+| `ta1` | 10 / 10 / 10 | 0,64 / 0,73 / 0,85 |
+| `zib54` | 10 / 10 / 10 | 0,66 / 0,73 / 0,89 |
 
 Nhận xét:
-- Ở $\rho = 0{,}4$ (mức chính của thí nghiệm động) số sự kiện trung vị 10 / 6 / 4 đạt mục tiêu đặt trước (khoảng 8 / 5 / 3), nên lúc đó kết luận là chưa cần làm nhẹ. Kết luận này đã bị thay ở 7.2: đo trên 7 mạng cho thấy mạng nhỏ vẫn quá ngắn. Tỉ lệ `link_failure` vẫn chiếm 34–52% sự kiện thực tế ở $\rho = 0{,}4$ (giảm còn 18–29% ở $\rho = 0{,}8$ vì đứt cạnh hay bị từ chối).
-- Quy tắc chặn đẩy mọi kịch bản tới sát $z^\star \approx 1$ trước khi dừng, nên **mức độ nặng thể hiện ở số sự kiện và độ gắt của từng bước**, không ở trạng thái cuối ($z^\star_T$ và dung lượng còn lại gần như bằng nhau giữa ba mức). Cần nói rõ điều này trong báo cáo.
-- Mạng thưa chịu ít sự kiện hơn: ở $\rho = 0{,}4$ số sự kiện nhẹ trung vị `abilene` 6,5 và `sun` 10; `abilene` ở $\rho = 0{,}8$ chỉ còn 1–3.
-- Số sự kiện thực tế không đơn điệu theo $\rho$ ở từng mạng (ví dụ `abilene` nhẹ: 6,5 ở $\rho = 0{,}4$ nhưng 10 ở $\rho = 0{,}6$): quy tắc chặn chọn lọc kiểu sự kiện, và LP dùng tải khác nhau tùy $\rho$. Chưa phân tích sâu; với 10 seed cũng có nhiễu.
-
-Ngoài ra, ở mạng `brain` với cấu hình hiện tại, ngay $G_0$ LP đã phải bỏ khoảng 14% lưu lượng: Một UAV có một link duy nhất (dung lượng $2\cdot10^9$) lại là nguồn của luồng tổng $2{,}07\cdot10^9$. Đây là tính chất của việc chuyển dữ liệu hiện tại, không phải lỗi của LP.
-
-### 7.2 Đo ngày 2026-10-27: nới `*_top_frac` và $\beta$
-
-Cấu hình mới: `flow_top_frac` = `congestion_top_frac` = 0,5, `shutdown_top_frac` = 0,25, $\beta$ nhẹ 0,6–0,8, vừa 0,5–0,7, nặng 0,4–0,6. Mạng: 7 mạng SNDlib, 10 seed, $\rho = 0{,}4$, mỗi ô 10 kịch bản. Chương trình đo nằm ngoài repo (scratchpad của phiên làm việc), chưa đưa vào `scripts/`.
-
-| Mạng | Số sự kiện thực tế trung bình (nhẹ / vừa / nặng) | Trước khi nới | $z^\star_T$ trung vị (nhẹ / vừa / nặng) |
-|---|---|---|---|
-| `abilene` | 10 / 6,2 / 3,1 | 6,9 / 4,5 / 3,6 | 0,93 / 0,88 / 0,80 |
-| `polska` | 10 / 8,7 / 4,8 | 9,1 / 6,2 / 4,1 | 0,86 / 0,94 / 0,94 |
-| `nobel-us` | 10 / 8,2 / 4,2 | 9,1 / 6,2 / 2,6 | 0,96 / 0,95 / 0,91 |
-| `geant` | 10 / 9,9 / 9,2 | 10 / 10 / 7,0 | 0,60 / 0,93 / 0,91 |
-| `sun` | 10 / 9,6 / 8,7 | 9,9 / 9,6 / 7,2 | 0,83 / 0,93 / 0,94 |
-| `ta1` | 10 / 10 / 10 | 10 / 10 / 9,0 | 0,64 / 0,73 / 0,85 |
-| `zib54` | 10 / 10 / 10 | 10 / 10 / 9,6 | 0,66 / 0,73 / 0,89 |
-
-Nhận xét:
-- Mức nhẹ đủ 10 sự kiện ở mọi mạng. Mức nặng trên mạng nhỏ (`abilene`, `polska`, `nobel-us`) vẫn chỉ được 3–5 sự kiện. **Đã chọn chấp nhận** (2026-10-27): giữ kịch bản ngắn và báo cáo số sự kiện thực tế của từng mạng.
-- Nguyên nhân là cấu trúc đồ thị: không được đứt cạnh cầu, nên tổng số cạnh có thể đứt trong cả kịch bản không vượt $m - n + 1$ ($m$ cạnh, $n$ nút): `abilene` 4, `polska` 7, `nobel-us` 8, `brain` 6. Mức nặng kỳ vọng đứt khoảng 7–8 cạnh. Nới $\beta$ hay `*_top_frac` không gỡ được giới hạn này.
+- Mức nhẹ đủ 10 sự kiện ở mọi mạng. Mức nặng trên mạng nhỏ (`abilene`, `polska`, `nobel-us`) vẫn chỉ được 3–5 sự kiện. **Chấp nhận** (2026-10-27): giữ kịch bản ngắn và báo cáo số sự kiện thực tế của từng mạng.
+- Nguyên nhân là cấu trúc đồ thị: không được đứt cạnh cầu, nên tổng số cạnh có thể đứt trong cả kịch bản không vượt $m - n + 1$ ($m$ cạnh, $n$ nút): `abilene` 4, `polska` 7, `nobel-us` 8, `brain` 6. Mức nặng kỳ vọng đứt khoảng 7–8 cạnh. Đổi $\beta$ hay `*_top_frac` không gỡ được giới hạn này.
 - $z^\star_T$ vẫn thường trên 0,9 ở mức vừa và nặng: mạng sát bão hòa ở cuối kịch bản, nên bài toán không tách luồng có thể vô nghiệm ở đó (chưa đo).
 - Nâng `shutdown_top_frac` từ 0,25 lên 0,5 cho kết quả giống hệt trên `sun`, `abilene`, `polska`, `nobel-us`, `geant`; chỉ `ta1`, `zib54` đổi chút ít. Nâng mọi `*_top_frac` lên 1,0 làm sự kiện gần như vô hại (mức phá lời giải cũ trung vị còn 0–3%) mà $z^\star_T$ vẫn 0,8–0,97.
 - Chưa đo `ta2` và `brain`.
@@ -191,6 +155,53 @@ Nhận xét:
 
 - Mức độ "đau" của một cạnh hay UAV được đo bằng nghiệm LP, vốn cho phép tách luồng. Nó khác tải của lời giải không tách luồng, nhưng khác đều với mọi thuật toán nên không ảnh hưởng đến công bằng; vẫn nên ghi vào mục giả định mô hình của báo cáo (U7).
 - Sự kiện đến sau khi thuật toán trả lời xong ở lượt trước, không đến giữa lúc thuật toán đang chạy. Thời gian chạy đo riêng.
-- `*_top_frac` chưa có cơ sở riêng: `flow_top_frac` và `congestion_top_frac` đã nâng từ 0,25 lên 0,5 (2026-10-27) vì 0,25 làm kịch bản quá ngắn trên mạng nhỏ; `shutdown_top_frac` giữ 0,25 (đổi sang 0,5 gần như không khác). Đề xuất quét 0,1 / 0,25 / 0,5 trong phần độ nhạy.
+- `*_top_frac` (0,5 / 0,5 / 0,25) là chi tiết của bộ sinh sự kiện, tạm chốt cố định và không quét (2026-11-04, `docs/HYPERPARAMETERS.md` mục 2).
 - Mới chạy với SNDlib. Topology Zoo (REPETITA) chờ loader.
 - Thuật toán nào dùng chính LP này làm một phần của chính nó (ví dụ MILP làm baseline) vẫn công bằng, vì LP chỉ chọn sự kiện, không tính điểm; nhưng cần ghi rõ trong báo cáo.
+
+## 9. Quy tắc an toàn khi chọn sự kiện — [Đang chạy]
+
+Ba loại sự kiện (xem `README.md` mục 2): `link_failure`, `congestion`, `uav_shutdown`. Mỗi kịch bản có tối đa $T=10$ sự kiện, ba mức nhẹ / vừa / nặng; hệ số nghẽn trong khoảng 0,4–0,8 tùy mức (`configs/events.yaml`). Cách sinh chi tiết: các mục trước của tài liệu này.
+
+Quy tắc đã chốt:
+
+1. **Không bao giờ tắt UAV là nguồn hoặc đích của một luồng.** Cách thực hiện (câu 3, phương án B): chỉ mạng nào có UAV *chỉ làm trung chuyển* (không phải nguồn/đích của luồng nào) mới bật loại `uav_shutdown`, và chỉ chọn trong các UAV đó; mạng khác giữ nguyên dữ liệu và **không có** loại sự kiện này.
+   - Đo ở SNDlib: Chỉ 5/26 mạng có UAV trung chuyển (brain 33, ta2 23, zib54 12, sun 3, ta1 5). 21/26 mạng không có.
+   - Ở REPETITA: (luồng giữa mọi cặp nút) **Không mạng nào** có UAV trung chuyển, nên `uav_shutdown` không bao giờ xảy ra.
+2. **Sự kiện không được cắt đứt mạng** (U4): Không xóa cạnh cầu, không tắt điểm khớp, theo nghĩa không làm mất liên thông một cặp nút hiện còn liên thông. Mạng đã bị chia sẵn (R1-a, `docs/datasets/DATA_PREPARATION.md` mục 3) thì không làm chia thêm.
+3. **Số sự kiện thích ứng:** Dừng sớm khi mạng hết sự kiện an toàn, thay vì ép đủ 10.
+4. Báo cáo kết quả **tách theo loại sự kiện**, vì các mạng khác nhau có tập loại sự kiện khác nhau.
+
+### 9.1 Vì sao chọn phương án B cho quy tắc không tắt nguồn/đích
+
+Vấn đề: Ở **21/26** mạng SNDlib, mọi UAV đều là nguồn hoặc đích của ít nhất một luồng. Ba cách đã cân nhắc:
+
+| Cách | Mô tả | Hệ quả |
+|---|---|---|
+| A. Chia $\tau$ cho mọi mạng | Chọn ngẫu nhiên tỉ lệ $\tau$ số UAV làm đầu cuối; giữ luồng giữa các đầu cuối; chỉ tắt UAV còn lại | Mọi mạng thử được "tự ngắt", nhưng bớt phần lớn luồng |
+| B. Chỉ bật ở mạng có UAV trung chuyển thật | Mạng nào có UAV không phải nguồn/đích thì bật "tự ngắt"; mạng khác giữ nguyên, bỏ sự kiện này | Không đổi dữ liệu, nhưng chỉ 5/26 mạng SNDlib thử được "tự ngắt" |
+| C. Kết hợp | B làm thí nghiệm chính, A làm thí nghiệm riêng | Phức tạp nhất, nhiều bằng chứng nhất |
+
+**Đã chốt: B.** Hệ quả cần chấp nhận: "UAV tự ngắt" chỉ thử được ở 5/26 mạng SNDlib và ở không mạng REPETITA nào (luồng giữa mọi cặp UAV nên không có UAV chỉ trung chuyển). Khi báo cáo phải tách kết quả theo loại sự kiện.
+
+Số UAV chỉ trung chuyển ở 5 mạng SNDlib (đếm trên `data/raw/sndlib`):
+
+| Mạng | Số UAV | UAV chỉ trung chuyển | Tắt được mà không chia cắt mạng |
+|---|---|---|---|
+| `brain` | 161 | 33 (20%) | 24 |
+| `ta2` | 65 | 23 (35%) | 23 |
+| `zib54` | 54 | 12 (22%) | 12 |
+| `sun` | 27 | 3 (11%) | 3 |
+| `ta1` | 24 | 5 (21%) | 5 |
+
+Số liệu của cách A (không dùng nữa), đo trên 26 mạng, 20 lần chọn ngẫu nhiên mỗi mạng:
+
+| $\tau$ | Luồng còn lại (trung vị) | Số UAV trung chuyển (trung vị) | Mạng còn $\ge 50$ luồng |
+|---|---|---|---|
+| 0,3 | 8% | 18 | 10/26 |
+| 0,5 | 24% | 13 | 17/26 |
+| 0,7 | 49% | 8 | 20/26 |
+
+### 9.2 Hiện trạng code
+
+Cả bốn quy tắc đã cài trong `src/events/generator.py`, cùng quy tắc chặn sự kiện làm mạng không chở nổi hết lưu lượng (mục 5.1).
