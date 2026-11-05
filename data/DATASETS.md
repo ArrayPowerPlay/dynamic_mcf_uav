@@ -35,4 +35,17 @@ Cột "over(SP)": Tổng quá tải khi mọi luồng đi đường rẻ nhất 
 | zib54 | 54 | 81 | 80 | 1501 | 1.223e+04 | 484 | 2016 | 1.42 | 2.13e+03 |
 
 ## Topology Zoo / Internet2 / GEANT
-203 file GML đã tải về, chưa được xử lý (xem `docs/datasets/topology_zoo.md`).
+
+Nguồn chính của Topology Zoo là **REPETITA** (bộ `inverseCapacity`, 260 mạng, 251 dùng được sau khi xóa 9 mạng trống): có sẵn dung lượng và lưu lượng. **Chưa tải vào `data/raw/` và chưa có loader**; thống kê REPETITA nằm ở `docs/datasets/topology_zoo.md` mục 4.
+
+Các file GML đang có trong `data/raw/topology_zoo/` là bản **TopoHub** (203 mạng), chỉ để tham khảo, chưa được xử lý và không dùng làm nguồn chính. Chỉ có bản đồ (nút, tọa độ, chiều dài link), không có dung lượng hay lưu lượng. Số nút: nhỏ nhất 3, trung vị 22, lớn nhất 143; số link: nhỏ nhất 2, trung vị 28, lớn nhất 181.
+
+Internet2 và GEANT trong bản này (Internet2 là tên khác của Abilene). SNDlib cũng có `abilene` và `geant` (bảng trên), là các bản đang dùng.
+
+| File GML | Nút | Link |
+|---|---|---|
+| Abilene | 11 | 14 |
+| Geant2001 | 27 | 38 |
+| Geant2009 | 34 | 52 |
+| Geant2010 | 37 | 56 |
+| Geant2012 | 37 | 58 |
