@@ -6,6 +6,7 @@ Checks:
 - empty demand list returns empty Solution
 - unreachable demand is dropped (None path); params required; no overload even when a drop costs more
 - no time left -> greedy fallback; the budget includes candidate generation
+- greedy start (MIP-start emulation): a MILP result worse than greedy is not returned
 - old_solution argument is ignored (solve-from-scratch)
 - solution is accepted by evaluate with zero overload and zero invalid on a small sndlib instance
 """
@@ -174,3 +175,22 @@ def test_enforce_capacity_rechecks_loads_exactly_as_evaluate():
     chosen = [(4,), (4,), (4,)]
     _enforce_capacity(net, dem, chosen)
     assert evaluate(net, dem, Solution(tuple(chosen)), params=P).overload == 0.0
+
+
+def test_milp_picks_milp_when_it_is_better():
+    """Normal case: the optimal MILP result is at least as good as greedy and is the one returned."""
+    net, dem = square(), [Demand("a", 0, 2, 4.0), Demand("b", 0, 2, 4.0)]
+    res = solve(net, dem, params=P, k_paths=5)
+    assert res.status == "optimal" and res.meta["picked"] == "milp" and res.meta["fallback"] is None
+
+
+def test_milp_never_worse_than_greedy_start(monkeypatch):
+    """A (time-limited) MILP incumbent worse than the greedy start is replaced by the greedy solution."""
+    import src.algorithms.milp as m
+    from src.algorithms import greedy
+    net, dem = square(), [Demand("a", 0, 2, 4.0), Demand("b", 0, 2, 4.0)]
+    monkeypatch.setattr(m, "solve_model", lambda *a, **k: ({0: None, 1: None}, "time_limit"))  # drops all
+    res = m.solve(net, dem, params=P, k_paths=5)
+    g = greedy.solve(net, dem, params=P, k_paths=5).solution
+    assert res.meta["picked"] == "greedy" and res.meta["fallback"] is None and res.solution == g
+    assert evaluate(net, dem, res.solution, params=P).n_dropped == 0

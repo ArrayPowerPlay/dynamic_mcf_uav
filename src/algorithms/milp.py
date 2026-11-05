@@ -15,8 +15,15 @@ The relative margin `fit_tol` keeps HiGHS's feasibility tolerance from producing
 exact `overload == 0` test would flag; if one still appears after rounding, the smallest flows on the
 overloaded edge are dropped (`meta["repaired"]` counts them).
 
-Budget: `time_limit` covers candidate generation, model building and the solve. If the solver ends with no
-incumbent (or no time is left), the greedy solution (B1) is returned and `meta["fallback"] == "greedy"`.
+Starting point: the greedy solution (B1), built before the solve (a few ms; counted in the budget).
+scipy.optimize.milp has no MIP start, so, to emulate one, the better of the MILP result and the greedy
+solution is returned (Deb's rule on evaluate: feasible first, then objective; the churn term is left out
+because this baseline ignores the old solution). The result is therefore never worse than greedy, as with a
+real MIP start. `meta["picked"]` says which ("milp" or "greedy").
+
+Budget: `time_limit` covers candidate generation, the greedy start, model building and the solve. If the
+solver ends with no incumbent (or no time is left), the greedy solution is returned and
+`meta["fallback"] == "greedy"`.
 
 `solve_model` is the shared model builder: it can optimise only a subset of the demands (`free`) on top of
 fixed flows (`base_load`) and add a churn term (`old`, `lam`); milp_old.py (B4) uses those options.
@@ -36,7 +43,7 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 
 from ..core.candidates import CandidateSet, build_candidates
-from ..core.evaluate import EvalParams, load_in_demand_order
+from ..core.evaluate import EvalParams, evaluate, load_in_demand_order
 from ..core.network import Demand, Network, Path, Solution
 from ..core.utils import load_config
 from .base import SolveResult, require_full
@@ -176,15 +183,23 @@ def solve(
     cset = candidates if candidates is not None else build_candidates(network, demands, k_paths, old_solution)
     prior = candidates.build_time if candidates is not None else 0.0
     meta = {"n_candidates": int(cset.counts().sum()), "cand_time": cset.build_time, "fallback": None,
-            "repaired": 0}
+            "repaired": 0, "picked": "greedy"}
+    # greedy start (MIP-start emulation): also the fallback when the solver has no incumbent
+    start = greedy_route(network, demands, cset, load_config("configs/greedy.yaml")["fit_tol"])
     remaining = T - (time.perf_counter() - t_start + prior)
     chosen, status = solve_model(network, demands, cset, params.drop_penalty, remaining,
                                  cfg["mip_rel_gap"], fit_tol)
+    sol = start
     if chosen is None:
-        # no incumbent (out of time before the first solution, or numerical failure): greedy fallback
+        # no incumbent (out of time before the first solution, or numerical failure)
         meta["fallback"] = "greedy"
-        paths = list(greedy_route(network, demands, cset, load_config("configs/greedy.yaml")["fit_tol"]).paths)
     else:
         paths = [chosen[k] for k in range(n_dem)]
         meta["repaired"] = _enforce_capacity(network, demands, paths)
-    return SolveResult(Solution(tuple(paths)), time.perf_counter() - t_start + prior, status, (), 0, meta)
+        cand = Solution(tuple(paths))
+        r_cand = evaluate(network, demands, cand, None, params)
+        r_start = evaluate(network, demands, start, None, params)
+        # the MILP result replaces the greedy start only if it is no worse under Deb's rule
+        if (not r_cand.feasible, r_cand.objective) <= (not r_start.feasible, r_start.objective):
+            sol, meta["picked"] = cand, "milp"
+    return SolveResult(sol, time.perf_counter() - t_start + prior, status, (), 0, meta)
