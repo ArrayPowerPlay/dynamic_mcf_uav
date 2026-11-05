@@ -171,7 +171,7 @@ Loader `src/core/loaders/sndlib.py` đọc `NODES`, `LINKS`, `DEMANDS` và bỏ 
 | `demand_value`, hai đầu demand | Có | Có |
 | `routing_unit`, `max_path_length` | Không | Không |
 
-Một số quyết định về các trường đang bỏ qua (module nào, dung lượng lắp sẵn, giới hạn hop) **chưa chốt**; xem `UAV_MODEL.md` mục 3 và `docs/TASKS.md` (D6b).
+Các quyết định về trường bị bỏ qua đã chốt: chỉ dùng module đầu tiên (D6a) và không áp giới hạn số chặng `max_path_length` (D6b, `DECISION_LOG.md` mục 18); xem `UAV_MODEL.md` mục 3.
 
 ## 7. Vì sao dữ liệu thô không dùng thẳng được
 

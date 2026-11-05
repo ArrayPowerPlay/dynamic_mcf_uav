@@ -9,21 +9,18 @@ Khác nhau giữa hai file:
 | `docs/TASKS.md` (file này) | Việc đang chờ: cần chốt, cần đo, cần cài |
 | `docs/DECISION_LOG.md` | Quyết định đã đưa ra và những gì đã làm, kèm lý do |
 
-Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-05.
+Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
 
 ## 1. Cần bạn chốt
 
-| # | Việc | Bối cảnh | Đề xuất của tôi |
-|---|---|---|---|
-| D9 | **Ngân sách mỗi sự kiện** (`time_limit`, `max_evals`) | Phải chốt trước khi chỉnh GA (`HYPERPARAMETERS.md` mục 3) | Chưa có; cần chạy thử V13 trước |
-| D10 | **Danh sách tập chỉnh / tập test** | 7 mạng chỉnh, 18 mạng test (`HYPERPARAMETERS.md` mục 5.1). Cách tách theo mạng đã chốt | Như danh sách trong file |
-| D11 | **Lưới chỉnh GA** (phần còn lại của D11; các tham số cố định đã chốt 2026-11-05) | `pop_size` $\{20, 50, 100\}$ × `mutation_genes` $\{1, 2, 4\}$, tùy chọn `cheap_bias` $\{0{,}3;\ 0{,}5;\ 0{,}7\}$ (`HYPERPARAMETERS.md` mục 5.2) | Như trong file |
-| D20 | **Lọc mạng REPETITA: mạng quá lớn và số mạng mỗi cỡ** | Đã chốt: 1 ma trận ngẫu nhiên mỗi mạng (`make_rng(seed, 5)`); bỏ bản chụp trùng theo phương án (b); lọc bằng script khi tải (`DATA_PREPARATION.md` mục 4). Đã chốt 2026-11-05 (a): mạng quá lớn cỡ `brain` = loại hẳn mạng trên 2000 luồng khỏi thí nghiệm chính (D22) và thí nghiệm scalability riêng trên `brain` (D23, `DECISION_LOG.md` mục 23); script lọc dùng ngưỡng 2000. Còn chờ: (b) số mạng mỗi cỡ (đề xuất 10 / 10 / 10); (c) cỡ thí nghiệm độ nhạy/ablation (đề xuất mức "vừa", khoảng 6 mạng test) | Xem trả lời 2026-11-05 |
+Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã chốt 2026-11-05, ghi ở `DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
 
 **Chốt sau** (bạn quyết định 2026-11-05):
 
 | # | Việc | Khi nào chốt |
 |---|---|---|
+| D9 | **Ngân sách mỗi sự kiện** (`time_limit`, `max_evals`) | Phải chốt trước khi chỉnh GA (`HYPERPARAMETERS.md` mục 3). Hiện đặt tạm 30 s và 5000 lần gọi fitness | Sau khi chạy thử V13 (1 mạng, 1 seed) để biết thời gian thật |
+| D11 | **Lưới chỉnh GA** (các tham số cố định đã chốt 2026-11-05) | `pop_size` $\{20, 50, 100\}$ × `mutation_genes` $\{1, 2, 4\}$, tùy chọn `cheap_bias` $\{0{,}3;\ 0{,}5;\ 0{,}7\}$ (`HYPERPARAMETERS.md` mục 5.2). Chạy lưới 9 cấu hình × 12 mạng chỉnh (7 SNDlib + 5 Zoo, D10) × 5 seed × 10 sự kiện × 30 s tốn tối đa khoảng 45 giờ máy (27 cấu hình: khoảng 135 giờ) | Sau D9, cùng lúc với I12 |
 | D15 | **Xác nhận các lựa chọn tôi tự đặt khi cài baseline**: (1) GA có lời giải greedy trong quần thể đầu; (2) greedy và MILP từ chối luồng vừa khít dung lượng (`fit_tol`); (3) GA tự cài bằng NumPy, không dùng DEAP; (4) GA và B4 chọn lời giải theo luật Deb (khả thi trước) thay vì tăng hệ số phạt; (5) B2 thử định tuyến lại luồng đã bị bỏ ở bước trước; (6) B2 không đổi đường của luồng còn hợp lệ; (7) B4 làm cả hai chế độ `fix` và `churn`; (8) B4 trả lời giải tốt hơn giữa MILP và B2. Chi tiết: `DECISION_LOG.md` mục 6, 7, 9, 10 | Sau khi cài và chạy thử từng thuật toán |
 
 ## 2. Cần đo
@@ -45,13 +42,9 @@ Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn th
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| I1 | Tải REPETITA vào `data/raw/`, ghi sha256 vào `MANIFEST.json` | D1 đã duyệt 2026-11-05. Ghim commit `9426854a948663a363b8afaad1417e95b188ec4d`, chỉ lấy `2016TopologyZooUCL_inverseCapacity` (khoảng 62 MB) |
-| I2 | Loader REPETITA (`src/core/loaders/`) | D1 đã duyệt 2026-11-05. Bỏ nút (0, 0), gộp cạnh có hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh, 1 instance mỗi mạng được chọn (`DATA_PREPARATION.md` mục 4) |
-| I6 | Thêm nguồn dữ liệu REPETITA và các ma trận lưu lượng vào `configs/` | Sau I2 |
-| I7 | Test cho loader REPETITA | Bỏ nút (0, 0), gộp cạnh, bỏ luồng giữa các mảnh, tên instance, script lọc chọn đúng và tái lập được |
-| I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | Sau D9, D10 |
+| I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | Sau D9, D11 (D10 đã chốt) |
 | I19 | Tính $\lambda$ theo $\bar c$ (chi phí trung bình một luồng của lời giải ban đầu) cho mỗi kịch bản | D12 chốt 2026-11-05 (`HYPERPARAMETERS.md` mục 2); cần trước thí nghiệm Pha 2 |
-| I13 | `src/experiments/`: chạy 20 seed (D13), kiểm định thống kê, lưu CSV, vẽ hình | Mỗi thuật toán chạy chuỗi sự kiện của riêng nó (`PATH_REPRESENTATION.md` mục 7) |
+| I13 | `src/experiments/`: chạy 20 seed (D13), kiểm định thống kê, lưu CSV, vẽ hình | Mỗi thuật toán chạy chuỗi sự kiện của riêng nó (`PATH_REPRESENTATION.md` mục 7). Mỗi kịch bản chạy mỗi thuật toán một lần, seed thuật toán = chỉ số seed kịch bản (`DECISION_LOG.md` mục 25) |
 | I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
 | I15 | Mở rộng "vùng lân cận" của B4 `fix` (thả thêm luồng dùng chung cạnh với luồng hỏng) | Tùy chọn |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |

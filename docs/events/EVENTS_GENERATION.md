@@ -118,11 +118,11 @@ Quy ước:
 Tạo bằng một lệnh:
 
 ```
-uv run python scripts/make_scenarios.py --dataset sndlib --n-seeds 30
+uv run python scripts/make_scenarios.py --dataset sndlib --n-seeds 20
 # tùy chọn: --instances abilene geant   --severities light heavy   --first-seed 0
 ```
 
-`--n-seeds` bắt buộc ghi rõ (số seed chưa chốt). `--dataset topology_zoo` hiện báo lỗi vì loader REPETITA chưa có; khi có, file sẽ nằm ở `data/scenarios/topology_zoo/`.
+`--n-seeds` là số **chuỗi sự kiện** khác nhau cho mỗi mạng và mỗi mức (không phải seed của dữ liệu: mạng, ma trận lưu lượng và danh sách mạng được chọn là cố định, `--instance-seed 0`). Thí nghiệm chính dùng 20 (D13). `--dataset topology_zoo` đọc các mạng trong `data/raw/repetita/SELECTION.json` (tạo bằng `scripts/select_repetita.py`, D20b đã chốt); file nằm ở `data/scenarios/topology_zoo/<mạng>#<ma trận>/`.
 
 ## 7. Kiểm thử và số đo
 
@@ -156,7 +156,7 @@ Nhận xét:
 - Mức độ "đau" của một cạnh hay UAV được đo bằng nghiệm LP, vốn cho phép tách luồng. Nó khác tải của lời giải không tách luồng, nhưng khác đều với mọi thuật toán nên không ảnh hưởng đến công bằng; vẫn nên ghi vào mục giả định mô hình của báo cáo (U7).
 - Sự kiện đến sau khi thuật toán trả lời xong ở lượt trước, không đến giữa lúc thuật toán đang chạy. Thời gian chạy đo riêng.
 - `*_top_frac` (0,5 / 0,5 / 0,25) là chi tiết của bộ sinh sự kiện, tạm chốt cố định và không quét (2026-11-04, `docs/HYPERPARAMETERS.md` mục 2).
-- Mới chạy với SNDlib. Topology Zoo (REPETITA) chờ loader.
+- Mới sinh file kịch bản cho SNDlib. REPETITA: loader đã có, `SELECTION.json` đã có (65 mạng, cả 65 dựng được instance và hiệu chuẩn đúng $\rho$); chưa chạy `make_scenarios.py --dataset topology_zoo`.
 - Thuật toán nào dùng chính LP này làm một phần của chính nó (ví dụ MILP làm baseline) vẫn công bằng, vì LP chỉ chọn sự kiện, không tính điểm; nhưng cần ghi rõ trong báo cáo.
 
 ## 9. Quy tắc an toàn khi chọn sự kiện — [Đang chạy]

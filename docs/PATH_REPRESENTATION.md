@@ -60,7 +60,7 @@ Hàm **không nhận tên thuật toán, ngân sách, hạt giống ngẫu nhiê
 1. **Cùng đầu vào thì cùng đầu ra.** Hai thuật toán gọi hàm với cùng ba dữ kiện nhận về hai danh sách giống hệt nhau, từng đường, từng thứ tự.
 2. **Thuật toán không được sửa danh sách.** Thuật toán chỉ chọn chỉ số; không thêm đường (kể cả đường "tốt hơn" nó tự tìm ra), không bớt đường.
 3. **Thuật toán giải từ đầu cũng nhận đường cũ.** MILP và GA từ đầu cũng có đường cũ trong danh sách; chúng chỉ không *ưu tiên* nó. Nhờ vậy so sánh công bằng và churn đo trên cùng một tập.
-4. **Danh sách tính vào runtime của mọi thuật toán** (`CandidateSet.build_time` được cộng vào `runtime` và vào `time_limit`). Thuật toán nào cũng trả cùng chi phí dựng đường.
+4. **Thời gian dựng danh sách tính riêng, không trừ vào `time_limit`** (D24, chốt 2026-11-05, áp cho mọi thí nghiệm; ghi ở cột riêng như `path_set_time`). Thuật toán nào cũng dùng chung danh sách nên chi phí dựng giống nhau. *Code chưa theo:* hiện `CandidateSet.build_time` vẫn được cộng vào `runtime` và `time_limit`; việc sửa ở `TASKS.md` I21.
 
 Hệ quả cho báo cáo: kết quả "tối ưu" của MILP là tối ưu **trong tập đường này** ($k$\_paths $=10$), không phải tối ưu thật của bài toán. Mạng đông có thể cần nhiều hơn 10 đường mỗi luồng. $K$ được quét ở thí nghiệm độ nhạy.
 
