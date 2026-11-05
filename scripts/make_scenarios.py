@@ -1,6 +1,6 @@
 """Generate and store event scenarios (data/scenarios/<dataset>/<instance>/<severity>_seed<k>.json).
 
-Usage: python scripts/make_scenarios.py --dataset sndlib --n-seeds 30 [--instances abilene geant]
+Usage: python scripts/make_scenarios.py --dataset sndlib --n-seeds 20 [--instances abilene geant]
        [--severities light medium heavy] [--first-seed 0] [--instance-seed 0]
 
 Existing files are skipped (never overwritten). The LP of the unchanged network is solved once per
