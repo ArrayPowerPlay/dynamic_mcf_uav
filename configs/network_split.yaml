@@ -1,0 +1,23 @@
+# Split of networks into tuning set and test set (docs/HYPERPARAMETERS.md section 5.1; decided 2026-11-05, D10).
+# Tuning set: GA tuning + sensitivity + ablation (never in the main results table).
+# Test set: every other usable network of the selection (main results table only).
+# `brain` (SNDlib) is excluded from both: it is used only by the scalability experiment (D22, D23).
+tuning:
+  sndlib:
+    - polska
+    - abilene
+    - france
+    - nobel-eu
+    - geant
+    - germany50
+    - ta2
+  topology_zoo:            # instance name = <network>#<traffic matrix>, as in data/raw/repetita/SELECTION.json
+    - Globalcenter#2       # small, 72 flows
+    - Telecomserbia#0      # small, 30 flows
+    - Belnet2010#2         # medium, 342 flows
+    - Sunet#4              # medium, 600 flows
+    - Roedunet#2           # large, 1560 flows
+    # drawn with make_rng(0, 6), stratified 2 small / 2 medium / 1 large, from the 65 selected networks
+excluded:
+  sndlib:
+    - brain
