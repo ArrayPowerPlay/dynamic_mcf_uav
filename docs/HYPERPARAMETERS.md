@@ -121,14 +121,14 @@ Greedy (B1) và MILP không có tham số thuộc nhóm C.
 
 Chia các mạng thành hai tập **không trùng nhau**:
 
-- **Tập chỉnh** (vai trò "val"): chỉ dùng để chọn tham số nhóm C. Kết quả trên tập này **không** vào bảng kết quả chính (có thể để ở phụ lục).
-- **Tập test**: chỉ dùng để báo cáo kết quả chính. Không được nhìn vào tập này khi chọn tham số.
+- **Tập chỉnh** (vai trò "val"): dùng để chọn tham số nhóm C, **và** để chạy phân tích độ nhạy (mục 6) và ablation (chốt gộp chung 2026-11-05, `DECISION_LOG.md` mục 25). Kết quả trên tập này **không** vào bảng kết quả chính (để ở phụ lục hoặc mục phân tích).
+- **Tập test**: chỉ dùng để báo cáo kết quả chính. Không được nhìn vào tập này khi chọn tham số hay khi quyết định giữ/bỏ một thành phần sau ablation.
 
 Không cần tập "train" như khi huấn luyện mô hình AI: GA không học trọng số, nên việc chỉnh tham số đã gánh vai trò của cả train lẫn val.
 
 Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập test **chưa từng xuất hiện** khi chỉnh. Nếu thuật toán vẫn tốt trên những mạng này thì tham số đã chọn không chỉ "hợp" với vài bản đồ quen thuộc.
 
-**Tập chỉnh đề xuất (7 mạng SNDlib).** Đây là các mạng ta đã nhìn kết quả khi ra quyết định thiết kế: 6 mạng dùng để so luật đuổi của B2 (`DECISION_LOG.md` mục 11) và các mạng dùng khi đo thử GA, MILP (`abilene`, `germany50`, `ta2`; mục 8). Đưa chúng vào tập chỉnh giữ cho tập test hoàn toàn "chưa bị nhìn":
+**Tập chỉnh (Chốt 2026-11-05, 12 mạng = 7 SNDlib + 5 Topology Zoo).** Phần SNDlib là các mạng ta đã nhìn kết quả khi ra quyết định thiết kế: 6 mạng dùng để so luật đuổi của B2 (`DECISION_LOG.md` mục 11) và các mạng dùng khi đo thử GA, MILP (`abilene`, `germany50`, `ta2`; mục 8). Đưa chúng vào tập chỉnh giữ cho tập test hoàn toàn "chưa bị nhìn":
 
 | Cỡ (số luồng $K$) | Tập chỉnh | Tập test |
 |---|---|---|
@@ -136,7 +136,17 @@ Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập
 | Vừa ($200 \le K < 1000$) | `france` (300), `nobel-eu` (378), `geant` (462), `germany50` (662) | `atlanta` (210), `newyork` (240), `ta1` (396), `india35` (595), `janos-us` (650), `norway` (702), `pioro40` (780) |
 | Lớn ($K \ge 1000$) | `ta2` (1869) | `cost266` (1332), `giul39` (1471), `janos-us-ca` (1482), `zib54` (1501) |
 
-Tổng: 7 mạng chỉnh, 18 mạng test. `brain` (14311 luồng) không dùng ở thí nghiệm chính (D8, D22; `DECISION_LOG.md` mục 19, 23); chỉ dùng ở thí nghiệm scalability (D23). Khi có loader Topology Zoo, đề xuất đưa toàn bộ vào tập test.
+**Phần Topology Zoo (REPETITA).** Trong 65 mạng đã chọn (`data/raw/repetita/SELECTION.json`), 5 mạng vào tập chỉnh: bốc ngẫu nhiên có phân tầng (2 nhỏ, 2 vừa, 1 lớn; `make_rng(0, 6)`, bốc từ danh sách 65 mạng): `Globalcenter#2` (72 luồng), `Telecomserbia#0` (30), `Belnet2010#2` (342), `Sunet#4` (600), `Roedunet#2` (1560). 60 mạng còn lại vào tập test.
+
+| Nguồn | Tập chỉnh | Tập test |
+|---|---|---|
+| SNDlib | 7 | 18 |
+| Topology Zoo | 5 | 60 |
+| Tổng | 12 | 78 |
+
+`brain` (14311 luồng) không dùng ở thí nghiệm chính (D8, D22; `DECISION_LOG.md` mục 19, 23); chỉ dùng ở thí nghiệm scalability (D23). Danh sách nằm ở `configs/network_split.yaml`.
+
+**Hệ quả của việc gộp chung.** Tham số GA được chỉnh trên đúng các mạng này, nên con số tuyệt đối ở độ nhạy và ablation hơi lạc quan; cái cần đọc là xu hướng giữa các mức. B3 và WIR-GA dùng cùng tham số (mục 5.3) nên so sánh giữa chúng vẫn công bằng. Kết luận chính (ví dụ "WIR-GA tốt hơn B3") chỉ dựa trên tập test. Hạn chế: `LIMITATION.md` E8.
 
 ### 5.2 Các bước
 
@@ -155,7 +165,7 @@ WIR-GA **dùng lại** tham số GA đã chỉnh cho B3, và chỉ chỉnh thêm
 
 ## 6. Phân tích độ nhạy
 
-Chạy trên **tập test**, mỗi lần đổi **một** tham số, các tham số khác giữ mặc định:
+Chạy trên **tập chỉnh** (12 mạng, mục 5.1; gộp chung với ablation), mỗi lần đổi **một** tham số, các tham số khác giữ mặc định:
 
 | Tham số | Các mức | Mặc định |
 |---|---|---|

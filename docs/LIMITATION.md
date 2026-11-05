@@ -27,7 +27,7 @@ Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu kh
 | L2 | Dữ liệu được chỉnh: co lưu lượng theo $\rho$, gộp cạnh có hướng, bỏ luồng giữa hai mảnh không nối nhau | Instance không còn là dữ liệu gốc; so trực tiếp với kết quả công bố trên SNDlib/REPETITA không được | Không đặt được kết quả cạnh các con số trong paper khác | Giả định 4; nêu rõ chỉnh sửa (giấy phép CC BY 4.0 yêu cầu) |
 | L3 | Dung lượng SNDlib = **module đầu tiên** | Bỏ qua dung lượng lắp sẵn và các module lớn hơn | Dung lượng mỗi link nhỏ hơn mạng thật; được bù một phần nhờ hiệu chuẩn $\rho$ | Mục 17 (D6a) |
 | L4 | Xóa nút REPETITA ở tọa độ (0, 0) | Mất các luồng có đầu mút ở những nút này: trung vị 36% số luồng ở 169 mạng | Instance REPETITA nhỏ hơn và có thể dễ hơn dữ liệu gốc | Mục 16 (D14); giả định 9 |
-| L5 | Giữ nguyên nút trùng vị trí | 89/251 mạng có link gần như miễn phí (tọa độ chỉ chính xác đến mức thành phố) | Tổng chi phí ở các mạng như `Marnet`, `Bren`, `Rhnet`, `Switch` thấp hơn thực tế | Mục 2 (R4-a); giả định 7 |
+| L5 | Giữ nguyên nút trùng vị trí; nhưng thay mạng bị bốc mà có từ 25% link ngắn hơn 30 m (D25) | 89/251 mạng có link gần như miễn phí (tọa độ chỉ chính xác đến mức thành phố). Mạng bị thay đều thuộc loại tọa độ thô, nên tập chọn lệch về mạng có tọa độ chi tiết; ngưỡng 25% chọn tay | Mạng có 10–25% link gần miễn phí vẫn còn (cao nhất 19%); kết luận chỉ chắc cho mạng có tọa độ đủ chi tiết | Mục 2 (R4-a); `DECISION_LOG.md` mục 26; `SELECTION.json` ghi các mạng bị thay |
 | L6 | Chiếu tọa độ azimuthal equidistant | Chỉ gần đúng ở mạng trải rất rộng: 6/244 mạng còn sai lệch độ dài trên 5% | Chi phí ($\propto d^2$) ở các mạng đó lệch | `PROJECTION.md` mục 5 |
 | L7 | Bỏ giới hạn số chặng của SNDlib | Ở `dfn-gwin`, giới hạn này loại 68% đường ứng viên; bỏ đi thì mạng này không còn là bài toán gốc | Instance `dfn-gwin` dễ hơn bản gốc | Mục 18 (D6b); giả định 11 |
 | L8 | REPETITA: **1 ma trận lưu lượng** mỗi mạng, bốc ngẫu nhiên (thay vì cả 5) | Mất phần biến thiên giữa các ma trận của cùng một mạng (tương quan trung vị chỉ 0,42) | Kết quả mỗi mạng phụ thuộc ma trận được bốc | Mục 20; seed cố định (`make_rng(seed, 5)`) để tái lập |
@@ -41,7 +41,7 @@ Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu kh
 |---|---|---|---|---|
 | S1 | Sự kiện không tắt nguồn/đích của luồng và không cắt đứt mạng | Nhẹ hơn thảm họa thật, nơi cả vùng có thể mất liên lạc | Kết luận chỉ áp cho mức hư hại "còn cứu được" | Mục 2 (U3, U4); giả định 5 |
 | S2 | **Quy tắc chặn**: sự kiện làm LP phải bỏ thêm luồng hoặc quá tải thêm thì bị từ chối | Kịch bản có thể ngắn hơn 10 sự kiện; ở mức nặng, `abilene`, `polska`, `nobel-us` chỉ có 3–5 sự kiện | Số sự kiện khác nhau giữa các mạng; mạng nhỏ đóng góp ít trạng thái hơn | Mục 14; báo cáo số sự kiện thực tế |
-| S3 | `uav_shutdown` chỉ bật ở mạng có UAV chỉ làm trung chuyển | Chỉ 5/26 mạng SNDlib và **không mạng REPETITA nào** có loại sự kiện này | Bằng chứng về sự kiện "hết pin" yếu, cỡ mẫu nhỏ | Mục 2 (phương án B); báo cáo tách theo loại sự kiện; V10 |
+| S3 | `uav_shutdown` chỉ bật ở mạng có UAV chỉ làm trung chuyển | Chỉ 5/26 mạng SNDlib (`brain`, `ta2`, `zib54`, `sun`, `ta1`) và **không mạng REPETITA nào** có loại sự kiện này, vì ở các mạng khác mọi UAV đều là nguồn hoặc đích của luồng. Trong thí nghiệm chính chỉ còn **3 mạng test** (`sun`, `ta1`, `zib54`): `brain` bị loại (D22), `ta2` nằm trong tập chỉnh (D10) | Bằng chứng về sự kiện "hết pin" yếu, cỡ mẫu rất nhỏ (3 mạng); kiểm định thống kê riêng cho loại này gần như không có sức mạnh | Mục 2 (phương án B); báo cáo tách theo loại sự kiện; V10 |
 | S4 | Chọn đối tượng sự kiện theo tải của **LP tham chiếu** | Sự kiện không nhắm vào chỗ yếu của lời giải từng thuật toán | Công bằng giữa các thuật toán, nhưng chưa phải trường hợp xấu nhất cho từng thuật toán | Mục 5 |
 | S5 | Mức tải chính của thí nghiệm động $\rho = 0{,}4$ | Mạng còn rộng chỗ; ở $\rho$ cao kịch bản bị quy tắc chặn cắt ngắn | Kết luận chính nói về mạng chưa chật; mạng chật chỉ thấy ở phần quét $\rho \in \{0{,}6;\ 0{,}8\}$ | Mục 2 |
 | S6 | `*_top_frac` cố định 0,5 / 0,5 / 0,25; khoảng $\beta$ cố định | Không quét | Không biết kết quả nhạy thế nào với cách chọn đối tượng sự kiện | Mục 14, 15 |
@@ -66,25 +66,24 @@ Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu kh
 | B4 | B4-fix không dời các luồng đang có đường hợp lệ | Vùng sửa hẹp | Cải thiện so với B2 chỉ nhờ xếp tối ưu các luồng hỏng | Mục 10; I15 (mở rộng, tùy chọn) |
 | B5 | B2 không đổi đường của luồng còn hợp lệ; đuổi luồng lớn nhất trước | Không tối ưu chi phí; luật đuổi chưa đo lại ở cấu hình sự kiện hiện tại | Chi phí của B2 có thể tăng dần qua các sự kiện (chưa đo) | Mục 9, 11; V12 |
 | B6 | Các lựa chọn tự đặt khi cài baseline (greedy trong quần thể đầu của GA, `fit_tol`, luật Deb, ...) | Chưa được xác nhận | Có thể phải chạy lại nếu đổi | `TASKS.md` D15 |
-| B7 | Lưới chỉnh GA nhỏ (`pop_size` × `mutation_genes`, tùy chọn `cheap_bias`), chỉnh trên 7 mạng riêng | Không chỉnh các tham số cố định; GA có thể chưa ở cấu hình tốt nhất | Thuật toán dựa trên GA (B3, WIR-GA) có thể bị đánh giá thấp | `HYPERPARAMETERS.md` mục 5; D11 |
+| B7 | Lưới chỉnh GA nhỏ (`pop_size` × `mutation_genes`, tùy chọn `cheap_bias`), chỉnh trên 12 mạng riêng (7 SNDlib + 5 Zoo) | Không chỉnh các tham số cố định; GA có thể chưa ở cấu hình tốt nhất | Thuật toán dựa trên GA (B3, WIR-GA) có thể bị đánh giá thấp | `HYPERPARAMETERS.md` mục 5; D11 |
 
 ## 6. Thiết kế thí nghiệm và thống kê
 
 | # | Quyết định | Hạn chế | Ảnh hưởng tới kết quả | Giảm nhẹ / ghi ở đâu |
 |---|---|---|---|---|
 | E1 | 20 seed sự kiện (mức thấp nhất của khoảng 20–30 trong đề) | Trung bình mỗi mạng kém chính xác hơn 30 seed | Độ tin cậy mỗi mạng thấp hơn chút; sức mạnh kiểm định gần như không đổi vì đơn vị là mạng | Mục 17 (D13) |
-| E2 | Đơn vị thống kê là **mạng** | Số mẫu = số mạng test (18 SNDlib + khoảng 30 REPETITA), không phải số lần chạy | Khó thấy khác biệt nhỏ giữa các thuật toán | Mục 1 |
-| E3 | Tách tập chỉnh / tập test theo mạng (7 mạng chỉnh) | 7 mạng chỉnh không vào bảng kết quả chính | Tập test SNDlib nhỏ hơn | Mục 15; D10 |
+| E2 | Đơn vị thống kê là **mạng** | Số mẫu = số mạng test (18 SNDlib + 60 Topology Zoo = 78 mạng), không phải số lần chạy | Khó thấy khác biệt nhỏ giữa các thuật toán | Mục 1 |
+| E3 | Tách tập chỉnh / tập test theo mạng (12 mạng chỉnh: 7 SNDlib + 5 Topology Zoo; D10) | 12 mạng chỉnh không vào bảng kết quả chính; tập test lệch về Zoo (60 so với 18 SNDlib) | Tập test SNDlib nhỏ hơn; kết quả gộp thiên về kiểu mạng Zoo | Mục 15, 25; báo cáo chia bảng theo nguồn bên cạnh bảng gộp |
 | E4 | Ngân sách là **thời gian thật** 30 s mỗi sự kiện | Số đo trên máy này (WSL) dao động khoảng 2 lần giữa các ngày; kết quả phụ thuộc máy | Khó tái lập chính xác; so sánh có nhiễu do máy | Chạy mọi thuật toán trên cùng máy; ghi số lần gọi fitness bên cạnh thời gian |
 | E5 | Phần lớn số đo làm căn cứ chỉ chạy **một seed** | Các ngưỡng, ước tính thời gian có thể lệch | Một số quyết định (ngưỡng, ngân sách) có thể phải xem lại | V13 trước khi chạy thật; `DATA_PREPARATION.md` mục 7 |
 | E6 | Script đo tạm nằm ngoài repo | Chưa tái lập được các số đo căn cứ bằng một lệnh | Người khác không kiểm lại được số đo | I17 |
 | E7 | Thí nghiệm scalability: một bản đồ (`brain`, 161 nút), số luồng 1000–14.311, mức "vừa", **5–10 seed**, chỉ các thuật toán chính (D23) | Ít seed hơn thí nghiệm chính (20); một bản đồ nên không tổng quát về hình dạng mạng; chưa đo thời gian chạy thật (ước tính 15–30 giờ) | Kết luận về cỡ lớn chỉ áp cho mạng giống `brain`; sức mạnh kiểm định thấp hơn | Mục 23 (D23); báo cáo ghi rõ lý do dùng ít seed |
+| E8 | Chỉnh GA, độ nhạy và ablation **dùng chung** một tập 12 mạng (chốt 2026-11-05) | Tham số GA đã được chỉnh trên chính các mạng này | Con số tuyệt đối ở độ nhạy và ablation hơi lạc quan; xu hướng giữa các mức vẫn đáng tin. So sánh B3 với WIR-GA vẫn công bằng vì cùng tham số | `HYPERPARAMETERS.md` mục 5.1; báo cáo ghi rõ; kết luận chính chỉ dựa trên tập test |
+| E9 | Mỗi kịch bản chạy mỗi thuật toán **một lần**, seed thuật toán = chỉ số seed kịch bản (chốt 2026-11-05) | Không đo riêng độ dao động giữa hai lần chạy GA của cùng một kịch bản | Độ biến thiên của GA và của chuỗi sự kiện lẫn vào nhau; kiểm định gom theo mạng nên ít ảnh hưởng | Mục 25 |
+| E10 | Độ nhạy và ablation dùng **10 seed** (chốt 2026-11-05; X3 cũ) | Thấp hơn con số 20–30 trong đề; mỗi mạng có ít chuỗi sự kiện hơn thí nghiệm chính | Độ tin cậy mỗi mạng thấp hơn; vì đơn vị thống kê là mạng (12 mạng) nên sức mạnh kiểm định giảm ít | Báo cáo giải thích lý do (tốn máy); kết luận chính dùng 20 seed trên tập test |
+| E11 | Số mạng Topology Zoo mỗi cỡ: 25 / 30 / 10 (chốt 2026-11-05; X4 cũ) | Chỉ dùng 65 trong 181 mạng còn sau lọc (251 mạng dùng được) | Kết quả phụ thuộc tập mạng được bốc | Mục 24; bốc ngẫu nhiên có seed, chạy lại cho đúng kết quả cũ |
 
 ## 7. Quyết định đang bàn: hạn chế sẽ phát sinh
 
-(X1, X2 đã chốt ngày 2026-11-05 và chuyển thành L10, P5, E7; còn lại hai quyết định dưới đây.)
-
-| # | Đang bàn | Hạn chế nếu chọn |
-|---|---|---|
-| X3 | Thí nghiệm phụ (độ nhạy, ablation) dùng **10 seed** (scalability đã chốt ở E7) | Thấp hơn con số 20–30 trong đề; phải giải thích trong báo cáo |
-| X4 | Số mạng REPETITA mỗi cỡ (đề xuất 10 / 10 / 10) | Chỉ dùng khoảng 30/251 mạng; kết quả phụ thuộc tập mạng được bốc |
+Hiện không có quyết định nào đang bàn. (X1–X4 đã chốt ngày 2026-11-05 và chuyển thành L10, P5, E7, E10, E11.) Khi có quyết định mới đang bàn, thêm dòng vào đây với mã X.

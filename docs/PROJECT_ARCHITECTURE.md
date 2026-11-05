@@ -8,8 +8,8 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
 
 ```
  data/raw/*            file dataset gốc: SNDlib .txt (đang chạy);
-                       REPETITA .graph/.demands, nguồn Topology Zoo (chưa tải về)
-      |  loaders/*.py  chỉ đọc cú pháp file (REPETITA: chưa viết)
+                       REPETITA .graph/.demands, nguồn Topology Zoo (260 file `.graph` đã tải về `data/raw/repetita/`; `.demands` tải sau khi chọn mạng)
+      |  loaders/*.py  chỉ đọc cú pháp file (SNDlib, REPETITA)
       v
   RawNetwork           nút có tên + tọa độ, link vô hướng, demand
       |  uav.py        mô hình hóa: tọa độ km, cost, capacity, lưu lượng
@@ -80,7 +80,7 @@ dynamic_mcf_uav/
 | `network.py` | Kiểu dữ liệu `Network`, `Demand`, `Solution`. `Network` bất biến; sự kiện tạo bản sao mới bằng `with_changes`. |
 | `loaders/base.py` | `RawNetwork`, `RawLink`, `RawDemand`: dạng trung gian, không phụ thuộc định dạng file. |
 | `loaders/sndlib.py` | Đọc định dạng SNDlib native (NODES, LINKS, DEMANDS). Bỏ qua META và ADMISSIBLE_PATHS. |
-| `loaders/repetita.py` | **Chưa có.** Đã chốt: đọc `.graph` và `.demands` của REPETITA (bộ `inverseCapacity`), bỏ nút ở tọa độ (0, 0), gộp hai cạnh có hướng thành một link vô hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh không nối nhau, sinh 1 instance cho mỗi mạng được chọn (một ma trận chọn ngẫu nhiên; `DATA_PREPARATION.md` mục 4). |
+| `loaders/repetita.py`, `loaders/repetita_select.py`, `scripts/select_repetita.py`, `configs/repetita.yaml` | **Đã cài (2026-11-05).** `repetita.py` đọc `.graph` và `.demands` của REPETITA (bộ `inverseCapacity`), bỏ nút ở tọa độ (0, 0), gộp hai cạnh có hướng thành một link vô hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh không nối nhau, đặt tên instance `<mạng>#<ma trận>`. `repetita_select.py` (không đọc file) lọc mạng rỗng, không luồng, quá 2000 luồng, bản chụp trùng, rồi bốc mạng theo cỡ và một ma trận mỗi mạng, và thay mạng có từ 25% link gần miễn phí (D25); `select_repetita.py` tải file và ghi `SELECTION.json` (`DATA_PREPARATION.md` mục 4). `make_scenarios.py --dataset topology_zoo` đọc `SELECTION.json`. |
 | `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: chiếu tọa độ (azimuthal equidistant) về vùng 10x10 km, cost = khoảng cách bình phương, capacity = module 1 (gộp link song song), hiệu chuẩn mức tải $\rho$ bằng LP (`calibrate_demands`: nhân lưu lượng với $\rho / z^\star_0$), tùy chọn lấy mẫu K demand. Dùng cho cả hai dataset. |
 | `paths.py` | Yen k đường rẻ nhất (`candidate_paths`), định tuyến đường rẻ nhất (`cheapest_path_solution`), cost một đường, đổi đường cạnh sang dãy nút. |
 | `candidates.py` | `build_candidates(network, demands, k_paths, old_solution)` → `CandidateSet` (đường, cost đơn vị, thời gian dựng). **Quyết định D2:** mọi thuật toán chọn đường trong cùng một tập: Yen $K=10$ trên mạng còn dùng được, cộng thêm đường cũ của luồng nếu nó còn hợp lệ mà Yen chưa liệt kê (nối vào cuối danh sách, nên danh sách có thể dài $K+1$). Tập chỉ phụ thuộc `(network, demands, old_solution)`, không phụ thuộc thuật toán. Config `configs/candidates.yaml`. `add_old_paths(network, demands, cset, old_solution)` là bước chèn đường cũ tách riêng: tính Yen một lần rồi chèn các lời giải cũ khác nhau (dùng trong `scripts/compare_evict_rules.py`). **Tập con (2026-10-28):** `build_candidates(..., subset=...)` chỉ chạy Yen cho các luồng trong `subset` (luồng khác có danh sách rỗng, không có nghĩa là không có đường); đường của mỗi luồng không phụ thuộc luồng khác nên giống hệt bản đầy đủ. `CandidateSet.subset` ghi lại tập con, `covers(ids)` kiểm tra tập có đủ cho các luồng cần định tuyến không. |
@@ -131,7 +131,7 @@ Chi tiết đầy đủ: `docs/events/EVENTS_GENERATION.md`; từng sự kiện 
 ## 5. Cấu hình và tái lập
 
 - Tham số mô hình nằm trong `configs/*.yaml`, không hard-code.
-- Ngẫu nhiên đi qua `make_rng(seed, stream...)`: mỗi nguồn ngẫu nhiên (chọn demand = stream 2, sự kiện = stream 3 kèm mức, thuật toán = stream 4) có luồng riêng, nên thêm một nguồn mới không làm đổi kết quả của nguồn cũ.
+- Ngẫu nhiên đi qua `make_rng(seed, stream...)`: mỗi nguồn ngẫu nhiên (chọn demand = stream 2, sự kiện = stream 3 kèm mức, thuật toán = stream 4) có luồng riêng, nên thêm một nguồn mới không làm đổi kết quả của nguồn cũ. Thí nghiệm: mỗi kịch bản chạy mỗi thuật toán một lần, seed thuật toán = chỉ số seed của kịch bản (`DECISION_LOG.md` mục 25).
 - Dataset tải bằng `scripts/download_data.py`, ghim theo commit; `data/raw/MANIFEST.json` ghi nguồn và sha256.
 
 ## 6. Kiểm thử
@@ -144,8 +144,8 @@ Chạy: `uv run pytest`.
 
 | Hạng mục | Ghi chú |
 |---|---|
-| Loader REPETITA (Topology Zoo) | Đã chốt dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng; cần kế hoạch được duyệt trước khi viết. Gồm tải về `data/raw/` và ghi sha256. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
-| Kịch bản cho REPETITA | Chờ loader REPETITA |
+| Chọn mạng REPETITA | Loader đã viết; D20b đã chốt (25 / 30 / 10) và `select_repetita.py` đã chạy đầy đủ, ghi 65 mạng vào `SELECTION.json`. Đã dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
+| Kịch bản cho REPETITA | `SELECTION.json` đã có (65 mạng); chưa sinh file kịch bản (`make_scenarios.py --dataset topology_zoo --n-seeds 20`) |
 | ~~Baseline MILP~~ | **Đã làm 2026-10-27:** `src/algorithms/milp.py` (path-indexed MILP, HiGHS, solve-from-scratch). Config `configs/milp.yaml`. Test `tests/test_milp.py` (7 tests). Biểu diễn path-based, nay dùng tập đường chung (D2 đã chốt 2026-10-27, xem mục 3). |
 | ~~Baseline B1 greedy, B3 GA từ đầu~~ | **Đã làm 2026-10-27:** `src/algorithms/greedy.py`, `ga_scratch.py`, cùng `core/candidates.py` (D2 chốt) và `algorithms/base.py`. Config `candidates.yaml`, `greedy.yaml`, `ga.yaml`. Còn lại: B2 repair-only, B4 MILP biết lời giải cũ |
 | ~~Baseline B2 repair-only~~ | **Đã làm 2026-10-28:** `src/algorithms/repair.py` (`DECISION_LOG.md` mục 9) |

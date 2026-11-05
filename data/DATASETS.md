@@ -36,7 +36,7 @@ Cột "over(SP)": Tổng quá tải khi mọi luồng đi đường rẻ nhất 
 
 ## Topology Zoo / Internet2 / GEANT
 
-Nguồn chính của Topology Zoo là **REPETITA** (bộ `inverseCapacity`, 260 mạng, 251 dùng được sau khi xóa 9 mạng trống): có sẵn dung lượng và lưu lượng. **Chưa tải vào `data/raw/` và chưa có loader**; thống kê REPETITA nằm ở `docs/datasets/topology_zoo.md` mục 4.
+Nguồn chính của Topology Zoo là **REPETITA** (bộ `inverseCapacity`, 260 mạng, 251 dùng được sau khi xóa 9 mạng trống): có sẵn dung lượng và lưu lượng. **260 file `.graph` đã tải vào `data/raw/repetita/` (`.demands` chỉ tải cho các mạng được chọn), loader ở `src/core/loaders/repetita.py`**; thống kê REPETITA nằm ở `docs/datasets/topology_zoo.md` mục 4.
 
 Các file GML đang có trong `data/raw/topology_zoo/` là bản **TopoHub** (203 mạng), chỉ để tham khảo, chưa được xử lý và không dùng làm nguồn chính. Chỉ có bản đồ (nút, tọa độ, chiều dài link), không có dung lượng hay lưu lượng. Số nút: nhỏ nhất 3, trung vị 22, lớn nhất 143; số link: nhỏ nhất 2, trung vị 28, lớn nhất 181.
 

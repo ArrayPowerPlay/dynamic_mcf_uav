@@ -77,7 +77,7 @@ Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
 
 > **Baseline.** Đã cài MILP, greedy (B1), repair-only (B2), GA từ đầu (B3) và MILP biết lời giải cũ (B4), cùng chọn đường trong một tập đường chung (Yen $K=10$ cộng đường cũ, quyết định D2). Còn lại: thuật toán đề xuất (WIR-GA) và `src/experiments/`. Chi tiết: `docs/PROJECT_ARCHITECTURE.md` mục 3, `docs/DECISION_LOG.md` mục 6.
 >
-> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA, hiệu chuẩn mức tải $\rho$ cho dữ liệu REPETITA **đã chốt nhưng chưa cài đặt** (với SNDlib thì $\rho$ đã cài). Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu code với thiết kế ở `docs/PROJECT_ARCHITECTURE.md` mục 3 và 7.
+> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA (`src/core/loaders/repetita.py`) và script chọn mạng (`scripts/select_repetita.py`) đã cài; hiệu chuẩn $\rho$ dùng chung code với SNDlib. Số mạng REPETITA mỗi cỡ đã chốt (25 / 30 / 10, D20b) và `SELECTION.json` đã có 65 mạng. Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu code với thiết kế ở `docs/PROJECT_ARCHITECTURE.md` mục 3 và 7.
 
 ### Cách chuyển
 

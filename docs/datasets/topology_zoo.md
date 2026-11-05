@@ -14,7 +14,7 @@ Lý do chọn REPETITA: Zoo không có lưu lượng và dung lượng, REPETITA
 
 ## 2. Nguồn và giấy phép
 
-- Bản REPETITA đọc từ bản sao GitHub `svissicchio/Repetita`, commit `9426854a948663a363b8afaad1417e95b188ec4d`. **Chưa tải vào `data/raw/`, chưa ghi sha256**, chưa đối chiếu với bản chính thức.
+- Bản REPETITA đọc từ bản sao GitHub `svissicchio/Repetita`, commit `9426854a948663a363b8afaad1417e95b188ec4d`. Đã tải 260 file `.graph` vào `data/raw/repetita/` và ghi sha256 vào `data/raw/MANIFEST.json` (2026-11-05); file `.demands` chỉ tải cho các mạng được chọn (`scripts/select_repetita.py`). Chưa đối chiếu với bản chính thức.
 - Mã nguồn REPETITA: Apache 2.0 theo README (kho không có file LICENSE).
 - Dữ liệu Topology Zoo gốc: CC BY 4.0 (ghi công, được sửa đổi, kể cả thương mại, không bắt buộc chia sẻ giống) theo kho lưu trữ chính thức `mroughan/InternetTopologyZoo`. Cần trích dẫn Knight et al. (IEEE JSAC 2011).
 - Phần REPETITA bổ sung (dung lượng, độ trễ, ma trận lưu lượng): không tìm thấy giấy phép riêng.
@@ -134,4 +134,4 @@ Không có dung lượng, tốc độ link hay lưu lượng. 80/203 mạng có 
 | `delay` | Không |
 | Luồng `src`, `dest`, `bw` của cả 5 ma trận | Có (mỗi ma trận là một instance riêng) |
 
-Loader REPETITA **chưa được viết**. Hiện `src/core/loaders/` chỉ có loader SNDlib.
+Loader REPETITA đã viết (`src/core/loaders/repetita.py`, 2026-11-05) theo bảng trên. Khi hai chiều của một link khác dung lượng, loader lấy giá trị nhỏ hơn (cả 260 mạng đều bằng nhau nên chưa xảy ra). Có 88/260 mạng có link song song (nhiều cạnh cùng cặp nút); loader ghép các cạnh theo thứ tự dung lượng thành các link song song, và `build_instance` cộng dung lượng chúng lại.

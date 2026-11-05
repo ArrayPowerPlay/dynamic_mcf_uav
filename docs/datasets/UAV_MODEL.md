@@ -40,7 +40,7 @@ Tài liệu này mô tả cách biến dữ liệu mạng đã làm sạch thàn
 ## 3. Dung lượng
 
 - **SNDlib — [Đang chạy]:** Lấy dung lượng của module đầu tiên trong danh sách module (nếu link không có module thì lấy dung lượng lắp sẵn); link song song được gộp và **cộng** dung lượng.
-- **SNDlib — [Chốt 2026-11-05, D6a]:** Chỉ dùng module đầu tiên; dung lượng lắp sẵn và các module khác bỏ qua (trừ khi link không có module). Giới hạn số chặng (3 file) còn chờ (`docs/TASKS.md` D6b).
+- **SNDlib — [Chốt 2026-11-05, D6a]:** Chỉ dùng module đầu tiên; dung lượng lắp sẵn và các module khác bỏ qua (trừ khi link không có module). **[Chốt 2026-11-05, D6b]** Không áp giới hạn số chặng của SNDlib (3 file); lý do ở `DECISION_LOG.md` mục 18, hạn chế L7 ở `LIMITATION.md`.
 - **REPETITA — [Đã chốt]:** Dung lượng một chiều (`bw`) làm dung lượng chung của link vô hướng.
 
 ## 4. Lưu lượng
