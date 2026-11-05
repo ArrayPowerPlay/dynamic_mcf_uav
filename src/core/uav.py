@@ -59,7 +59,7 @@ def _project_km(lonlat: np.ndarray, area_km: float) -> np.ndarray:
     (the normalised mean of the node unit vectors), so distances to the centre are exact and link
     lengths are nearly exact for regional networks. The result is then scaled uniformly so that the
     longest side of the bounding box equals `area_km` (a uniform scale only multiplies every cost
-    by a constant, so it never changes which route is cheaper). See DATASETS_TO_UAV.md, Appendix A.
+    by a constant, so it never changes which route is cheaper). See docs/datasets/PROJECTION.md.
     """
     lon, lat = np.radians(lonlat[:, 0]), np.radians(lonlat[:, 1])
     unit = np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=1)
