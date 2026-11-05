@@ -1,0 +1,90 @@
+# Hạn chế của các quyết định
+
+File này liệt kê **cái giá** của từng quyết định đã chốt: quyết định đó làm mất gì, kết quả bị ảnh hưởng ra sao, và ta giảm nhẹ hoặc ghi lại thế nào. Dùng làm nguồn cho phần Discussion (hạn chế) của báo cáo. Cập nhật lần cuối: 2026-11-05.
+
+Tài liệu liên quan: lý do của từng quyết định nằm ở `docs/DECISION_LOG.md` (ghi "mục N" là mục của file đó); việc còn chờ nằm ở `docs/TASKS.md`; cách xử lý dữ liệu nằm ở `docs/datasets/DATA_PREPARATION.md`.
+
+Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu khác và báo cáo tham chiếu. Khi một quyết định thay đổi, sửa dòng tương ứng ở đây. Mục 7 là hạn chế của các quyết định **đang bàn**, chưa chốt.
+
+## 1. Mô hình bài toán
+
+| # | Quyết định | Hạn chế | Ảnh hưởng tới kết quả | Giảm nhẹ / ghi ở đâu |
+|---|---|---|---|---|
+| M1 | Chỉ **mạng** thay đổi theo thời gian; tập luồng $K$ và lưu lượng $d_k$ giữ nguyên suốt kịch bản | Thực tế cứu hộ có luồng mới xuất hiện, luồng kết thúc, lưu lượng tăng giảm | Kết luận chỉ áp cho thay đổi về hạ tầng (đứt link, nghẽn, UAV tắt), không cho thay đổi nhu cầu | Ghi vào phạm vi của báo cáo |
+| M2 | Chi phí cạnh $\propto d^2$ | Suy luận từ suy hao đường truyền (FSPL), không có nguồn trực tiếp cho bài toán định tuyến UAV | Thứ tự rẻ/đắt giữa các đường phụ thuộc vào số mũ 2 | `UAV_MODEL.md` mục 2 |
+| M3 | Link lấy từ bản đồ mạng viễn thông có sẵn; UAV đứng yên tại tọa độ nút | Không dựng link theo tầm sóng (nếu dựng theo tầm thì số cặp trong tầm gấp 3,4–6,6 lần số link thật); không mô phỏng UAV bay hay đổi vị trí | Mạng thưa hơn một mạng UAV thật; không có lựa chọn "dời UAV" để sửa mạng | Giả định 3 |
+| M4 | Không mô phỏng pin; "hết pin" = một UAV ngẫu nhiên tắt hẳn | Pin thật cạn dần và dự đoán được; ở đây sự kiện đến bất ngờ, không có báo trước | Không đo được lợi ích của việc định tuyến lại chủ động trước khi pin hết | `CLAUDE.md` mục 1; giả định 2 |
+| M5 | Link vô hướng, hai chiều **dùng chung** một dung lượng | Dữ liệu REPETITA gốc có dung lượng riêng cho mỗi chiều | Mạng chật hơn dữ liệu gốc | Mục 2 (R3-a); giả định 6 |
+| M6 | $\lambda = 1\times\bar c$, hằng số, tính một lần mỗi kịch bản; churn đếm **số luồng** đổi đường, không nhân theo lưu lượng | Không paper nào cho con số chuẩn; đổi đường luồng nhỏ bị phạt như luồng lớn | Kết quả churn phụ thuộc mức $\lambda$ đã chọn | Quét độ nhạy $0 / 0{,}1 / 0{,}5 / 1 / 2$ lần $\bar c$ (mục 17, D12) |
+| M7 | Phạt bỏ luồng $M = 10\times$ | Chọn tay; chưa kiểm tra với $100\times$ (`TASKS.md` V3) | Ở mức phạt khác, thứ tự xếp hạng thuật toán có thể đổi khi có luồng bị bỏ | V3 |
+| M8 | "Bước" $t$ là số thứ tự sự kiện; sự kiện sau chỉ đến khi thuật toán đã trả lời xong sự kiện trước | Thực tế sự kiện có thể đến dồn dập, trong lúc thuật toán còn đang chạy | Không đo được trường hợp thuật toán không kịp trả lời trước sự kiện kế tiếp | Mục 5; ghi vào giả định của báo cáo |
+
+## 2. Dữ liệu
+
+| # | Quyết định | Hạn chế | Ảnh hưởng tới kết quả | Giảm nhẹ / ghi ở đâu |
+|---|---|---|---|---|
+| L1 | Chỉ dùng $\rho$ (mức tải) để điều khiển độ khó; bỏ $\gamma$ (cỡ luồng) | Tăng $\rho$ thì luồng lớn nhất cũng to lên, nên không tách riêng được hai tác động "mạng chật" và "luồng to" | Phân tích độ nhạy theo $\rho$ trộn lẫn hai yếu tố | Mục 2; ghi vào báo cáo |
+| L2 | Dữ liệu được chỉnh: co lưu lượng theo $\rho$, gộp cạnh có hướng, bỏ luồng giữa hai mảnh không nối nhau | Instance không còn là dữ liệu gốc; so trực tiếp với kết quả công bố trên SNDlib/REPETITA không được | Không đặt được kết quả cạnh các con số trong paper khác | Giả định 4; nêu rõ chỉnh sửa (giấy phép CC BY 4.0 yêu cầu) |
+| L3 | Dung lượng SNDlib = **module đầu tiên** | Bỏ qua dung lượng lắp sẵn và các module lớn hơn | Dung lượng mỗi link nhỏ hơn mạng thật; được bù một phần nhờ hiệu chuẩn $\rho$ | Mục 17 (D6a) |
+| L4 | Xóa nút REPETITA ở tọa độ (0, 0) | Mất các luồng có đầu mút ở những nút này: trung vị 36% số luồng ở 169 mạng | Instance REPETITA nhỏ hơn và có thể dễ hơn dữ liệu gốc | Mục 16 (D14); giả định 9 |
+| L5 | Giữ nguyên nút trùng vị trí | 89/251 mạng có link gần như miễn phí (tọa độ chỉ chính xác đến mức thành phố) | Tổng chi phí ở các mạng như `Marnet`, `Bren`, `Rhnet`, `Switch` thấp hơn thực tế | Mục 2 (R4-a); giả định 7 |
+| L6 | Chiếu tọa độ azimuthal equidistant | Chỉ gần đúng ở mạng trải rất rộng: 6/244 mạng còn sai lệch độ dài trên 5% | Chi phí ($\propto d^2$) ở các mạng đó lệch | `PROJECTION.md` mục 5 |
+| L7 | Bỏ giới hạn số chặng của SNDlib | Ở `dfn-gwin`, giới hạn này loại 68% đường ứng viên; bỏ đi thì mạng này không còn là bài toán gốc | Instance `dfn-gwin` dễ hơn bản gốc | Mục 18 (D6b); giả định 11 |
+| L8 | REPETITA: **1 ma trận lưu lượng** mỗi mạng, bốc ngẫu nhiên (thay vì cả 5) | Mất phần biến thiên giữa các ma trận của cùng một mạng (tương quan trung vị chỉ 0,42) | Kết quả mỗi mạng phụ thuộc ma trận được bốc | Mục 20; seed cố định (`make_rng(seed, 5)`) để tái lập |
+| L9 | Bỏ bản chụp trùng lặp: bỏ bản giống bản đã giữ từ **90%** trở lên | Ngưỡng 90% chọn tay; so link theo tọa độ chưa được kiểm thử; các bản còn lại của cùng một họ vẫn chung nhiều phần bản đồ, nên **không độc lập** | Một số họ mạng (ví dụ `Garr`) vẫn có nhiều bản, nặng ký hơn trong thống kê | Mục 22; kiểm định gom theo mạng (mục 1) |
+| L10 | Thí nghiệm chính giới hạn **2000 luồng** cho mọi mạng; `brain` (14.311 luồng) và các mạng lớn hơn trần chỉ xuất hiện trong thí nghiệm scalability | Mạng vượt trần bị rút gọn (bốc ngẫu nhiên có seed một tập con 2000 luồng, cách bốc chưa chốt), nên không còn đúng dữ liệu gốc; 2000 chỉ là "lớn" so với dữ liệu của ta | Kết quả chính không nói về cỡ trên 2000 luồng; phần đó chỉ có ở thí nghiệm scalability (E7) | Mục 23 (D22, D23); thay quyết định D8 (mục 19) |
+| L11 | Dữ liệu tải từ bản sao GitHub | Chưa đối chiếu sha256 với bản chính thức (V6); đơn vị `bw`, `delay` của REPETITA chỉ là suy luận (V8) | Nếu bản sao khác bản chính thức thì instance sai | V6, V8; ghi sha256 vào `MANIFEST.json` |
+
+## 3. Sự kiện
+
+| # | Quyết định | Hạn chế | Ảnh hưởng tới kết quả | Giảm nhẹ / ghi ở đâu |
+|---|---|---|---|---|
+| S1 | Sự kiện không tắt nguồn/đích của luồng và không cắt đứt mạng | Nhẹ hơn thảm họa thật, nơi cả vùng có thể mất liên lạc | Kết luận chỉ áp cho mức hư hại "còn cứu được" | Mục 2 (U3, U4); giả định 5 |
+| S2 | **Quy tắc chặn**: sự kiện làm LP phải bỏ thêm luồng hoặc quá tải thêm thì bị từ chối | Kịch bản có thể ngắn hơn 10 sự kiện; ở mức nặng, `abilene`, `polska`, `nobel-us` chỉ có 3–5 sự kiện | Số sự kiện khác nhau giữa các mạng; mạng nhỏ đóng góp ít trạng thái hơn | Mục 14; báo cáo số sự kiện thực tế |
+| S3 | `uav_shutdown` chỉ bật ở mạng có UAV chỉ làm trung chuyển | Chỉ 5/26 mạng SNDlib và **không mạng REPETITA nào** có loại sự kiện này | Bằng chứng về sự kiện "hết pin" yếu, cỡ mẫu nhỏ | Mục 2 (phương án B); báo cáo tách theo loại sự kiện; V10 |
+| S4 | Chọn đối tượng sự kiện theo tải của **LP tham chiếu** | Sự kiện không nhắm vào chỗ yếu của lời giải từng thuật toán | Công bằng giữa các thuật toán, nhưng chưa phải trường hợp xấu nhất cho từng thuật toán | Mục 5 |
+| S5 | Mức tải chính của thí nghiệm động $\rho = 0{,}4$ | Mạng còn rộng chỗ; ở $\rho$ cao kịch bản bị quy tắc chặn cắt ngắn | Kết luận chính nói về mạng chưa chật; mạng chật chỉ thấy ở phần quét $\rho \in \{0{,}6;\ 0{,}8\}$ | Mục 2 |
+| S6 | `*_top_frac` cố định 0,5 / 0,5 / 0,25; khoảng $\beta$ cố định | Không quét | Không biết kết quả nhạy thế nào với cách chọn đối tượng sự kiện | Mục 14, 15 |
+
+## 4. Biểu diễn đường đi
+
+| # | Quyết định | Hạn chế | Ảnh hưởng tới kết quả | Giảm nhẹ / ghi ở đâu |
+|---|---|---|---|---|
+| P1 | Mỗi luồng chỉ chọn trong **10 đường Yen rẻ nhất** (D2) | Đường tốt nhất có thể nằm ngoài 10 đường; Yen bỏ qua dung lượng nên ở mạng chật, cả 10 đường có thể cùng đi qua một link đầy | "Tối ưu" của MILP chỉ là tối ưu **trong tập**; một luồng có thể bị bỏ dù vẫn có đường vừa dung lượng ở ngoài tập; gap so với LP gồm cả phần mất do tập đường | Mục 2; quét $K$ trong `configs/candidates.yaml` cho độ nhạy |
+| P2 | Chèn thêm đường cũ của luồng nếu còn hợp lệ | Đường cũ khác nhau giữa các thuật toán, nên từ sự kiện thứ hai trở đi tập đường không hoàn toàn giống nhau | Lệch nhỏ khỏi luật "cùng một tập" | `PATH_REPRESENTATION.md` mục 4, 7 |
+| P3 | Cập nhật tập đường tăng dần, dùng chung (D21) | Chỉ đúng khi sự kiện **chỉ xóa** cạnh/nút hoặc giảm dung lượng. Nếu sau này thêm sự kiện khôi phục link hoặc đổi chi phí thì phải dựng lại từ đầu. Mỗi lần đứt link/tắt UAV vẫn phải tính lại 30–90% luồng | Tốc độ tăng chỉ khoảng 2,4–3 lần, chưa đủ cho mạng cỡ `brain` | Mục 21, 22; test so với dựng lại từ đầu (I21) |
+| P4 | Yen dùng NetworkX (Python thuần) | Chậm ở mạng nhiều luồng: khoảng 6–9 ms mỗi luồng | Đặt giới hạn trên cho cỡ mạng chạy được trong ngân sách | Mục 20 |
+| P5 | Thời gian cập nhật tập đường **tính riêng**, ghi ở cột riêng, không trừ vào 30 s của thuật toán (D24) | Thời gian báo cáo của thuật toán không gồm toàn bộ thời gian từ lúc sự kiện xảy ra đến lúc có lời giải; ở 14.311 luồng, việc cập nhật tập đường mất khoảng 40–80 s mỗi sự kiện (số do bạn nêu, chưa đo trong log), hơn cả 30 s | Kết luận "nhanh hơn" chỉ đúng cho phần tìm lời giải; thời gian thật từ sự kiện đến lời giải dài hơn, nhất là ở mạng lớn | Mục 23 (D24); báo cáo phải đưa cột thời gian tập đường bên cạnh thời gian thuật toán; quy tắc áp cho mọi thí nghiệm hay chỉ scalability: chưa chốt |
+
+## 5. Thuật toán baseline
+
+| # | Quyết định | Hạn chế | Ảnh hưởng tới kết quả | Giảm nhẹ / ghi ở đâu |
+|---|---|---|---|---|
+| B1 | MILP dùng `scipy.milp`, không có warm start thật; thay bằng "trả lời giải tốt hơn giữa MILP và greedy" | Solver không được dùng lời giải greedy để cắt nhánh sớm | MILP có thể yếu hơn so với khi dùng solver có MIP start | Mục 18 (D16); I20 (chuyển sang `highspy`, để sau) |
+| B2 | MILP cùng ngân sách 30 s như mọi thuật toán | Ở mạng lớn MILP thường hết giờ, chỉ còn là một heuristic | Không có lời giải tối ưu thật để so ở mạng lớn; chất lượng chỉ đo qua gap với LP | Mục 18; gap luôn tính với cận LP |
+| B3 | B4 trả lời giải tốt hơn giữa MILP và B2 | B4 không phải MILP "thuần" | B4 không bao giờ tệ hơn B2, kể cả khi MILP hết giờ | Mục 10; `meta["picked"]` ghi bên thắng |
+| B4 | B4-fix không dời các luồng đang có đường hợp lệ | Vùng sửa hẹp | Cải thiện so với B2 chỉ nhờ xếp tối ưu các luồng hỏng | Mục 10; I15 (mở rộng, tùy chọn) |
+| B5 | B2 không đổi đường của luồng còn hợp lệ; đuổi luồng lớn nhất trước | Không tối ưu chi phí; luật đuổi chưa đo lại ở cấu hình sự kiện hiện tại | Chi phí của B2 có thể tăng dần qua các sự kiện (chưa đo) | Mục 9, 11; V12 |
+| B6 | Các lựa chọn tự đặt khi cài baseline (greedy trong quần thể đầu của GA, `fit_tol`, luật Deb, ...) | Chưa được xác nhận | Có thể phải chạy lại nếu đổi | `TASKS.md` D15 |
+| B7 | Lưới chỉnh GA nhỏ (`pop_size` × `mutation_genes`, tùy chọn `cheap_bias`), chỉnh trên 7 mạng riêng | Không chỉnh các tham số cố định; GA có thể chưa ở cấu hình tốt nhất | Thuật toán dựa trên GA (B3, WIR-GA) có thể bị đánh giá thấp | `HYPERPARAMETERS.md` mục 5; D11 |
+
+## 6. Thiết kế thí nghiệm và thống kê
+
+| # | Quyết định | Hạn chế | Ảnh hưởng tới kết quả | Giảm nhẹ / ghi ở đâu |
+|---|---|---|---|---|
+| E1 | 20 seed sự kiện (mức thấp nhất của khoảng 20–30 trong đề) | Trung bình mỗi mạng kém chính xác hơn 30 seed | Độ tin cậy mỗi mạng thấp hơn chút; sức mạnh kiểm định gần như không đổi vì đơn vị là mạng | Mục 17 (D13) |
+| E2 | Đơn vị thống kê là **mạng** | Số mẫu = số mạng test (18 SNDlib + khoảng 30 REPETITA), không phải số lần chạy | Khó thấy khác biệt nhỏ giữa các thuật toán | Mục 1 |
+| E3 | Tách tập chỉnh / tập test theo mạng (7 mạng chỉnh) | 7 mạng chỉnh không vào bảng kết quả chính | Tập test SNDlib nhỏ hơn | Mục 15; D10 |
+| E4 | Ngân sách là **thời gian thật** 30 s mỗi sự kiện | Số đo trên máy này (WSL) dao động khoảng 2 lần giữa các ngày; kết quả phụ thuộc máy | Khó tái lập chính xác; so sánh có nhiễu do máy | Chạy mọi thuật toán trên cùng máy; ghi số lần gọi fitness bên cạnh thời gian |
+| E5 | Phần lớn số đo làm căn cứ chỉ chạy **một seed** | Các ngưỡng, ước tính thời gian có thể lệch | Một số quyết định (ngưỡng, ngân sách) có thể phải xem lại | V13 trước khi chạy thật; `DATA_PREPARATION.md` mục 7 |
+| E6 | Script đo tạm nằm ngoài repo | Chưa tái lập được các số đo căn cứ bằng một lệnh | Người khác không kiểm lại được số đo | I17 |
+| E7 | Thí nghiệm scalability: một bản đồ (`brain`, 161 nút), số luồng 1000–14.311, mức "vừa", **5–10 seed**, chỉ các thuật toán chính (D23) | Ít seed hơn thí nghiệm chính (20); một bản đồ nên không tổng quát về hình dạng mạng; chưa đo thời gian chạy thật (ước tính 15–30 giờ) | Kết luận về cỡ lớn chỉ áp cho mạng giống `brain`; sức mạnh kiểm định thấp hơn | Mục 23 (D23); báo cáo ghi rõ lý do dùng ít seed |
+
+## 7. Quyết định đang bàn: hạn chế sẽ phát sinh
+
+(X1, X2 đã chốt ngày 2026-11-05 và chuyển thành L10, P5, E7; còn lại hai quyết định dưới đây.)
+
+| # | Đang bàn | Hạn chế nếu chọn |
+|---|---|---|
+| X3 | Thí nghiệm phụ (độ nhạy, ablation) dùng **10 seed** (scalability đã chốt ở E7) | Thấp hơn con số 20–30 trong đề; phải giải thích trong báo cáo |
+| X4 | Số mạng REPETITA mỗi cỡ (đề xuất 10 / 10 / 10) | Chỉ dùng khoảng 30/251 mạng; kết quả phụ thuộc tập mạng được bốc |
