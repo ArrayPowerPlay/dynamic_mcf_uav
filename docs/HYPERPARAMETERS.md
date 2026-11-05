@@ -136,7 +136,7 @@ Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập
 | Vừa ($200 \le K < 1000$) | `france` (300), `nobel-eu` (378), `geant` (462), `germany50` (662) | `atlanta` (210), `newyork` (240), `ta1` (396), `india35` (595), `janos-us` (650), `norway` (702), `pioro40` (780) |
 | Lớn ($K \ge 1000$) | `ta2` (1869) | `cost266` (1332), `giul39` (1471), `janos-us-ca` (1482), `zib54` (1501) |
 
-Tổng: 7 mạng chỉnh, 18 mạng test. `brain` (14311 luồng) không dùng (D8, chốt; `DECISION_LOG.md` mục 19). Khi có loader Topology Zoo, đề xuất đưa toàn bộ vào tập test.
+Tổng: 7 mạng chỉnh, 18 mạng test. `brain` (14311 luồng) không dùng ở thí nghiệm chính (D8, D22; `DECISION_LOG.md` mục 19, 23); chỉ dùng ở thí nghiệm scalability (D23). Khi có loader Topology Zoo, đề xuất đưa toàn bộ vào tập test.
 
 ### 5.2 Các bước
 
