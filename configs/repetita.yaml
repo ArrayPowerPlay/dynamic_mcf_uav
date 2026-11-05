@@ -1,0 +1,12 @@
+# Selection of REPETITA networks (scripts/select_repetita.py, docs/datasets/DATA_PREPARATION.md section 4)
+repo: svissicchio/Repetita
+commit: 9426854a948663a363b8afaad1417e95b188ec4d   # pinned
+data_dir: data/2016TopologyZooUCL_inverseCapacity  # the only REPETITA set we use
+seed: 0                  # one generator, make_rng(seed, 5), drives every draw below
+max_flows: 2000          # networks with more flows are left out of the main experiment (D22)
+dedupe: true             # drop near-duplicate snapshots of one network (option (b), 2026-11-05)
+dedupe_jaccard: 0.9      # a snapshot is dropped if >= this share of its links match a kept snapshot
+bin_edges: [200, 1000]   # size bins by flow count K: small < 200, medium 200..999, large >= 1000
+per_bin: [25, 30, 10]    # networks drawn per bin (small, medium, large); confirmed 2026-11-05 (D20b)
+max_colocated_share: 0.25  # a drawn network is replaced if >= this share of its links are shorter than colocated_tol_km (D26)
+colocated_tol_km: 0.03   # "co-located" link: length below this after projection to the area box of configs/uav.yaml (area_km)

@@ -1,0 +1,569 @@
+{
+ "config": {
+  "bin_edges": [
+   200,
+   1000
+  ],
+  "colocated_tol_km": 0.03,
+  "commit": "9426854a948663a363b8afaad1417e95b188ec4d",
+  "data_dir": "data/2016TopologyZooUCL_inverseCapacity",
+  "dedupe": true,
+  "dedupe_jaccard": 0.9,
+  "max_colocated_share": 0.25,
+  "max_flows": 2000,
+  "per_bin": [
+   25,
+   30,
+   10
+  ],
+  "repo": "svissicchio/Repetita",
+  "seed": 0
+ },
+ "excluded": {
+  "Ai3": "all_nodes_at_origin",
+  "AsnetAm": "no_flows",
+  "Azrena": "all_nodes_at_origin",
+  "Bellcanada": "too_many_flows",
+  "Bellsouth": "too_many_flows",
+  "Belnet2003": "duplicate_of:Belnet2004",
+  "Belnet2005": "duplicate_of:Belnet2004",
+  "Belnet2006": "duplicate_of:Belnet2004",
+  "Belnet2007": "duplicate_of:Belnet2008",
+  "Belnet2009": "duplicate_of:Belnet2008",
+  "Cesnet200511": "duplicate_of:Cesnet200603",
+  "Cogentco": "too_many_flows",
+  "Colt": "too_many_flows",
+  "Cudi": "all_nodes_at_origin",
+  "Deltacom": "too_many_flows",
+  "Dfn": "too_many_flows",
+  "DialtelecomCz": "too_many_flows",
+  "Forthnet": "too_many_flows",
+  "Garr199904": "duplicate_of:Garr200109",
+  "Garr199905": "duplicate_of:Garr200109",
+  "Garr200112": "duplicate_of:Garr200109",
+  "Garr200404": "duplicate_of:Garr200109",
+  "Garr200902": "duplicate_of:Garr201007",
+  "Garr200908": "duplicate_of:Garr201007",
+  "Garr200909": "duplicate_of:Garr201007",
+  "Garr200912": "duplicate_of:Garr201007",
+  "Garr201001": "duplicate_of:Garr201007",
+  "Garr201003": "duplicate_of:Garr201007",
+  "Garr201004": "duplicate_of:Garr201007",
+  "Garr201005": "duplicate_of:Garr201007",
+  "Garr201008": "duplicate_of:Garr201007",
+  "Garr201010": "duplicate_of:Garr201007",
+  "Garr201012": "duplicate_of:Garr201007",
+  "Garr201101": "duplicate_of:Garr201007",
+  "Garr201102": "duplicate_of:Garr201007",
+  "Garr201103": "too_many_flows",
+  "Garr201104": "too_many_flows",
+  "Garr201105": "too_many_flows",
+  "Garr201107": "too_many_flows",
+  "Garr201108": "too_many_flows",
+  "Garr201109": "too_many_flows",
+  "Garr201110": "too_many_flows",
+  "Garr201111": "too_many_flows",
+  "Garr201112": "too_many_flows",
+  "Garr201201": "too_many_flows",
+  "GtsCe": "too_many_flows",
+  "Harnet": "all_nodes_at_origin",
+  "HiberniaGlobal": "too_many_flows",
+  "Intellifiber": "too_many_flows",
+  "Interoute": "too_many_flows",
+  "Ion": "too_many_flows",
+  "Iris": "too_many_flows",
+  "JanetExternal": "all_nodes_at_origin",
+  "Latnet": "too_many_flows",
+  "Missouri": "too_many_flows",
+  "Nsfcnet": "all_nodes_at_origin",
+  "Ntelos": "too_many_flows",
+  "Oteglobe": "too_many_flows",
+  "Padi": "no_flows",
+  "RedBestel": "too_many_flows",
+  "Renater2008": "duplicate_of:Renater2006",
+  "Sinet": "too_many_flows",
+  "Singaren": "all_nodes_at_origin",
+  "Surfnet": "too_many_flows",
+  "Syringa": "too_many_flows",
+  "TLex": "no_flows",
+  "TataNld": "too_many_flows",
+  "Telcove": "too_many_flows",
+  "Tinet": "too_many_flows",
+  "Tw": "too_many_flows",
+  "Twaren": "all_nodes_at_origin",
+  "Ulaknet": "too_many_flows",
+  "Uninet": "all_nodes_at_origin",
+  "Uninett2010": "too_many_flows",
+  "Uninett2011": "too_many_flows",
+  "UsCarrier": "too_many_flows",
+  "UsSignal": "too_many_flows",
+  "VtlWavenet2008": "too_many_flows",
+  "VtlWavenet2011": "too_many_flows"
+ },
+ "n_networks_total": 260,
+ "replaced_colocated": {
+  "Arpanet19706": "Nordu1989",
+  "Arpanet19719": "Rediris",
+  "Arpanet19723": "Internetmci",
+  "Cynet": "Airtel",
+  "Grena": "Epoch",
+  "Iij": "HurricaneElectric"
+ },
+ "selected": [
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 462,
+   "matrix": 3,
+   "network": "Abvt"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 72,
+   "matrix": 1,
+   "network": "Airtel"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 756,
+   "matrix": 3,
+   "network": "Arn"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.0,
+   "flows": 1122,
+   "matrix": 2,
+   "network": "Arnes"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.188,
+   "flows": 272,
+   "matrix": 0,
+   "network": "Belnet2004"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.167,
+   "flows": 420,
+   "matrix": 1,
+   "network": "Belnet2008"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.15,
+   "flows": 342,
+   "matrix": 2,
+   "network": "Belnet2010"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.0,
+   "flows": 1056,
+   "matrix": 2,
+   "network": "Bics"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.029,
+   "flows": 1056,
+   "matrix": 3,
+   "network": "BtNorthAmerica"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 72,
+   "matrix": 4,
+   "network": "Cesnet1993"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 8,
+   "matrix": 4,
+   "network": "Cesnet1997"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 110,
+   "matrix": 2,
+   "network": "Cesnet1999"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 650,
+   "matrix": 1,
+   "network": "Cesnet200304"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.0,
+   "flows": 1980,
+   "matrix": 4,
+   "network": "Cesnet201006"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 78,
+   "matrix": 4,
+   "network": "Columbus"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.0,
+   "flows": 1056,
+   "matrix": 0,
+   "network": "CrlNetworkServices"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 552,
+   "matrix": 0,
+   "network": "Cwix"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 30,
+   "matrix": 1,
+   "network": "Dataxchange"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.018,
+   "flows": 870,
+   "matrix": 1,
+   "network": "DeutscheTelekom"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 90,
+   "matrix": 0,
+   "network": "Easynet"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 132,
+   "matrix": 1,
+   "network": "Eenet"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 380,
+   "matrix": 0,
+   "network": "EliBackbone"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 30,
+   "matrix": 3,
+   "network": "Epoch"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.095,
+   "flows": 240,
+   "matrix": 3,
+   "network": "Esnet"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 992,
+   "matrix": 4,
+   "network": "Evolink"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 552,
+   "matrix": 1,
+   "network": "Funet"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 132,
+   "matrix": 3,
+   "network": "Gambia"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.182,
+   "flows": 380,
+   "matrix": 4,
+   "network": "Garr200109"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.193,
+   "flows": 1806,
+   "matrix": 1,
+   "network": "Garr201007"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 702,
+   "matrix": 4,
+   "network": "Geant2001"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 72,
+   "matrix": 2,
+   "network": "Globalcenter"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 756,
+   "matrix": 3,
+   "network": "GtsSlovakia"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 90,
+   "matrix": 2,
+   "network": "HiberniaCanada"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 30,
+   "matrix": 0,
+   "network": "HiberniaIreland"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 210,
+   "matrix": 1,
+   "network": "HiberniaNireland"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 156,
+   "matrix": 4,
+   "network": "HiberniaUk"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 306,
+   "matrix": 4,
+   "network": "Highwinds"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.162,
+   "flows": 552,
+   "matrix": 3,
+   "network": "HurricaneElectric"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 342,
+   "matrix": 0,
+   "network": "Internetmci"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.161,
+   "flows": 380,
+   "matrix": 4,
+   "network": "Internode"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 342,
+   "matrix": 4,
+   "network": "Istar"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.069,
+   "flows": 702,
+   "matrix": 2,
+   "network": "KentmanAug2005"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.037,
+   "flows": 756,
+   "matrix": 2,
+   "network": "KentmanJan2011"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.0,
+   "flows": 1482,
+   "matrix": 3,
+   "network": "Litnet"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 30,
+   "matrix": 1,
+   "network": "Marwan"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 30,
+   "matrix": 2,
+   "network": "Napnet"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 42,
+   "matrix": 0,
+   "network": "Netrail"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 240,
+   "matrix": 2,
+   "network": "Nextgen"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 342,
+   "matrix": 4,
+   "network": "Noel"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 20,
+   "matrix": 4,
+   "network": "Nordu1989"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 132,
+   "matrix": 1,
+   "network": "Nordu1997"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 156,
+   "matrix": 2,
+   "network": "Nsfnet"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 240,
+   "matrix": 0,
+   "network": "Peer1"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 22,
+   "matrix": 2,
+   "network": "Pern"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 188,
+   "matrix": 3,
+   "network": "PionierL1"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.032,
+   "flows": 342,
+   "matrix": 0,
+   "network": "Rediris"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 6,
+   "matrix": 3,
+   "network": "Renam"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 552,
+   "matrix": 1,
+   "network": "Renater2001"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 756,
+   "matrix": 2,
+   "network": "Rnp"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.0,
+   "flows": 1560,
+   "matrix": 2,
+   "network": "Roedunet"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.0,
+   "flows": 1056,
+   "matrix": 1,
+   "network": "Sanet"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 42,
+   "matrix": 0,
+   "network": "Sanren"
+  },
+  {
+   "bin": 1,
+   "colocated": 0.0,
+   "flows": 600,
+   "matrix": 4,
+   "network": "Sunet"
+  },
+  {
+   "bin": 0,
+   "colocated": 0.0,
+   "flows": 30,
+   "matrix": 0,
+   "network": "Telecomserbia"
+  },
+  {
+   "bin": 2,
+   "colocated": 0.0,
+   "flows": 1122,
+   "matrix": 2,
+   "network": "Xspedius"
+  }
+ ]
+}
