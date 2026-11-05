@@ -1,56 +1,54 @@
 # Siêu tham số
 
-Trạng thái: **Bản nháp để bàn sau** (ghi ngày 2026-10-24). Mọi giá trị "đề xuất" dưới đây chưa được duyệt. Mục "Đã chốt" ghi những gì bạn đã đồng ý. Số liệu đo được ghi kèm nguồn đo và giới hạn.
+Tài liệu này liệt kê mọi con số ta phải tự đặt trước khi chạy thí nghiệm, chia thành ba nhóm, và nêu cách chọn từng nhóm. Cột "Trạng thái" ghi **Đã chốt** (đã thống nhất) hoặc **Đề xuất** (chờ duyệt). Cách chuyển dataset thành mạng UAV nằm ở `docs/datasets/UAV_MODEL.md` (và `DATA_PREPARATION.md` cho phần xử lý dữ liệu); cách sinh sự kiện nằm ở `docs/events/EVENTS_GENERATION.md`.
 
-Tài liệu này chỉ nêu **ý nghĩa và cách chọn** các siêu tham số. Cách chuyển dataset thành mạng UAV (làm sạch, hình học, dung lượng, sự kiện, giả định) nằm ở `DATASETS_TO_UAV.md`.
+Mọi giá trị nằm trong `configs/*.yaml`, không viết cứng trong code (theo `CLAUDE.md`).
 
-## 1. Siêu tham số là gì và có 4 cách chọn
+## 1. Ba nhóm tham số
 
-Siêu tham số là con số ta phải tự đặt trước khi chạy thí nghiệm vì dữ liệu không cho sẵn. Mỗi tham số thuộc đúng một trong bốn cách chọn:
+Hình dung một cuộc thi nấu ăn. Ban tổ chức ra **đề thi** (nguyên liệu, độ khó) và **luật thi** (mọi đội nấu bao lâu, dùng bếp nào). Mỗi đội có **công thức riêng**. Chỉ công thức là thứ được phép chỉnh cho ngon hơn; chỉnh đề thi để đội mình thắng là gian lận.
+
+| Nhóm | Gồm | Có chỉnh để thuật toán tốt hơn không? |
+|---|---|---|
+| **A. Đề bài** | Tham số dựng instance, kịch bản sự kiện và hàm mục tiêu | **Không.** Cố định có lý do; một vài tham số được quét để làm phân tích độ nhạy |
+| **B. Luật thi chung** | Tập đường ứng viên, ngân sách, dung sai số học. Giống hệt nhau cho mọi thuật toán | **Không.** Cố định chung |
+| **C. Thuật toán** | Tham số riêng của từng thuật toán (GA, repair, ...) | **Có.** Chỉ nhóm này được chỉnh, theo quy trình ở mục 5 |
+
+Các cách chọn dùng trong bảng:
 
 | Cách chọn | Ý nghĩa |
 |---|---|
-| **Cố định** | Đổi con số không đổi kết luận (chỉ đổi đơn vị). Chọn một giá trị hợp lý và ghi rõ. |
-| **Tự hiệu chuẩn** | Không chọn trực tiếp mà chọn *mục tiêu* (vd. mức đông đúc), để máy tìm con số đạt mục tiêu. |
-| **Quét** | Không có "giá trị đúng". Chạy vài mức và báo cáo kết quả theo từng mức (phân tích độ nhạy). |
-| **Theo dự án** | Đề bài hoặc `CLAUDE.md` đã quy định. |
+| **Cố định** | Chọn một giá trị hợp lý, ghi lý do |
+| **Hiệu chuẩn** | Không chọn trực tiếp con số mà chọn *mục tiêu*, để code tìm con số đạt mục tiêu (chỉ có $\rho$) |
+| **Độ nhạy** | Không có "giá trị đúng". Chạy vài mức, **mỗi lần đổi một tham số** quanh mặc định (không quét tổ hợp), báo cáo kết quả theo từng mức |
+| **Chỉnh** | Chọn giá trị tốt nhất trên tập chỉnh (mục 5). Chỉ dùng cho nhóm C |
+| **Ablation** | Bật/tắt một thành phần để xem nó đóng góp bao nhiêu |
+| **Theo dự án** | Đề bài hoặc `CLAUDE.md` đã quy định |
 
-Mọi giá trị phải nằm trong `configs/*.yaml`, không viết cứng trong code (theo `CLAUDE.md`).
+## 2. Nhóm A: Đề bài
 
-## 2. Đã chốt
+| Tham số | Nghĩa đơn giản | Giá trị | Cách chọn | Lý do | Trạng thái |
+|---|---|---|---|---|---|
+| `area_km` (`uav.yaml`) | Cạnh vùng thảm họa (km) | $10$ | Cố định | Đổi số này nhân mọi chi phí với cùng một hệ số, không đổi thứ hạng thuật toán. $100$ km² cùng bậc với vùng 869 km² trong Ni et al. (2026) | Đã chốt (2026-11-05) |
+| `cost_scale` $\kappa$ (`uav.yaml`) | Đơn giá theo bình phương khoảng cách | $1$ | Cố định | Cùng lý do. Hệ quả: $\lambda$ phải tính theo đơn vị chi phí | Đã chốt (2026-11-05) |
+| `cost_epsilon` $\varepsilon$ (`uav.yaml`) | Chi phí cộng thêm cho mọi link, để link giữa hai nút trùng vị trí không miễn phí | $10^{-6}$ | Cố định | Đủ nhỏ để không đổi thứ hạng đường đi, đủ lớn để chi phí luôn dương | Đã chốt |
+| $\rho$ `rho` (`uav.yaml`) | Mức tải ban đầu (mục 2.1) | $0{,}4$ | Hiệu chuẩn + độ nhạy | Mức chính $0{,}4$; độ nhạy $0{,}6$ và $0{,}8$; $0{,}95$ chỉ cho Pha 1 (bài tĩnh) | Đã chốt |
+| `demand_scale` (`uav.yaml`) | Hệ số nhân lưu lượng đặt tay, thay cho $\rho$ | `null` | Cố định | `null` = dùng $\rho$. Chỉ để gỡ lỗi, không dùng trong thí nghiệm | Đã chốt (2026-11-05) |
+| `num_demands` (`uav.yaml`) | Số luồng giữ lại | `null` (tất cả) | Cố định | Giữ mọi luồng của dữ liệu gốc | Đã chốt |
+| `n_events` $T$ (`events.yaml`) | Số sự kiện tối đa trong một kịch bản | $10$ | Theo dự án | Dừng sớm khi mạng hết sự kiện an toàn; báo cáo số sự kiện thực tế | Đã chốt |
+| Mức nhẹ / vừa / nặng (`events.yaml`) | Độ mạnh của kịch bản: trọng số ba loại sự kiện, số cạnh bị tác động, $\beta$ | 3 mức | Theo dự án | Thí nghiệm chính chạy cả ba mức | Đã chốt |
+| Hệ số nghẽn $\beta$ `congestion_factor` | Link nghẽn còn bao nhiêu % dung lượng | nhẹ $0{,}6$–$0{,}8$; vừa $0{,}5$–$0{,}7$; nặng $0{,}4$–$0{,}6$ | Cố định theo mức | Số sự kiện thực tế đo được ở `EVENTS_GENERATION.md` mục 7.1 | Đã chốt |
+| `flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac` | Mỗi sự kiện bốc trong top bao nhiêu % đối tượng an toàn, xếp theo tải LP | $0{,}5$ / $0{,}5$ / $0{,}25$ | Cố định | Đã đo (`EVENTS_GENERATION.md` mục 7.1). Đây là chi tiết của bộ sinh sự kiện, không phải câu hỏi nghiên cứu, nên không quét | Tạm chốt (2026-11-04) |
+| `max_tries` (`events.yaml`) | Số lần bốc lại mỗi loại sự kiện khi quy tắc chặn từ chối | $5$ | Cố định | Chỉ ảnh hưởng bước sinh kịch bản (chạy một lần), không ảnh hưởng thuật toán. Nhỏ quá thì kịch bản dừng sớm hơn; lớn quá thì sinh kịch bản lâu hơn | Đã chốt (2026-11-05) |
+| `feasibility_guard` (`events.yaml`) | Từ chối sự kiện làm mạng không chở nổi hết lưu lượng | `true` | Cố định | `EVENTS_GENERATION.md` mục 5.1 | Đã chốt |
+| Hệ số phạt bỏ luồng $M$ `penalty_factor` | Phạt mỗi đơn vị luồng bỏ, gấp mấy lần đường đắt nhất | $10\times$ | Cố định + một lần kiểm tra | Kiểm tra một lần là kết luận không đổi khi lên $100\times$ (chưa chạy) | Đã chốt (2026-11-05); còn kiểm tra V3 |
+| $\lambda$ `params.lam` | Phạt mỗi luồng bị đổi đường | $0$ ở Pha 1; Pha 2 mặc định $1\times\bar c$ | Độ nhạy | $\bar c$ = chi phí trung bình một luồng = tổng chi phí định tuyến của lời giải ban đầu ($t=0$) chia cho số luồng được chở, tính một lần cho mỗi kịch bản. Phạt cố định mỗi lần đổi, không nhân theo lưu lượng, như Lamothe et al. (2023). Độ nhạy Pha 2: $0 / 0{,}1 / 0{,}5 / 1 / 2$ lần $\bar c$. Lý do chọn $1\times$: `DECISION_LOG.md` mục 17 | Đã chốt (2026-11-05) |
 
-- $\rho$ (mức tải) là siêu tham số duy nhất điều khiển độ khó của lưu lượng, thay cho cách đặt tải và cắt luồng trước đây. Các luồng giữ đúng tỉ lệ của dữ liệu gốc (chốt 2026-10-26); chỉ nhân cả ma trận với một hệ số để đạt $\rho$.
-- Số sự kiện thích ứng theo từng mạng: dừng sớm khi mạng hết sự kiện an toàn hoặc khi sự kiện làm mạng không chở nổi hết lưu lượng (quy tắc chặn, chốt 2026-10-25); `n_events` là số tối đa. Kịch bản ngắn được giữ lại và báo cáo số sự kiện thực tế.
-- Các mức $\rho$ quét: $\{0{,}4;\ 0{,}6;\ 0{,}8\}$ (chốt 2026-10-25). **Mức chính của thí nghiệm động là $\rho = 0{,}4$**; $0{,}6$ và $0{,}8$ dùng cho phân tích độ nhạy. $\rho = 0{,}95$ chỉ dành cho Pha 1 (bài tĩnh), vì ở bài động không còn chỗ cho sự kiện nào.
-- $\rho$ là một con số cố định cho mỗi instance, áp dụng một lần khi dựng instance (`calibrate_demands` trong `src/core/uav.py`); thuật toán không đổi nó khi chạy. Đã cài đặt.
-- Cận dưới là LP, baseline là MILP.
-- Biểu diễn đường đi chốt 2026-10-27 (D2): danh sách Yen $K=10$ cộng đường cũ nếu còn hợp lệ, dùng chung cho mọi thuật toán (`configs/candidates.yaml`). $K$ vẫn quét được để làm độ nhạy.
+### 2.1 $\rho$: mức tải
 
-## 3. $\rho$: Mức tải
+**Để làm gì.** Dữ liệu thô không cho biết bài toán khó đến đâu: cùng một bản đồ, lưu lượng nhân lên thì bài khó hẳn. $\rho$ là nút điều chỉnh độ khó đó, và là nút duy nhất của lưu lượng. Các luồng giữ đúng tỉ lệ của dữ liệu gốc; chỉ nhân cả ma trận với một hệ số.
 
-### 3.1 $\rho$ để làm gì
-
-Dữ liệu thô không cho biết bài toán khó đến đâu: cùng một bản đồ, lưu lượng nhân lên hay xuống thì độ khó thay đổi hẳn. $\rho$ là nút điều chỉnh độ khó đó, và là nút duy nhất của lưu lượng.
-
-| | Hỏi gì | Hình dung (bản đồ đường và xe tải) |
-|---|---|---|
-| $\rho$ | Tổng thể mạng đông đến mức nào? | Đường đông nhất đã đầy bao nhiêu phần trăm khi ta xếp xe khéo nhất |
-
-$\rho$ cao làm bài toán **chật**: ít chỗ trống nên dễ phải bỏ luồng hoặc đi đường vòng. Đã đo ở cấu hình trước đây: luồng điển hình chỉ bằng khoảng 0,6% một link, và MILP chỉ cách cận LP khoảng 0,07%, nên ở tải thấp bài toán không tách luồng gần như giống bài toán tách luồng. Tải càng cao thì luồng càng to so với link nên ràng buộc không tách luồng càng có nghĩa.
-
-### 3.2 Định nghĩa
-
-Công thức dưới đây là bài toán **LP Min-Max Utilization** (cực tiểu hóa độ đầy của link kẹt nhất). Dự án dùng nó **chỉ để đo và hiệu chuẩn mức tải $\rho$** (mục 3.3).
-
-Nó **khác** với **LP Min-Cost** (cực tiểu hóa tổng chi phí $\sum_k d_k \sum_{e\in P_k} c_e$ khi cho phép tách luồng), là bài toán dùng làm **cận dưới chi phí** của bài không tách luồng, và cũng là LP mà quy tắc chặn sự kiện giải trên mạng sau mỗi sự kiện (`EVENTS_GENERATION.md` mục 5.1). Hai LP có cùng ràng buộc dung lượng nhưng khác mục tiêu:
-
-| | LP Min-Max Utilization (mục này) | LP Min-Cost |
-|---|---|---|
-| Biến cần tìm | Cách định tuyến $f$ và mức đầy $z$ | Cách định tuyến $f$ |
-| Cực tiểu | $z$ (độ đầy của link đầy nhất) | Tổng chi phí (cộng phạt bỏ luồng, phạt quá tải) |
-| Dùng để | Đo và hiệu chuẩn $\rho$ | Cận dưới chi phí; kiểm tra khả thi khi sinh sự kiện |
-
-Xét phiên bản **cho phép tách luồng** của bài toán, tìm cách định tuyến làm cho link đầy nhất đầy ít nhất có thể. Gọi $f$ là một cách định tuyến (tách luồng được) và $\mathrm{load}_e(f)$ là tổng lưu lượng nó đặt lên link $e$:
+**Định nghĩa.** Xét bài toán **cho phép tách luồng**, tìm cách định tuyến $f$ để link đầy nhất đầy ít nhất (LP Min-Max Utilization):
 
 $$
 z^{\star} \;=\; \min_{f,\,z}\; z
@@ -61,108 +59,111 @@ z^{\star} \;=\; \min_{f,\,z}\; z
 \end{cases}
 $$
 
-Khi đó $z^{\star}$ là mức sử dụng của link đầy nhất ở lời giải tốt nhất. **$\rho$ là giá trị ta muốn $z^{\star}$ đạt được.** (Đây là cách đo của REPETITA; cách đo cụ thể ghi trong bản đề xuất.)
+$z^{\star}$ là mức đầy của link đầy nhất ở lời giải tốt nhất. **$\rho$ là giá trị ta muốn $z^{\star}$ đạt.** REPETITA đo độ tải theo cùng cách.
 
-### 3.3 Cách hiệu chuẩn
+LP này **chỉ dùng để hiệu chuẩn $\rho$**. Nó khác LP Min-Cost (cực tiểu tổng chi phí khi cho tách luồng), là LP dùng làm cận dưới chi phí và trong quy tắc chặn sự kiện:
 
-Nếu nhân mọi lưu lượng $d_k$ lên $s$ lần thì $z^{\star}$ cũng nhân lên đúng $s$ lần (bài toán tuyến tính). Nên chỉ cần giải LP **một lần** với lưu lượng hiện có để được $z^{\star}_0$, rồi nhân mọi lưu lượng với
+| | LP Min-Max Utilization | LP Min-Cost |
+|---|---|---|
+| Cực tiểu | $z$ (độ đầy của link đầy nhất) | Tổng chi phí (cộng phạt bỏ luồng, phạt quá tải) |
+| Dùng để | Hiệu chuẩn $\rho$ | Cận dưới chi phí; quy tắc chặn sự kiện |
+
+**Cách hiệu chuẩn** (`calibrate_demands` trong `src/core/uav.py`). Nhân mọi $d_k$ lên $s$ lần thì $z^{\star}$ cũng nhân $s$ lần (bài toán tuyến tính). Nên chỉ cần giải LP một lần để được $z^{\star}_0$, rồi đặt
 
 $$
 s \;=\; \frac{\rho}{z^{\star}_0}, \qquad d_k \;\leftarrow\; s\,d_k .
 $$
 
-**Ví dụ.** Mọi link có dung lượng 100. LP cho thấy với lưu lượng hiện tại, link đầy nhất dùng 25, tức $z^{\star}_0 = 0{,}25$. Muốn $\rho = 0{,}8$ thì nhân mọi lưu lượng với $s = 0{,}8 / 0{,}25 = 3{,}2$. Sau đó, ở lời giải tách luồng tốt nhất, link đầy nhất dùng đúng 80.
+Ví dụ: LP cho thấy link đầy nhất dùng 25% dung lượng ($z^{\star}_0 = 0{,}25$). Muốn $\rho = 0{,}4$ thì nhân mọi lưu lượng với $s = 0{,}4/0{,}25 = 1{,}6$.
 
-### 3.4 Ý nghĩa các mức
+$\rho$ được áp dụng một lần khi dựng instance; thuật toán không đổi nó khi chạy. Vì đo bằng LP theo từng cạnh, $\rho$ không phụ thuộc biểu diễn đường đi.
 
-Các mức quét đã chốt cho bài động: $\rho \in \{0{,}4;\ 0{,}6;\ 0{,}8\}$, mức chính $0{,}4$ (xem mục 2). Bảng dưới là số đo MILP trước đó ở các mức tĩnh $0{,}6 / 0{,}8 / 0{,}95$; $0{,}4$ chưa đo MILP.
+**Lưu ý.**
+- $\rho$ chỉ mô tả mạng **ở thời điểm đầu**. Sự kiện cố ý nhắm vào link đông nhất, nên sau vài sự kiện mạng gần bão hòa ($z^{\star}_T$ thường trên $0{,}9$ ở mức vừa và nặng, `EVENTS_GENERATION.md` mục 7.1).
+- $\rho$ càng cao thì kịch bản càng ngắn, vì quy tắc chặn từ chối sớm hơn. Đó là lý do mức chính của bài động là $0{,}4$ và $0{,}95$ chỉ dùng cho bài tĩnh.
+- $\rho \ge 1$ nghĩa là ngay lúc đầu đã không chở hết được, kể cả khi tách luồng; không dùng.
+- Luồng giữ tỉ lệ gốc nên một luồng có thể lớn hơn mọi link; khi đó nó bị bỏ và chịu phạt $M$.
 
-| $\rho$ | Hình dung | Đã đo (4 mạng SNDlib, 20 lộ trình/luồng, MILP 20 giây, một seed) |
-|---|---|---|
-| $0{,}6$ | Còn nhiều chỗ trống | Chưa đo |
-| $0{,}8$ | Chặt vừa | MILP tối ưu trong 1,4–18,9 giây ở 3/4 mạng; mạng còn lại (`ta2`) hết giờ khi giữ nguyên tỉ lệ luồng |
-| $0{,}95$ | Sắp kẹt | MILP hết giờ ở 3/4 mạng khi giữ nguyên tỉ lệ luồng, nhưng lời giải tìm được cách cận LP chỉ $\le 0{,}32\%$ |
+## 3. Nhóm B: Luật thi chung
 
-### 3.5 Lưu ý quan trọng
+Các tham số này giống hệt nhau cho mọi thuật toán được so sánh, và phải chốt **trước** khi chỉnh nhóm C (giá trị tốt nhất của nhóm C phụ thuộc vào ngân sách).
 
-- $\rho$ mô tả mạng ở **thời điểm đầu**. Sau các sự kiện dung lượng giảm và luồng dồn vào ít link còn lại nên mức đầy thực tế tăng rất nhanh. **Đã đo (2026-10-25, bộ sinh cũ chưa có quy tắc chặn, 4 mạng SNDlib):** mức đầy trung vị sau 10 sự kiện nhẹ / vừa / nặng là $3{,}7$ / $14$ / $255$ ở $\rho = 0{,}6$ và $1{,}8$ / $9{,}8$ / $188$ ở $\rho = 0{,}4$ (xem `docs/events/EVENTS_GENERATION.md` mục 7.1). Ước tính thô trước đây ($0{,}81$ / $0{,}94$ / $1{,}15$, giả sử dung lượng mất đều) **quá lạc quan** vì sự kiện cố ý nhắm vào link đông nhất.
-- Vì vậy bộ sinh có quy tắc chặn (sự kiện làm mạng không chở nổi hết lưu lượng bị từ chối) và $\rho$ càng cao thì kịch bản càng ngắn: số sự kiện thực tế trung vị (nhẹ / vừa / nặng) là $10 / 6 / 4$ ở $\rho = 0{,}4$, $10 / 5 / 2$ ở $0{,}6$, $6 / 4 / 1$ ở $0{,}8$.
-- $\rho \ge 1$ ở thời điểm đầu nghĩa là không chở hết được cả khi tách luồng; không nên dùng.
-- Các luồng giữ đúng tỉ lệ của dữ liệu gốc, nên tăng $\rho$ cũng làm luồng lớn nhất to hơn theo. Luồng lớn hơn mọi link không có đường đi trọn vẹn, bị bỏ và chịu phạt như luồng mất đường sau sự kiện (hệ số $M$ ở mục 4).
-- Vì tính $\rho$ bằng LP theo từng cạnh, cách đo không phụ thuộc vào biểu diễn đường đi (danh sách Yen hay mô hình theo cạnh). Điều này quan trọng vì biểu diễn đường đi chưa chốt.
+| Tham số | Nghĩa | Giá trị | Lý do | Trạng thái |
+|---|---|---|---|---|
+| `k_paths` (`candidates.yaml`) | Số đường Yen rẻ nhất mỗi luồng | $10$ | Quyết định D2. Độ nhạy: $5 / 10 / 20$ | Đã chốt |
+| `inject_old_path` (`candidates.yaml`) | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Lời giải cũ luôn biểu diễn được; tập đường không phụ thuộc thuật toán (D2) | Đã chốt |
+| Ngân sách mỗi sự kiện: `time_limit` (`milp.yaml`, `ga.yaml`) | Thời gian tối đa (giây), tính cả dựng tập đường | $30$ | Mọi thuật toán cùng giới hạn | **Chưa chốt** |
+| Ngân sách mỗi sự kiện: `max_evals` (`ga.yaml`) | Số lần gọi fitness tối đa | $5000$ | Mọi thuật toán tiến hóa cùng giá trị. Có thể quá ít khi có nhiều luồng (mỗi lần fitness tốn thời gian tỉ lệ với số luồng); chưa đo ở code hiện tại | **Chưa chốt** |
+| `mip_rel_gap` (`milp.yaml`) | Khoảng cách tương đối để HiGHS dừng và coi là tối ưu | $10^{-4}$ | Mặc định của HiGHS. "Tối ưu" của MILP là tối ưu trong tập đường chung | Đã chốt |
+| `fit_tol` (`greedy.yaml`, `milp.yaml`) | Biên an toàn: một đường chỉ được nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Chống sai số làm tròn so với phép kiểm `overload == 0` của `evaluate`. B2 dùng cùng giá trị khi đặt luồng mới | Đã chốt |
 
-## 4. Bảng siêu tham số
+## 4. Nhóm C: Tham số thuật toán
 
-| Tham số | Nghĩa đơn giản | Hiện tại | Cách chọn | Giá trị đề xuất và lý do | Trạng thái |
+| Thuật toán | Tham số | Nghĩa | Giá trị | Cách chọn | Trạng thái |
 |---|---|---|---|---|---|
-| `area_km` | Cạnh vùng thảm họa (km) | $10$ | Cố định | Giữ $10$. Đổi số này nhân mọi chi phí với cùng một hệ số nên không đổi thứ hạng thuật toán. $10\times10$ km $=100$ km², cùng bậc với vùng thảm họa 869 km² trong Ni et al. (2026). | Đề xuất |
-| `cost_scale` ($\kappa$) | Đơn giá theo khoảng cách bình phương | $1$ | Cố định | Giữ $1$, cùng lý do. Hệ quả: $\lambda$ phải tính theo đơn vị chi phí (vd. một nửa chi phí trung bình của một luồng). | Đề xuất |
-| `cost_epsilon` ($\varepsilon$) | Chi phí cộng thêm cho mọi link, để link giữa hai nút trùng vị trí không miễn phí | $10^{-6}$ | Cố định | Giữ $10^{-6}$: đủ nhỏ để không đổi thứ hạng đường đi ở link có chiều dài thật, đủ lớn để chi phí luôn dương. Đặt trong `configs/uav.yaml` (trước đây viết cứng trong code). | Đã chốt (R4-a) |
-| $\rho$ | Mức tải: link đầy nhất dùng bao nhiêu % dung lượng ở lời giải LP | cách đặt tải cũ (tải trung bình $0{,}3$) | Tự hiệu chuẩn + quét | Quét $0{,}4 / 0{,}6 / 0{,}8$, mức chính $0{,}4$ ($0{,}95$ chỉ cho Pha 1). Đã đo: tải thấp quá dễ, tải cao làm MILP hết giờ. REPETITA dùng $0{,}9$. Chi tiết: mục 3 | Đã chốt |
-| `num_demands` ($K$) | Số luồng | tất cả | Tự hiệu chuẩn | Được điều chỉnh để đạt $\rho$; không chọn tay. | Đề xuất |
-| `k_paths` ($K$) | Số lộ trình Yen mỗi luồng (`configs/candidates.yaml`) | $10$ | Cố định + quét | Giữ $10$; quét $5 / 10 / 20$ ở phần độ nhạy. Đo cũ: $k=10$ kém $k=30$ tới $39\%$ ở `germany50` tải $0{,}8$. | Đã chốt (D2) |
-| `inject_old_path` | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Cố định | Để lời giải cũ luôn biểu diễn được; tập đường không phụ thuộc thuật toán. | Đã chốt (D2) |
-| `n_events` ($T$) | Số sự cố tối đa trong một kịch bản | $10$ | Theo dự án | $10$, dừng sớm nếu mạng hết sự kiện an toàn. | Đã chốt (U4) |
-| Hệ số nghẽn ($\beta$) | Đường nghẽn còn bao nhiêu % | nhẹ $0{,}6$–$0{,}8$; vừa $0{,}5$–$0{,}7$; nặng $0{,}4$–$0{,}6$ | Theo mức | Đã nới thêm $0{,}1$ cho cả ba mức (2026-10-27; trước đây $0{,}5$–$0{,}7$ / $0{,}4$–$0{,}6$ / $0{,}3$–$0{,}5$, tức $0{,}3$–$0{,}7$ theo yêu cầu dự án) vì kịch bản quá ngắn trên mạng nhỏ. Hợp cả ba mức là $0{,}4$–$0{,}8$. Đặt trong `configs/events.yaml`. | Đã chốt (2026-10-27) |
-| Mức nhẹ / vừa / nặng | Độ mạnh của kịch bản | 3 mức | Theo dự án | Giữ 3 mức. Nên định nghĩa theo kết quả: đo được dung lượng mất sau 10 sự kiện khoảng $26\%$ / $36\%$ / $48\%$. Ni et al. dùng tỉ lệ hỏng $30$–$70\%$. | Đề xuất |
-| `flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac` | Mỗi sự kiện bốc trong top bao nhiêu % ứng viên an toàn xếp theo tải LP (đứt: cạnh theo khối lượng; nghẽn: cạnh theo độ đầy; tự ngắt: UAV trung chuyển theo khối lượng đi qua) | đứt cạnh $0{,}5$; nghẽn $0{,}5$; tự ngắt $0{,}25$ | Quét | Đã nâng đứt cạnh và nghẽn từ $0{,}25$ lên $0{,}5$ (2026-10-27) vì $0{,}25$ làm kịch bản quá ngắn trên mạng nhỏ. Tự ngắt giữ $0{,}25$: đổi sang $0{,}5$ gần như không khác vì chỉ 5/26 mạng có UAV trung chuyển và mỗi mạng chỉ có 3–33 cái. Nâng lên $1{,}0$ thì sự kiện gần như vô hại. Quét $0{,}1 / 0{,}25 / 0{,}5$ trong phần độ nhạy. Đã cài đặt (không chọn cầu, không tăng số mảnh). | Đã chốt giá trị mặc định; quét còn mở |
-| `max_tries` | Số lần bốc lại tối đa cho mỗi loại sự kiện khi quy tắc chặn từ chối (đặt trong `configs/events.yaml`) | $5$ | Cố định | Giữ $5$ (đo thử 10 seed trên `abilene`, `polska`, `germany50`: từ 4 trở lên số sự kiện gần như không tăng, ít hơn 4 thì kịch bản dừng sớm nhiều hơn). Mỗi lần thử tốn một lần giải LP Min-Cost (kể cả lần bị từ chối), nên một kịch bản tốn từ $T+1$ đến $1+3\,T\times$`max_tries` lần giải (ba loại, mỗi loại tối đa `max_tries` lần mỗi lượt). Nhỏ quá: kịch bản dừng sớm nhiều hơn và tỷ lệ các loại sự kiện lệch xa trọng số. Lớn quá: sinh kịch bản lâu hơn. Chỉ ảnh hưởng bước sinh kịch bản (chạy một lần, `make_scenarios.py`), không ảnh hưởng thuật toán. Hết `max_tries` lần mà vẫn bị từ chối thì thử loại sự kiện tiếp theo của cùng lượt; hết cả ba loại thì kịch bản dừng. Lần bốc trùng hệt lần trước bị bỏ qua (không giải LP nhưng vẫn mất một lượt thử). Chi tiết: `EVENTS_GENERATION.md` mục 5.1. | Đề xuất |
-| Hệ số phạt bỏ luồng ($M$) | Phạt mỗi đơn vị luồng bỏ, gấp mấy lần đường đắt nhất | $10\times$ | Quét | Kiểm tra kết quả không đổi khi lên $100\times$. Chưa chạy kiểm tra này. | Đề xuất |
-| $\lambda$ | Phạt mỗi lần đổi đường | $0$ ở Pha 1 | Quét | Sau Pha 1: $0{,}1 / 0{,}5 / 1 / 2$ lần chi phí trung bình của một luồng. | Đề xuất |
+| B2 repair (`repair.yaml`) | `evict_rule` | Luồng nào bị đuổi khỏi cạnh quá tải | `largest` | Bản so bốn luật chạy ở cấu hình sự kiện cũ nên đã xóa; cần đo lại (`TASKS.md` V12). B4 `fix` dùng cùng luật | Chờ đo lại |
+| B4 (`milp_old.yaml`) | `mode` | `fix`: giữ đường cũ hợp lệ, giải phần còn lại; `churn`: giải lại tất cả với $\lambda\cdot$churn | `fix` | Ablation: hai chế độ là hai baseline riêng, thí nghiệm chạy cả hai | Đã chốt |
+| B3 GA (`ga.yaml`) | `pop_size` | Kích thước quần thể | $50$ | **Chỉnh** | Đề xuất |
+| | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (xác suất mỗi gen $=$ giá trị này $/K$) | $2$ | **Chỉnh** | Đề xuất |
+| | `cheap_bias` | Tham số hình học $p$ khi bốc chỉ số đường (cao = ưu tiên đường rẻ) | $0{,}5$ | **Chỉnh** (tùy chọn) | Đề xuất |
+| | `n_elite` | Số cá thể tốt nhất giữ nguyên | $2$ | Cố định (giá trị quen dùng) | Đã chốt (2026-11-05) |
+| | `tournament` | Cỡ giải đấu chọn bố mẹ | $3$ | Cố định (giá trị quen dùng) | Đã chốt (2026-11-05) |
+| | `crossover_prob` | Xác suất lai đều | $0{,}9$ | Cố định (giá trị quen dùng) | Đã chốt (2026-11-05) |
+| | `mutation_drop_prob` | Xác suất gen đột biến chọn bỏ luồng | $0{,}02$ | Cố định | Đã chốt (2026-11-05) |
+| | `seed_greedy` | Đưa lời giải greedy vào quần thể đầu | `true` | Ablation | Đã chốt |
+| WIR-GA | (chưa có) | Tham số riêng của thuật toán đề xuất | | Chỉnh theo mục 5.3 | |
 
-### Tham số MILP (`configs/milp.yaml`)
+Greedy (B1) và MILP không có tham số thuộc nhóm C.
 
-| Tham số | Nghĩa | Hiện tại | Cách chọn | Ghi chú |
-|---|---|---|---|---|
-| `time_limit` | Ngân sách thời gian tổng (giây): dựng tập đường + dựng mô hình + HiGHS | $30$ | Theo dự án | Hết giờ mà chưa có nghiệm thì dùng greedy (`meta["fallback"]`). |
-| `mip_rel_gap` | Khoảng cách tương đối HiGHS dừng và coi là tối ưu | $10^{-4}$ | Cố định | Mặc định của HiGHS; "tối ưu" của MILP nghĩa là trong khoảng này và trong tập đường chung. |
-| `fit_tol` | Biên an toàn dung lượng: vế phải $u_e(1-\text{fit\_tol})$ | $10^{-9}$ | Cố định | Cùng ý nghĩa với `fit_tol` của greedy. |
+## 5. Quy trình chỉnh nhóm C
 
-### Tham số B4 (`configs/milp_old.yaml`)
+### 5.1 Tách theo mạng (đã chốt 2026-11-04)
 
-| Tham số | Nghĩa | Hiện tại | Cách chọn | Ghi chú |
-|---|---|---|---|---|
-| `mode` | `fix`: giữ đường cũ hợp lệ, giải phần còn lại; `churn`: giải lại tất cả với $\lambda\cdot$churn | `fix` | Ablation | Hai chế độ là hai baseline riêng; thí nghiệm chạy cả hai. |
-| $\lambda$ | Phạt mỗi luồng đổi đường (`params.lam`, không phải khóa của file này) | $0$ | Quét | Chỉ chế độ `churn` dùng. Đề xuất quét $0{,}1 / 0{,}5 / 1 / 2$ lần cost trung bình một luồng (mục $\lambda$ ở bảng trên). |
-| `time_limit`, `mip_rel_gap`, `fit_tol` | Dùng chung `configs/milp.yaml` | | | |
+Chia các mạng thành hai tập **không trùng nhau**:
 
-### Tham số thuật toán (baseline B1, B3)
+- **Tập chỉnh** (vai trò "val"): chỉ dùng để chọn tham số nhóm C. Kết quả trên tập này **không** vào bảng kết quả chính (có thể để ở phụ lục).
+- **Tập test**: chỉ dùng để báo cáo kết quả chính. Không được nhìn vào tập này khi chọn tham số.
 
-Giá trị khởi đầu của tôi, **chưa chỉnh và chưa duyệt** (số đo thử ở `DECISION_LOG.md` mục 6 cho thấy ngân sách GA hiện quá nhỏ cho $K$ lớn). Nằm trong `configs/greedy.yaml`, `configs/ga.yaml`.
+Không cần tập "train" như khi huấn luyện mô hình AI: GA không học trọng số, nên việc chỉnh tham số đã gánh vai trò của cả train lẫn val.
 
-| Tham số | Nghĩa | Hiện tại | Cách chọn | Ghi chú |
-|---|---|---|---|---|
-| `fit_tol` (greedy, repair) | Biên an toàn: đường chỉ nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Cố định | Chống lệch làm tròn với phép kiểm `overload == 0` của `evaluate`; luồng vừa khít dung lượng bị từ chối. Repair-only (B2) dùng chung giá trị này cho việc đặt luồng mới; ngưỡng đuổi luồng của B2 là chính dung lượng. |
-| `evict_rule` (repair, `configs/repair.yaml`) | Luồng nào bị đuổi khỏi cạnh quá tải: `largest`, `smallest_sufficient`, `most_edges`, `most_edges_sufficient` | `largest` | Đã đo, ablation | So trên 84 kịch bản (`DECISION_LOG.md` mục 11): không luật nào khác biệt có ý nghĩa thống kê; giữ `largest`. B4 chế độ `fix` dùng cùng luật. |
-| `pop_size` | Kích thước quần thể | $50$ | Quét | Cùng ngân sách số lần fitness thì quần thể lớn = ít thế hệ. |
-| `n_elite` | Số cá thể giữ nguyên | $2$ | Cố định | |
-| `tournament` | Cỡ giải đấu chọn bố mẹ | $3$ | Cố định | |
-| `crossover_prob` | Xác suất lai đều | $0{,}9$ | Cố định | Không lai thì con sao chép bố mẹ A. |
-| `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (xác suất mỗi gen $=$ giá trị này $/K$) | $2$ | Quét | Tỉ lệ theo $K$ để các mạng khác cỡ so sánh được. |
-| `cheap_bias` | Tham số hình học $p$ khi bốc chỉ số đường (cao = lệch về đường rẻ) | $0{,}5$ | Quét | |
-| `mutation_drop_prob` | Xác suất gen đột biến chọn bỏ luồng | $0{,}02$ | Cố định | |
-| `seed_greedy` | Đưa lời giải greedy vào quần thể đầu | `true` | Ablation | Tắt để xem GA thuần túy. |
-| `max_evals` | Ngân sách số lần fitness | $5000$ | Theo dự án (cùng ngân sách) | Phải bằng nhau giữa các thuật toán tiến hóa khi so sánh. |
-| `time_limit` | Ngân sách thời gian (giây), gồm dựng tập đường | $30$ | Theo dự án | |
+Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập test **chưa từng xuất hiện** khi chỉnh. Nếu thuật toán vẫn tốt trên những mạng này thì tham số đã chọn không chỉ "hợp" với vài bản đồ quen thuộc.
 
-## 5. Quy trình chốt các mức (sau khi duyệt)
+**Tập chỉnh đề xuất (7 mạng SNDlib).** Đây là các mạng ta đã nhìn kết quả khi ra quyết định thiết kế: 6 mạng dùng để so luật đuổi của B2 (`DECISION_LOG.md` mục 11) và các mạng dùng khi đo thử GA, MILP (`abilene`, `germany50`, `ta2`; mục 8). Đưa chúng vào tập chỉnh giữ cho tập test hoàn toàn "chưa bị nhìn":
 
-1. **Thử nhỏ (pilot):** với 5–6 mạng đại diện và mỗi mức $\rho$, đo khoảng cách LP–MILP và thời gian MILP.
-2. **Gắn nhãn dễ / vừa / khó:** khoảng cách gần $0\%$ là dễ, khoảng $1\%$ là vừa, vài $\%$ hoặc MILP hết giờ là khó.
-3. **Ghi các mức vào `configs/*.yaml`.**
-4. **Báo cáo kết quả theo từng mức**, không chọn một mức duy nhất.
+| Cỡ (số luồng $K$) | Tập chỉnh | Tập test |
+|---|---|---|
+| Nhỏ ($K < 200$) | `polska` (66), `abilene` (132) | `di-yuan` (22), `pdh` (24), `sun` (67), `dfn-bwin` (90), `nobel-us` (91), `dfn-gwin` (110), `nobel-germany` (121) |
+| Vừa ($200 \le K < 1000$) | `france` (300), `nobel-eu` (378), `geant` (462), `germany50` (662) | `atlanta` (210), `newyork` (240), `ta1` (396), `india35` (595), `janos-us` (650), `norway` (702), `pioro40` (780) |
+| Lớn ($K \ge 1000$) | `ta2` (1869) | `cost266` (1332), `giul39` (1471), `janos-us-ca` (1482), `zib54` (1501) |
 
-## 6. Số liệu đã đo làm căn cứ
+Tổng: 7 mạng chỉnh, 18 mạng test. `brain` (14311 luồng) không dùng (D8, chốt; `DECISION_LOG.md` mục 19). Khi có loader Topology Zoo, đề xuất đưa toàn bộ vào tập test.
 
-Tất cả đo trên SNDlib bằng code của repo, seed 0, trừ khi ghi khác. Script nằm ngoài repo (scratchpad của phiên làm việc), chưa đưa vào `scripts/`. Số đo về dữ liệu thô và sự kiện nằm ở `DATASETS_TO_UAV.md` mục 8.
+### 5.2 Các bước
 
-- **Độ lớn luồng sau khi co theo cách đặt tải cũ (tải trung bình $0{,}3$):** luồng điển hình bằng $0{,}57\%$ link trung vị; phân vị 90 là $1{,}9\%$; luồng lớn nhất (trung vị các mạng) là $15{,}7\%$; chỉ 5/26 mạng có luồng lớn nhất từ $25\%$ link trở lên.
-- **Độ khó ở $0{,}3$:** 8/25 mạng (trừ `brain`) không bị quá tải khi đi đường rẻ nhất. 17/25 mạng còn lại cần tối ưu nhưng MILP (HiGHS, giới hạn 30 giây, 10 lộ trình mỗi luồng) giải tối ưu cả 17 trong $0{,}0$–$3{,}4$ giây; khoảng cách so với cận LP từ $0\%$ đến $1{,}6\%$.
-- **Độ khó ở $0{,}8$ (4 mạng):** MILP hết 60 giây vẫn chưa chứng minh được tối ưu; lời giải tốt nhất cách cận LP $\le 1{,}14\%$.
-- **Số lộ trình $k$:** ở tải đông, $k=10$ kém $k=30$ tới $39\%$ (`germany50`, tải $0{,}8$; phần chênh gồm cả phạt bỏ luồng, chưa tách riêng).
+1. **Chốt nhóm B trước**, nhất là ngân sách mỗi sự kiện. Tập chỉnh và tập test dùng cùng ngân sách.
+2. **Lưới nhỏ:** `pop_size` $\in \{20, 50, 100\}$ × `mutation_genes` $\in \{1, 2, 4\}$ = 9 cấu hình. Nếu chỉnh cả `cheap_bias` $\in \{0{,}3;\ 0{,}5;\ 0{,}7\}$ thì 27 cấu hình. Các tham số khác giữ giá trị ở mục 4.
+3. **Chạy** mỗi cấu hình trên tập chỉnh ở mức chính ($\rho = 0{,}4$, mức vừa), 5 seed mỗi mạng.
+4. **Chấm điểm** bằng **thứ hạng trung bình**: với mỗi kịch bản, tính khoảng cách trung bình tới cận LP qua các sự kiện, xếp hạng các cấu hình, rồi lấy trung bình hạng trên mọi kịch bản. Dùng hạng chứ không dùng chi phí thô, vì mạng lớn có chi phí lớn hơn hẳn và sẽ lấn át mạng nhỏ.
+5. **Chọn** cấu hình có hạng trung bình tốt nhất; nếu hòa, chọn cấu hình gần giá trị hiện tại hơn.
+6. **Ghi** giá trị đã chọn vào `configs/ga.yaml`, lưu kết quả thô vào `results/` (không ghi đè). Script chỉnh sẽ nằm trong `scripts/` để chạy lại được bằng một lệnh.
 
-## 7. Giới hạn và điều chưa kiểm chứng
+Trước khi chạy lưới đầy đủ, chạy thử một mạng, một seed để đo thời gian thật.
 
-- Mọi phép đo chạy một seed và trong phạm vi 10 lộ trình mỗi luồng.
-- Mức $\rho$ đã đo trên kịch bản sau sự kiện chỉ với 4 mạng SNDlib và 10 seed (mục 3.5); chưa đo trên REPETITA và chưa đo MILP ở $\rho = 0{,}4$.
-- Hệ số phạt bỏ luồng $10\times \to 100\times$ chưa kiểm tra.
+### 5.3 Công bằng giữa B3 và WIR-GA
+
+WIR-GA **dùng lại** tham số GA đã chỉnh cho B3, và chỉ chỉnh thêm tham số riêng của nó (nếu có) theo đúng quy trình 5.2, trên cùng tập chỉnh. Cách này hơi thiệt cho phương pháp đề xuất, nên nếu WIR-GA vẫn thắng thì kết luận càng đáng tin.
+
+## 6. Phân tích độ nhạy
+
+Chạy trên **tập test**, mỗi lần đổi **một** tham số, các tham số khác giữ mặc định:
+
+| Tham số | Các mức | Mặc định |
+|---|---|---|
+| $\rho$ | $0{,}4 / 0{,}6 / 0{,}8$ | $0{,}4$ |
+| $\lambda$ (Pha 2) | $0 / 0{,}1 / 0{,}5 / 1 / 2$ lần chi phí trung bình một luồng | $1$ lần |
+| `k_paths` | $5 / 10 / 20$ | $10$ |
+| $M$ | $10\times$ và $100\times$ (một lần kiểm tra) | $10\times$ |
+
+## 7. Còn mở
+
+Các việc còn chờ về siêu tham số (ngân sách, danh sách tập chỉnh/test, các giá trị "Đề xuất", $\lambda$, kiểm tra $M$, đo lại `evict_rule`) nằm ở `docs/TASKS.md`.
