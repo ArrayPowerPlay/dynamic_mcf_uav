@@ -100,7 +100,7 @@ Quy tắc phụ cho `congestion`: **Không nghẽn lại cạnh đã bị nghẽ
 Mỗi kịch bản là một file JSON:
 
 ```
-data/scenarios/<dataset>/<instance>/<mức>_seed<k>.json
+data/scenarios/<split>/<dataset>/<instance>/<mức>_seed<k>.json
         dataset  = sndlib | topology_zoo
         instance = tên mạng (REPETITA: sẽ là mạng + ma trận lưu lượng)
 ```
@@ -122,7 +122,7 @@ uv run python scripts/make_scenarios.py --dataset sndlib --n-seeds 20
 # tùy chọn: --instances abilene geant   --severities light heavy   --first-seed 0
 ```
 
-`--n-seeds` là số **chuỗi sự kiện** khác nhau cho mỗi mạng và mỗi mức (không phải seed của dữ liệu: mạng, ma trận lưu lượng và danh sách mạng được chọn là cố định, `--instance-seed 0`). Thí nghiệm chính dùng 20 (D13). `--dataset topology_zoo` đọc các mạng trong `data/raw/repetita/SELECTION.json` (tạo bằng `scripts/select_repetita.py`, D20b đã chốt); file nằm ở `data/scenarios/topology_zoo/<mạng>#<ma trận>/`.
+`--n-seeds` là số **chuỗi sự kiện** khác nhau cho mỗi mạng và mỗi mức (không phải seed của dữ liệu: mạng, ma trận lưu lượng và danh sách mạng được chọn là cố định, `--instance-seed 0`). Thí nghiệm chính dùng 20 (D13). `--dataset topology_zoo` đọc các mạng trong `data/raw/repetita/SELECTION.json` (tạo bằng `scripts/select_repetita.py`, D20b đã chốt); file nằm ở `data/scenarios/<split>/topology_zoo/<mạng>#<ma trận>/` (`<split>` = `tuning`, `test` hoặc `excluded`, theo `configs/network_split.yaml`).
 
 ## 7. Kiểm thử và số đo
 
