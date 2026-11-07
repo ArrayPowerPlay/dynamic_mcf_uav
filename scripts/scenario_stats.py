@@ -1,4 +1,4 @@
-"""Count realised events per scenario file (data/scenarios/<dataset>/<instance>/<severity>_seed<k>.json).
+"""Count realised events per scenario file (data/scenarios/<split>/<dataset>/<instance>/<severity>_seed<k>.json).
 
 Usage: python scripts/scenario_stats.py [--scenario-dir data/scenarios] [--out results/scenario_stats.csv]
 
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def count_events(scenario_dir: Path) -> dict[tuple[str, str, str], list[int]]:
     """Map (dataset, instance, severity) -> realised event count of every seed's scenario file."""
     counts: dict[tuple[str, str, str], list[int]] = defaultdict(list)
-    for f in sorted(scenario_dir.glob("*/*/*_seed*.json")):
+    for f in sorted(scenario_dir.glob("*/*/*/*_seed*.json")):
         severity = f.stem.split("_seed")[0]
         counts[(f.parent.parent.name, f.parent.name, severity)].append(len(json.loads(f.read_text())["events"]))
     return counts
