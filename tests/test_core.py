@@ -19,7 +19,7 @@ ABILENE = Path(__file__).resolve().parents[1] / "data/raw/sndlib/abilene.txt"
 def square() -> Network:
     """Square 0-1-2-3-0 with a diagonal 0-2; edge ids: 0:(0,1) 1:(1,2) 2:(2,3) 3:(3,0) 4:(0,2)."""
     u, v = np.array([0, 1, 2, 3, 0]), np.array([1, 2, 3, 0, 2])
-    return Network("sq", tuple("abcd"), np.zeros((4, 2)), u, v,
+    return Network("sq", tuple("abcd"), u, v,
                    np.array([10., 10, 10, 10, 5]), np.array([1., 1, 1, 1, 3]),
                    np.ones(4, bool), np.ones(5, bool))
 
@@ -29,12 +29,11 @@ def test_loader_abilene():
     assert (len(raw.nodes), len(raw.links), len(raw.demands)) == (12, 15, 132)
 
 
-def test_uav_deterministic_and_in_box():
+def test_uav_deterministic():
     cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
     a, da = build_instance(load_sndlib(ABILENE), cfg, 7)
     b, db = build_instance(load_sndlib(ABILENE), cfg, 7)
     assert da == db and np.array_equal(a.capacity, b.capacity)
-    assert a.coords.min() >= 0 and a.coords.max() <= cfg.area_km + 1e-9
     assert abs(min_max_utilization(a, da) - cfg.rho) < 1e-6  # demands are calibrated to rho
 
 
@@ -113,20 +112,19 @@ def _haversine(a: np.ndarray, b: np.ndarray) -> float:
     return float(2 * np.arcsin(np.sqrt(h)))
 
 
-def test_project_km_keeps_link_lengths_and_box():
-    from src.core.uav import _project_km
+def test_link_lengths_are_haversine_up_to_one_scale():
+    from src.core.uav import link_lengths_km
     # four European cities (lon, lat): Paris, Berlin, Rome, Madrid
     ll = np.array([[2.35, 48.86], [13.40, 52.52], [12.50, 41.90], [-3.70, 40.42]])
-    xy = _project_km(ll, 10.0)
-    assert xy.min() >= -1e-9 and abs((xy.max(axis=0) - xy.min(axis=0)).max() - 10.0) < 1e-9
     pairs = [(i, j) for i in range(4) for j in range(i + 1, 4)]
-    ratio = np.array([np.linalg.norm(xy[i] - xy[j]) / _haversine(ll[i], ll[j]) for i, j in pairs])
-    assert ratio.max() / ratio.min() < 1.1  # one common scale up to a few % of distortion
+    u, v = np.array(pairs).T
+    length = link_lengths_km(ll, u, v, 10.0)
+    assert abs(length.max() - 10.0) < 1e-9  # the farthest pair (Berlin-Madrid) is exactly area_km apart
+    true = np.array([_haversine(ll[i], ll[j]) for i, j in pairs])
+    assert np.allclose(length / true, length[0] / true[0], rtol=1e-12)  # one common factor
 
 
-def test_project_km_distances_to_centre_are_exact():
-    from src.core.uav import _project_km
-    ll = np.array([[0.0, 0.0], [10.0, 0.0], [0.0, 10.0], [-10.0, 0.0], [0.0, -10.0]])  # node 0 = centre
-    xy = _project_km(ll, 10.0)
-    r = np.array([np.linalg.norm(xy[k] - xy[0]) / _haversine(ll[0], ll[k]) for k in range(1, 5)])
-    assert r.max() / r.min() < 1.0 + 1e-6
+def test_link_lengths_degenerate():
+    from src.core.uav import link_lengths_km
+    one = np.array([[5.0, 5.0], [5.0, 5.0]])  # all nodes at one point
+    assert np.all(link_lengths_km(one, np.array([0]), np.array([1]), 10.0) == 0)

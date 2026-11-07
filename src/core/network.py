@@ -38,7 +38,6 @@ class Network:
 
     name: str
     node_names: tuple[str, ...]
-    coords: np.ndarray  # (n, 2) in km, inside the area box
     edge_u: np.ndarray  # (m,) int
     edge_v: np.ndarray  # (m,) int
     capacity: np.ndarray  # (m,)
@@ -47,7 +46,7 @@ class Network:
     edge_alive: np.ndarray  # (m,) bool
 
     def __post_init__(self) -> None:
-        for arr in (self.coords, self.edge_u, self.edge_v, self.capacity,
+        for arr in (self.edge_u, self.edge_v, self.capacity,
                     self.cost, self.node_alive, self.edge_alive):
             arr.flags.writeable = False
 

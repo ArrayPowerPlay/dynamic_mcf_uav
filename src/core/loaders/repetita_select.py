@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..uav import _project_km
+from ..uav import link_lengths_km
 from .base import RawNetwork
 
 # trailing snapshot tag of a network name: optional month, then a 4-6 digit year/date
@@ -49,7 +49,7 @@ def link_signature(raw: RawNetwork) -> frozenset:
 
 
 def colocated_share(raw: RawNetwork, area_km: float, tol_km: float) -> float:
-    """Share of distinct links whose two UAVs end up closer than `tol_km` after projection to the area box.
+    """Share of distinct links whose two UAVs end up closer than `tol_km` once lengths are scaled to the area box.
 
     Such links cost almost nothing under cost ~ dist^2. They come from coordinates that are only
     exact to city level (several sites of one city share one point), not from UAVs really on top of
@@ -60,9 +60,9 @@ def colocated_share(raw: RawNetwork, area_km: float, tol_km: float) -> float:
     pairs = {tuple(sorted((index[l.src], index[l.dst]))) for l in raw.links if l.src != l.dst}
     if not pairs:
         return 0.0
-    xy = _project_km(np.array([raw.nodes[n] for n in names], dtype=float), area_km)
     a, b = np.array(sorted(pairs)).T
-    return float(np.mean(np.linalg.norm(xy[a] - xy[b], axis=1) < tol_km))
+    length = link_lengths_km(np.array([raw.nodes[n] for n in names], dtype=float), a, b, area_km)
+    return float(np.mean(length < tol_km))
 
 
 def jaccard(a: frozenset, b: frozenset) -> float:

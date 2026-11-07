@@ -1,8 +1,8 @@
 """Turn a RawNetwork (topology file) into a UAV relay instance: (Network, demands).
 
 Modelling choices (all configurable through UavConfig / configs/uav.yaml):
-- every node becomes one UAV; lon/lat are mapped to the plane with an azimuthal equidistant projection and rescaled into an area_km box;
-- edge cost per unit flow = cost_scale * (euclidean distance in km)^2 + cost_epsilon (the epsilon keeps
+- every node becomes one UAV; link length = great-circle (haversine) distance, rescaled so the two farthest nodes are area_km apart;
+- edge cost per unit flow = cost_scale * (link length in km)^2 + cost_epsilon (the epsilon keeps
   every cost positive, so co-located UAVs still have a strictly positive link cost);
 - edge capacity = first SNDlib module capacity (falls back to pre-installed capacity);
   parallel links between the same two nodes are merged (capacities summed);
@@ -52,33 +52,27 @@ class UavConfig:
         return UavConfig(**kw)
 
 
-def _project_km(lonlat: np.ndarray, area_km: float) -> np.ndarray:
-    """Azimuthal equidistant projection about the mean point, shifted to the origin.
+def _angular_distance(lonlat_a: np.ndarray, lonlat_b: np.ndarray) -> np.ndarray:
+    """Great-circle (haversine) angular distance in radians between paired lon/lat points (degrees)."""
+    lon_a, lat_a = np.radians(lonlat_a[..., 0]), np.radians(lonlat_a[..., 1])
+    lon_b, lat_b = np.radians(lonlat_b[..., 0]), np.radians(lonlat_b[..., 1])
+    h = np.sin((lat_b - lat_a) / 2) ** 2 + np.cos(lat_a) * np.cos(lat_b) * np.sin((lon_b - lon_a) / 2) ** 2
+    h = np.clip(h, 0.0, 1.0)
+    return 2 * np.arctan2(np.sqrt(h), np.sqrt(1 - h))
 
-    Each node is placed at its true great-circle distance and true compass bearing from the centre
-    (the normalised mean of the node unit vectors), so distances to the centre are exact and link
-    lengths are nearly exact for regional networks. The result is then scaled uniformly so that the
-    longest side of the bounding box equals `area_km` (a uniform scale only multiplies every cost
-    by a constant, so it never changes which route is cheaper). See docs/datasets/PROJECTION.md.
+
+def link_lengths_km(lonlat: np.ndarray, u: np.ndarray, v: np.ndarray, area_km: float) -> np.ndarray:
+    """Haversine length of links (u[i], v[i]) in km, scaled so the two farthest nodes are `area_km` apart.
+
+    lonlat is the (n, 2) array [lon, lat] in degrees. Lengths are exact great-circle distances up to
+    one common factor (a uniform scale only multiplies every cost by a constant, so it never changes
+    which route is cheaper). All nodes co-located: every length is 0. See docs/datasets/PROJECTION.md.
     """
-    lon, lat = np.radians(lonlat[:, 0]), np.radians(lonlat[:, 1])
-    unit = np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=1)
-    centre = unit.mean(axis=0)
-    if np.linalg.norm(centre) < 1e-12:  # nodes cancel out (e.g. antipodal): fall back to the first node
-        centre = unit[0]
-    centre = centre / np.linalg.norm(centre)
-    lat0, lon0 = math.asin(centre[2]), math.atan2(centre[1], centre[0])
-    dlon = lon - lon0
-    # angular distance c (atan2 form is accurate for small c) and bearing theta from north
-    c = np.arctan2(np.hypot(np.cos(lat) * np.sin(dlon),
-                            math.cos(lat0) * np.sin(lat) - math.sin(lat0) * np.cos(lat) * np.cos(dlon)),
-                   math.sin(lat0) * np.sin(lat) + math.cos(lat0) * np.cos(lat) * np.cos(dlon))
-    theta = np.arctan2(np.cos(lat) * np.sin(dlon),
-                       math.cos(lat0) * np.sin(lat) - math.sin(lat0) * np.cos(lat) * np.cos(dlon))
-    xy = np.stack([c * np.sin(theta), c * np.cos(theta)], axis=1)
-    xy -= xy.min(axis=0)
-    extent = xy.max()
-    return xy * (area_km / extent) if extent > 0 else xy
+    ang = _angular_distance(lonlat[:, None, :], lonlat[None, :, :])
+    extent = float(ang.max()) if len(lonlat) else 0.0
+    if extent <= 0:
+        return np.zeros(len(u))
+    return _angular_distance(lonlat[u], lonlat[v]) * (area_km / extent)
 
 
 def build_instance(raw: RawNetwork, cfg: UavConfig, seed: int) -> tuple[Network, list[Demand]]:
@@ -86,7 +80,6 @@ def build_instance(raw: RawNetwork, cfg: UavConfig, seed: int) -> tuple[Network,
     names = tuple(raw.nodes)
     index = {n: i for i, n in enumerate(names)}
     lonlat = np.array([raw.nodes[n] for n in names], dtype=float)
-    coords = _project_km(lonlat, cfg.area_km)
 
     # merge parallel links into one UAV link
     merged: dict[tuple[int, int], float] = {}
@@ -99,10 +92,10 @@ def build_instance(raw: RawNetwork, cfg: UavConfig, seed: int) -> tuple[Network,
     edge_u = np.array([k[0] for k in merged], dtype=int)
     edge_v = np.array([k[1] for k in merged], dtype=int)
     capacity = np.array(list(merged.values()), dtype=float)
-    dist = np.linalg.norm(coords[edge_u] - coords[edge_v], axis=1)
+    dist = link_lengths_km(lonlat, edge_u, edge_v, cfg.area_km)
     cost = cfg.cost_scale * dist**2 + cfg.cost_epsilon
 
-    net = Network(raw.name, names, coords, edge_u, edge_v, capacity, cost,
+    net = Network(raw.name, names, edge_u, edge_v, capacity, cost,
                   np.ones(len(names), bool), np.ones(len(edge_u), bool))
 
     demands = [Demand(d.id, index[d.src], index[d.dst], d.value)
