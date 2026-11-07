@@ -12,7 +12,7 @@ params.lam) is returned; `meta["picked"]` says which and `meta["n_dropped"]` cou
 
 Candidates: in mode "fix" only the demands it routes need paths, so without a prebuilt set Yen runs only
 for them (core/candidates.py, subset build: same paths as a full build); mode "churn" builds the full set.
-Budget: `time_limit` (default configs/milp.yaml) covers candidate generation, model building and the solve.
+Budget: `time_limit` (default configs/milp.yaml) covers model building and the solve (candidate generation excluded, D24).
 With no incumbent in time the B2 solution is returned (`meta["fallback"] == "repair"`). Capacity is a hard
 constraint as in milp.py, so the result never overloads an edge.
 
@@ -67,7 +67,7 @@ def solve(
         cset = candidates
     else:  # mode "fix" only routes the unrouted demands, so Yen runs only for them
         cset = build_candidates(network, demands, k_paths, old_solution, subset=free if mode == "fix" else None)
-    prior = candidates.build_time if candidates is not None else 0.0
+    skip = cset.build_time if candidates is None else 0.0  # D24: set build time is not algorithm time
     start = route_unrouted(network, demands, kept, cset, fit_tol)  # B2: the warm-start emulation
     meta = {**stats, "mode": mode, "n_candidates": int(cset.counts().sum()), "cand_time": cset.build_time,
             "fallback": None, "repaired": 0, "picked": "repair", "n_free": n_dem}
@@ -83,7 +83,7 @@ def solve(
         kept = [None] * n_dem
         model_kw = {"old": old_solution, "lam": params.lam}
 
-    remaining = T - (time.perf_counter() - t0 + prior)
+    remaining = T - (time.perf_counter() - t0 - skip)
     chosen, status = solve_model(network, demands, cset, params.drop_penalty, remaining, cfg["mip_rel_gap"],
                                  fit_tol, **model_kw)
     sol, res = start, evaluate(network, demands, start, old_solution, params)
@@ -101,6 +101,6 @@ def solve(
         if (not r_cand.feasible, r_cand.objective) <= (not res.feasible, res.objective):
             sol, res, meta["picked"] = cand, r_cand, "milp"
     meta["n_dropped"] = res.n_dropped  # of the returned solution
-    runtime = time.perf_counter() - t0 + prior
+    runtime = time.perf_counter() - t0 - skip
     return SolveResult(sol, runtime, status, (TracePoint(runtime, res.objective, res.feasible, res.n_dropped),),
                        0, meta)

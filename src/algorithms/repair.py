@@ -113,7 +113,7 @@ def solve(
 
     `params` is required (the scenario's penalties). Without `candidates`, Yen runs only for the demands that
     step 3 routes (subset build, same paths as a full build). A prebuilt `candidates` set (full, or covering
-    those demands) is used as is and its build time is added to the runtime. `evict_rule` overrides
+    those demands) is used as is and its build time is not counted in the runtime (D24). `evict_rule` overrides
     configs/repair.yaml.
     """
     if params is None:
@@ -124,9 +124,10 @@ def solve(
     kept, stats = keep_old(network, demands, old_solution, rule)
     cands = candidates if candidates is not None else build_candidates(
         network, demands, k_paths, old_solution, subset=unrouted(kept))
+    skip = cands.build_time if candidates is None else 0.0  # D24: set build time is not algorithm time
     sol = route_unrouted(network, demands, kept, cands, fit_tol)
     stats["n_dropped"] = sum(p is None for p in sol.paths)
-    runtime = time.perf_counter() - t0 + (candidates.build_time if candidates is not None else 0.0)
+    runtime = time.perf_counter() - t0 - skip
     res = evaluate(network, demands, sol, old_solution, params)  # scoring for the trace only, not timed
     trace = (TracePoint(runtime, res.objective, res.feasible, res.n_dropped),)
     return SolveResult(sol, runtime, "done", trace, 0,

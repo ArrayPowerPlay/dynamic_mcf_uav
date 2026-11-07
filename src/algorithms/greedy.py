@@ -60,7 +60,7 @@ def solve(
     """Greedy routing from scratch. `time_limit` is accepted for the common interface and not needed.
 
     `params` is required: pass the scenario's penalties (fixed on G_0), not ones recomputed on the current
-    network. `candidates` may be passed to reuse a prebuilt set; its build time is still added to the runtime.
+    network. `candidates` may be passed to reuse a prebuilt set; its build time is not counted in the runtime (D24).
     """
     if params is None:
         raise ValueError("params is required (use the scenario's penalties)")
@@ -68,10 +68,9 @@ def solve(
     cfg = load_config("configs/greedy.yaml")
     require_full(candidates, len(demands))
     cands = candidates if candidates is not None else build_candidates(network, demands, k_paths, old_solution)
+    skip = cands.build_time if candidates is None else 0.0  # D24: set build time is not algorithm time
     sol = greedy_route(network, demands, cands, cfg["fit_tol"])
-    runtime = time.perf_counter() - t0
-    if candidates is not None:
-        runtime += candidates.build_time
+    runtime = time.perf_counter() - t0 - skip
     res = evaluate(network, demands, sol, old_solution, params)  # scoring for the trace only, not timed
     trace = (TracePoint(runtime, res.objective, res.feasible, res.n_dropped),)
     return SolveResult(sol, runtime, "done", trace, 0,
