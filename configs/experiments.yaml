@@ -1,0 +1,6 @@
+# Main experiment runner (src/experiments/run.py); algorithms below share one candidate set per event (D2, D21)
+algorithms: [greedy, repair, milp, milp_old_fix, milp_old_churn, ga_scratch]
+time_limit: 30.0           # seconds per solve() call; candidate-set build time is excluded and logged (D24)
+initial_time_limit: 60.0   # MILP budget for the starting solution on G_0 (shared by all algorithms of an instance)
+lam: 0.0                   # churn weight in the objective (0 in phase 1)
+results_dir: results       # raw CSV goes to <results_dir>/<name>_<timestamp>.csv (never overwritten)
