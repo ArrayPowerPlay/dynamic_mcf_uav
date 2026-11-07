@@ -11,7 +11,8 @@ from pathlib import Path
 from ..core.loaders.base import RawNetwork
 from ..core.loaders.repetita import load_repetita
 from ..core.loaders.sndlib import load_sndlib
-from ..core.utils import ROOT
+from ..core.split import SPLITS, split_of
+from ..core.utils import ROOT, load_config
 
 
 def list_instances(dataset: str, raw_dir: Path | None = None) -> dict[str, Callable[[], RawNetwork]]:
@@ -27,3 +28,18 @@ def list_instances(dataset: str, raw_dir: Path | None = None) -> dict[str, Calla
         g, d = raw_dir / f"{s['network']}.graph", raw_dir / f"{s['network']}.{s['matrix']:04d}.demands"
         out[f"{s['network']}#{s['matrix']}"] = lambda g=g, d=d: load_repetita(g, d)
     return out
+
+
+def split_instance_names(dataset: str, split: str, split_file: str = "configs/network_split.yaml") -> list[str]:
+    """Instance names of one split (D10): 'tuning', 'test' or 'excluded' (e.g. brain, scalability only).
+
+    Raises ValueError if the split file names an instance that does not exist or lists one twice.
+    """
+    if split not in SPLITS:
+        raise ValueError(f"split must be one of {SPLITS}, got {split!r}")
+    cfg = load_config(split_file)
+    available = list(list_instances(dataset))
+    listed = set((cfg.get("tuning") or {}).get(dataset, [])) | set((cfg.get("excluded") or {}).get(dataset, []))
+    if listed - set(available):
+        raise ValueError(f"{split_file} names unknown {dataset} instances: {sorted(listed - set(available))}")
+    return [n for n in available if split_of(dataset, n, split_file) == split]
