@@ -18,7 +18,7 @@ EC = load_config("configs/events.yaml")
 def ring_with_relays() -> tuple[Network, list[Demand]]:
     """Ring 0-1-2-3-4-5 plus chord 1-4; only nodes 0 and 3 are flow endpoints (1,2,4,5 are relays)."""
     u, v = np.array([0, 1, 2, 3, 4, 5, 1]), np.array([1, 2, 3, 4, 5, 0, 4])
-    net = Network("ring", tuple("abcdef"), np.zeros((6, 2)), u, v, np.full(7, 10.0),
+    net = Network("ring", tuple("abcdef"), u, v, np.full(7, 10.0),
                   np.array([1., 1, 1, 1, 1, 1, 3]), np.ones(6, bool), np.ones(7, bool))
     return net, [Demand("a", 0, 3, 6.0), Demand("b", 3, 0, 4.0)]
 

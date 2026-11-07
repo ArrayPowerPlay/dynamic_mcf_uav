@@ -1,4 +1,4 @@
-# Split of networks into tuning set and test set (docs/HYPERPARAMETERS.md section 5.1; decided 2026-11-05, D10).
+# Split of networks into tuning set and test set (docs/methods/HYPERPARAMETERS.md section 5.1; decided 2026-11-05, D10).
 # Tuning set: GA tuning + sensitivity + ablation (never in the main results table).
 # Test set: every other usable network of the selection (main results table only).
 # `brain` (SNDlib) is excluded from both: it is used only by the scalability experiment (D22, D23).

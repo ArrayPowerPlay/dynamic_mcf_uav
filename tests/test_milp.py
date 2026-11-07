@@ -106,7 +106,7 @@ def test_milp_abilene_feasible():
 def test_milp_drops_when_cheaper_than_routing():
     """When routing cost > drop penalty, MILP must drop the demand rather than route it."""
     from src.core.network import Network
-    net = Network("test", ("a", "b"), np.zeros((2, 2)), np.array([0]), np.array([1]),
+    net = Network("test", ("a", "b"), np.array([0]), np.array([1]),
                   np.array([10.0]), np.array([300.0]), np.ones(2, bool), np.ones(1, bool))
     dem = [Demand("a", 0, 1, 5.0)]
     p = EvalParams(lam=0.0, drop_penalty=100.0, overload_penalty=1000.0)
@@ -142,14 +142,14 @@ def test_milp_no_time_falls_back_to_greedy():
     assert res.solution == greedy.solve(net, dem, params=P, k_paths=5).solution
 
 
-def test_milp_budget_includes_candidate_build_time():
-    """A prebuilt candidate set whose build time exceeds the budget leaves no time for the solver."""
+def test_milp_budget_excludes_candidate_build_time():
+    """D24: a prebuilt set's build time is neither charged to the budget nor added to the runtime."""
     from dataclasses import replace
     from src.core.candidates import build_candidates
     net, dem = square(), [Demand("a", 0, 2, 4.0)]
     cs = replace(build_candidates(net, dem, k_paths=5), build_time=100.0)
     res = solve(net, dem, params=P, candidates=cs, time_limit=30.0)
-    assert res.meta["fallback"] == "greedy" and res.runtime >= 100.0
+    assert res.meta["fallback"] is None and res.runtime < 100.0
 
 
 def test_milp_enforce_capacity_drops_smallest_flow_on_overloaded_edge():

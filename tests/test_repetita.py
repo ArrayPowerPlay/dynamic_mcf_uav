@@ -101,7 +101,6 @@ def test_builds_a_uav_instance(files):
     cfg = UavConfig(rho=0.4)
     net, dem = build_instance(load_repetita(*files), cfg, 0)
     assert net.name == "Toy#3" and len(dem) == 3
-    assert net.coords.min() >= 0 and net.coords.max() <= cfg.area_km + 1e-9
 
 
 # ---- selection ------------------------------------------------------------------------------
