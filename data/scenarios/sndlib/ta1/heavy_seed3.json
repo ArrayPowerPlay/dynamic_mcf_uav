@@ -1,0 +1,252 @@
+{
+ "version": 1,
+ "dataset": "sndlib",
+ "instance": "ta1",
+ "severity": "heavy",
+ "seed": 3,
+ "drop_penalty": 849.6938525076066,
+ "overload_penalty": 849.6938525076066,
+ "lp_bounds": [
+  97323504.09489039,
+  97839785.66131863,
+  98764291.07381207,
+  99862447.29798134,
+  99877634.1072352,
+  108802909.05501132,
+  128553674.581835,
+  133706865.35465248,
+  134465465.09988582,
+  165174030.34670722,
+  165687044.98971394
+ ],
+ "events": [
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    0,
+    14
+   ],
+   "nodes": [],
+   "factors": [
+    0.46091291582554716,
+    0.5235820434674682
+   ],
+   "loads": [
+    394676.0593571007,
+    249387.7076435868
+   ]
+  },
+  {
+   "kind": "uav_shutdown",
+   "drawn_kind": "uav_shutdown",
+   "edges": [],
+   "nodes": [
+    3
+   ],
+   "factors": [],
+   "loads": [
+    237149.39227144868
+   ]
+  },
+  {
+   "kind": "uav_shutdown",
+   "drawn_kind": "uav_shutdown",
+   "edges": [],
+   "nodes": [
+    12
+   ],
+   "factors": [],
+   "loads": [
+    131220.46208958825
+   ]
+  },
+  {
+   "kind": "uav_shutdown",
+   "drawn_kind": "uav_shutdown",
+   "edges": [],
+   "nodes": [
+    16
+   ],
+   "factors": [],
+   "loads": [
+    18844.42619246488
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    17,
+    23
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    249615.88029343582,
+    504000.0
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    3,
+    26,
+    29
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    254773.53585011617,
+    222375.3130035919,
+    504000.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    21,
+    30
+   ],
+   "nodes": [],
+   "factors": [
+    0.5632874995354635,
+    0.48972321250787754
+   ],
+   "loads": [
+    217941.06297204806,
+    504000.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    33,
+    42
+   ],
+   "nodes": [],
+   "factors": [
+    0.558528901827089,
+    0.49489068040157974
+   ],
+   "loads": [
+    191856.82678141104,
+    300065.42431111773
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    14,
+    38
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    237233.01922207774,
+    240856.7177079579
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    6,
+    10
+   ],
+   "nodes": [],
+   "factors": [
+    0.488011320734576,
+    0.47650037523152466
+   ],
+   "loads": [
+    328894.65382316284,
+    267172.583394462
+   ]
+  }
+ ],
+ "meta": {
+  "events_config": {
+   "n_events": 10,
+   "scenario_dir": "data/scenarios",
+   "feasibility_guard": true,
+   "max_tries": 5,
+   "penalty_factor": 10.0,
+   "flow_top_frac": 0.5,
+   "congestion_top_frac": 0.5,
+   "shutdown_top_frac": 0.25,
+   "severities": {
+    "light": {
+     "kind_weights": {
+      "link_failure": 0.45,
+      "congestion": 0.45,
+      "uav_shutdown": 0.1
+     },
+     "failure_edges": [
+      1,
+      1
+     ],
+     "congestion_edges": [
+      1,
+      1
+     ],
+     "congestion_factor": [
+      0.6,
+      0.8
+     ]
+    },
+    "medium": {
+     "kind_weights": {
+      "link_failure": 0.35,
+      "congestion": 0.4,
+      "uav_shutdown": 0.25
+     },
+     "failure_edges": [
+      1,
+      2
+     ],
+     "congestion_edges": [
+      1,
+      2
+     ],
+     "congestion_factor": [
+      0.5,
+      0.7
+     ]
+    },
+    "heavy": {
+     "kind_weights": {
+      "link_failure": 0.3,
+      "congestion": 0.35,
+      "uav_shutdown": 0.35
+     },
+     "failure_edges": [
+      2,
+      3
+     ],
+     "congestion_edges": [
+      2,
+      3
+     ],
+     "congestion_factor": [
+      0.4,
+      0.6
+     ]
+    }
+   }
+  },
+  "uav_config": {
+   "area_km": 10.0,
+   "cost_scale": 1.0,
+   "cost_epsilon": 1e-06,
+   "rho": 0.4,
+   "demand_scale": null,
+   "num_demands": null
+  },
+  "instance_seed": 0
+ }
+}
