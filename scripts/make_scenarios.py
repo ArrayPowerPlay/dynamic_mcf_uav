@@ -9,10 +9,8 @@ instance and shared by all seeds and severities.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
-from typing import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -20,29 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.core.evaluate import default_params  # noqa: E402
-from src.core.loaders.base import RawNetwork  # noqa: E402
-from src.core.loaders.repetita import load_repetita  # noqa: E402
-from src.core.loaders.sndlib import load_sndlib  # noqa: E402
 from src.core.lp import solve_lp_bound  # noqa: E402
 from src.core.uav import UavConfig, build_instance  # noqa: E402
 from src.core.utils import load_config  # noqa: E402
 from src.events.generator import generate_scenario  # noqa: E402
+from src.experiments.instances import list_instances  # noqa: E402
 from src.events.store import save_scenario, scenario_path  # noqa: E402
-
-
-def list_instances(dataset: str, raw_dir: Path | None = None) -> dict[str, Callable[[], RawNetwork]]:
-    """Map instance name -> loader for the dataset (topology_zoo: the networks in SELECTION.json)."""
-    if dataset == "sndlib":
-        return {f.stem: (lambda f=f: load_sndlib(f)) for f in sorted((ROOT / "data/raw/sndlib").glob("*.txt"))}
-    raw_dir = raw_dir or ROOT / "data/raw/repetita"
-    sel_file = raw_dir / "SELECTION.json"
-    if not sel_file.exists():
-        sys.exit(f"{sel_file} not found: run scripts/select_repetita.py first")
-    out: dict[str, Callable[[], RawNetwork]] = {}
-    for s in json.loads(sel_file.read_text())["selected"]:
-        g, d = raw_dir / f"{s['network']}.graph", raw_dir / f"{s['network']}.{s['matrix']:04d}.demands"
-        out[f"{s['network']}#{s['matrix']}"] = lambda g=g, d=d: load_repetita(g, d)
-    return out
 
 
 def main() -> None:
@@ -59,7 +40,10 @@ def main() -> None:
 
     uav_cfg = load_config("configs/uav.yaml")
     ev_cfg = load_config("configs/events.yaml")
-    instances = list_instances(args.dataset, args.raw_dir)
+    try:
+        instances = list_instances(args.dataset, args.raw_dir)
+    except FileNotFoundError as e:
+        sys.exit(str(e))
     if args.instances:
         missing = set(args.instances) - set(instances)
         if missing:
