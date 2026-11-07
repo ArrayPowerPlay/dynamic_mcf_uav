@@ -1,8 +1,8 @@
 # Nhật ký quyết định
 
-Ghi lại những quyết định đã đưa ra và những gì đã làm, kèm lý do. Việc còn chờ (cần chốt, cần đo, cần cài) nằm ở `docs/TASKS.md`. Cập nhật lần cuối: 2026-11-05 (quy tắc seed thuật toán, tập mạng dùng chung cho chỉnh GA / độ nhạy / ablation — mục 25; loại mạng trên 2000 luồng, thí nghiệm scalability, D22–D24 — mục 23; bỏ bản trùng, D21 — mục 22; lọc REPETITA, bản chụp trùng lặp, tăng tốc tập đường — mục 21; D18, D20, đo GA — mục 20; D8 — mục 19; D6b, D16 — mục 18; D1, D6a, D11, D12, D13 — mục 17; D14, D17, D19 — mục 16; siêu tham số và dọn số liệu cũ — mục 15; chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8; B2 repair-only — mục 9; B4 MILP biết lời giải cũ — mục 10; luật đuổi của B2 và đính chính số đo — mục 11; tập đường theo tập con — mục 12; sửa lỗi B2/B4 — mục 13).
+Ghi lại những quyết định đã đưa ra và những gì đã làm, kèm lý do. Việc còn chờ (cần chốt, cần đo, cần cài) nằm ở `docs/project/TASKS.md`. Cập nhật lần cuối: 2026-11-05 (quy tắc seed thuật toán, tập mạng dùng chung cho chỉnh GA / độ nhạy / ablation — mục 25; loại mạng trên 2000 luồng, thí nghiệm scalability, D22–D24 — mục 23; bỏ bản trùng, D21 — mục 22; lọc REPETITA, bản chụp trùng lặp, tăng tốc tập đường — mục 21; D18, D20, đo GA — mục 20; D8 — mục 19; D6b, D16 — mục 18; D1, D6a, D11, D12, D13 — mục 17; D14, D17, D19 — mục 16; siêu tham số và dọn số liệu cũ — mục 15; chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8; B2 repair-only — mục 9; B4 MILP biết lời giải cũ — mục 10; luật đuổi của B2 và đính chính số đo — mục 11; tập đường theo tập con — mục 12; sửa lỗi B2/B4 — mục 13).
 
-Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/HYPERPARAMETERS.md` (siêu tham số), `docs/PROJECT_ARCHITECTURE.md` (kiến trúc code), `docs/TASKS.md` (việc còn chờ), `docs/LIMITATION.md` (hạn chế của các quyết định).
+Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/methods/HYPERPARAMETERS.md` (siêu tham số), `docs/project/PROJECT_ARCHITECTURE.md` (kiến trúc code), `docs/project/TASKS.md` (việc còn chờ), `docs/project/LIMITATIONS.md` (hạn chế của các quyết định).
 
 Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** = tôi đề xuất, chưa được duyệt; **Mở** = chưa quyết; **Chưa kiểm chứng** = còn cần đo hoặc đối chiếu.
 
@@ -30,12 +30,12 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | **Bỏ hẳn $\gamma$ (cỡ luồng) (2026-10-26)**: chỉ giữ $\rho$; không có quy tắc nén/giãn luồng (dạng $d^p$), không đo hay ghi $\gamma$ khi chạy. Thay quyết định 2026-10-24 (cả hai là siêu tham số) | (1) Nhân luồng để đạt $\rho$ làm $\gamma = c\cdot\rho$ ($c$ là hằng số của instance), nên hai tham số không độc lập; muốn tách phải thêm quy tắc nén/giãn phức tạp, không có nguồn, và không điều khiển được mọi mạng (`pioro40` gần như không đổi theo $p$). (2) REPETITA chỉ co lưu lượng theo mức tải ([Gay et al.](https://arxiv.org/pdf/1710.08665)). Các bộ sinh unsplittable flow độc lập hai thứ vì tự sinh luồng từ dưới lên, chặn cỡ luồng bằng $\hat D_{\max}$ rồi xếp đến khi đầy ([Lamothe et al.](https://arxiv.org/pdf/2303.15558)); ta dùng dữ liệu thật nên không đi hướng đó. Không paper nào tìm được đặt cả hai rồi gỡ sự phụ thuộc. (3) Đo thử 4 mạng SNDlib ở $\rho = 0{,}95$: luồng lớn nhất bằng $0{,}33$–$0{,}43$ link trung vị ở 3/4 mạng; REPETITA ($\rho = 0{,}9$) có trung vị khoảng $0{,}27$; ở $\rho = 0{,}4$ ước tính (chưa đo) khoảng $0{,}12$. Hệ quả cần ghi trong báo cáo: quét $\rho$ cũng làm luồng lớn nhất to hơn nên không tách riêng được hai tác động; luồng lớn hơn mọi link bị bỏ và chịu phạt. |
 | Topology Zoo lấy qua **REPETITA**, thư mục `inverseCapacity` | Có sẵn dung lượng và lưu lượng đã công bố nên ít phải tự đặt |
 | Chỉ bỏ nút ở tọa độ (0, 0), **không thêm bộ lọc nào khác** | (0, 0) là chỗ giữ chỗ cho "chưa biết vị trí"; giữ nó làm link thật ngắn đi trung vị 5,4 lần. Không giữ riêng mảnh lớn nhất, không loại mạng nhỏ |
-| Chiếu tọa độ bằng **azimuthal equidistant** thay cho equirectangular (2026-10-26) | Chi phí tỉ lệ $d^2$ nên cần độ dài link đúng. Đo trên 244 mạng REPETITA: sai lệch trung vị 1,2% xuống 0,0%; mạng sai lệch >5% từ 19 xuống 6. Chi tiết: `UAV_MODEL.md` mục 2; cách tính: `PROJECTION.md` |
+| ~~Chiếu tọa độ bằng azimuthal equidistant thay cho equirectangular (2026-10-26)~~ **Bị thay bằng haversine thẳng (2026-11-07, mục 27)** | Chi phí tỉ lệ $d^2$ nên cần độ dài link đúng. Đo trên 244 mạng REPETITA: sai lệch trung vị 1,2% xuống 0,0%; mạng sai lệch >5% từ 19 xuống 6. Chi tiết: `UAV_MODEL.md` mục 2; cách tính: `PROJECTION.md` |
 | Xóa 9 mạng mà mọi nút ở (0, 0) | Không còn nút nào. Còn 251 mạng |
 | R1-a: giữ mọi nút; luồng giữa hai mảnh không nối nhau không đưa vào bài toán | Luồng không có đường thì thuật toán nào cũng không giải được |
 | R2-a: dùng cả 5 ma trận lưu lượng; mỗi (mạng, ma trận) là một instance riêng | Năm ma trận khác nhau thật (tương quan trung vị 0,42); hỗ trợ yêu cầu 20–30 lần chạy |
 | R3-a: giữ mô hình vô hướng, dung lượng một chiều làm dung lượng chung | Không đổi mô hình bài toán; hệ số nhân bị triệt tiêu nhờ hiệu chuẩn theo $\rho$. Đã kiểm tra 2026-10-26: hai chiều có `bw` bằng nhau ở 11.645/11.645 link; xác nhận lại lựa chọn này (dùng chung dung lượng cho hai chiều) |
-| R4-a: giữ nguyên nút trùng vị trí | Không thêm bước chỉnh sửa; hệ quả: 89/251 mạng có link gần miễn phí (phép chiếu mới; nguyên nhân là tọa độ chỉ chính xác đến mức thành phố) |
+| R4-a: giữ nguyên nút trùng vị trí | Không thêm bước chỉnh sửa; hệ quả: 91/251 mạng có link gần miễn phí (đo bằng haversine; nguyên nhân là tọa độ chỉ chính xác đến mức thành phố) |
 
 ### Sự kiện
 
@@ -198,7 +198,7 @@ Kiểm tra trước khi sửa: MILP **có** trả lời giải quá tải (germa
 
 **Vì sao vẫn đúng quy tắc D2:** đường ứng viên của một luồng chỉ phụ thuộc mạng, cặp nguồn–đích và đường cũ của chính nó, nên các đường dựng ra giống hệt bản đầy đủ. Đã kiểm: test so từng luồng của tập con với bản đầy đủ, và test so lời giải B2, B4-fix (tập con) với khi dùng tập đầy đủ qua cả chuỗi sự kiện.
 
-Lưu ý cho `src/experiments/` (chưa làm): để đo đúng thời gian của B2 và B4-fix, **không** truyền cho chúng tập đường đầy đủ dựng sẵn (thời gian dựng tập đầy đủ sẽ bị tính vào), mà để chúng tự dựng tập con. Các thuật toán khác vẫn có thể dùng chung một tập đầy đủ dựng sẵn để tiết kiệm thời gian chạy thí nghiệm.
+Lưu ý cho `src/experiments/` (chưa làm): để đo đúng thời gian của B2 và B4-fix, **không** truyền cho chúng tập đường đầy đủ dựng sẵn (thời gian dựng tập đầy đủ sẽ bị tính vào; *đã lỗi thời từ D24:* thời gian dựng không còn tính vào runtime), mà để chúng tự dựng tập con. Các thuật toán khác vẫn có thể dùng chung một tập đầy đủ dựng sẵn để tiết kiệm thời gian chạy thí nghiệm.
 
 ## 13. Cập nhật 2026-10-28: kiểm tra và sửa ba điểm bạn nêu ở B4 (và một lỗi thật ở B2)
 
@@ -223,12 +223,12 @@ Lưu ý cho `src/experiments/` (chưa làm): để đo đúng thời gian của 
 
 ## 15. Cập nhật 2026-11-04: siêu tham số, dọn số liệu cũ
 
-- `docs/HYPERPARAMETERS.md` viết lại theo ba nhóm: A (đề bài), B (luật thi chung), C (tham số thuật toán). Chỉ nhóm C được chỉnh.
+- `docs/methods/HYPERPARAMETERS.md` viết lại theo ba nhóm: A (đề bài), B (luật thi chung), C (tham số thuật toán). Chỉ nhóm C được chỉnh.
 - **Chốt:** chỉnh nhóm C bằng cách **tách theo mạng**: tập chỉnh và tập test không có mạng chung; bảng kết quả chính chỉ lấy từ tập test. Danh sách mạng đề xuất ở `HYPERPARAMETERS.md` mục 5.1, chờ duyệt.
 - **Tạm chốt:** `*_top_frac` cố định 0,5 / 0,5 / 0,25, không quét.
 - Đã xóa mọi số đo lấy ở cấu hình không còn dùng (cách đặt tải cũ, phép chiếu cũ, bộ sinh sự kiện khi chưa có quy tắc chặn, GA trước khi sửa lỗi) khỏi các tài liệu, và xóa bốn file `results/rho_events_*.csv` (cấu hình cũ, còn cột `gamma`).
 - Xóa tiếp các số đo chạy ở cấu hình sự kiện cũ (`*_top_frac` 0,25, $\beta$ cũ; trước khi config đổi ngày 2026-11-02): bảng thử ở mục 9, 10, 12 và bảng so luật đuổi ở mục 11, cùng file `results/evict_rules_20261028_100825.csv`. Luật đuổi đang dùng vẫn là `largest`; cần đo lại (`TASKS.md` V12).
-- Tạo `docs/TASKS.md` để giữ việc còn chờ; mục 1 cũ của file này (việc cần làm, cần duyệt, cần đo) chuyển hết sang đó.
+- Tạo `docs/project/TASKS.md` để giữ việc còn chờ; mục 1 cũ của file này (việc cần làm, cần duyệt, cần đo) chuyển hết sang đó.
 - Đo mới về `brain` (Yen 92 s, LP 3 s): `TASKS.md` D8.
 
 ## 16. Cập nhật 2026-11-05: D14, D17, D19, hoãn D15 và D18
@@ -305,10 +305,10 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
   - Các mức phải lồng nhau: nên xáo trộn một lần bằng `make_rng(seed, 2)` rồi lấy $k$ luồng đầu cho mỗi mức (gọi `choice` với các $k$ khác nhau không đảm bảo lồng nhau). Chưa cài. Lý do cũ của D8 (Yen vượt 30 s) được xử lý bằng D24.
 - **D24 (Chốt) — Thời gian cập nhật tập đường tính riêng, không trừ vào 30 s của thuật toán.** Trả lời câu hỏi đang để ngỏ ở I21. Lý do: ở 14.311 luồng, riêng việc cập nhật tập đường mất khoảng 40–80 s mỗi sự kiện (số do bạn nêu, chưa có trong log; mục 21 chỉ đo `germany50` và `ta2`), hơn cả 30 s; nếu tính vào thời gian thuật toán thì ở mức lớn không thuật toán nào còn thời gian chạy. D21 đã cho mọi thuật toán dùng chung một tập đường nên tính riêng là công bằng. Cách làm: ghi thành một **cột riêng** (ví dụ `path_set_time`) trong CSV kết quả và báo cáo; 30 s chỉ áp cho phần tìm lời giải.
   - **Phạm vi (Chốt 2026-11-05):** quy tắc áp cho **mọi thí nghiệm** (chính, độ nhạy, ablation, scalability), không chỉ scalability. Lý do: tập đường dùng chung cho mọi thuật toán (D21), nên cách tính phải thống nhất giữa các thí nghiệm để kết quả so sánh được.
-  - **Khác với mô tả cũ:** mô tả cũ ghi tập đường "sinh lại sau mỗi sự kiện, tính vào runtime". `CLAUDE.md` mục 3 đã sửa theo D24 (2026-11-05). Mục 4 của `docs/PATH_REPRESENTATION.md` đã đánh dấu là cũ; code (`build_time` cộng vào `runtime`) chưa đổi, việc cài ở I21.
+  - **Khác với mô tả cũ:** mô tả cũ ghi tập đường "sinh lại sau mỗi sự kiện, tính vào runtime". `CLAUDE.md` mục 3 đã sửa theo D24 (2026-11-05). Mục 4 của `docs/methods/PATH_REPRESENTATION.md` đã đánh dấu là cũ; code đã đổi 2026-11-07: các `solve` (greedy, repair, milp, milp_old, ga_scratch) không còn cộng `build_time` vào `runtime`/`time_limit`, thời gian dựng nằm ở `meta["cand_time"]`; test `test_milp_budget_excludes_candidate_build_time`. Phần còn lại của I21 (cập nhật tăng dần, cột CSV) chưa làm.
   - Việc cài: `TASKS.md` I21 (cần thêm cột thời gian riêng).
 
-**Tách tài liệu (2026-11-05):** `docs/datasets/DATASETS_TO_UAV.md` bị xóa và tách thành `DATA_PREPARATION.md` (làm sạch, lọc, chọn mạng, instance, số đo), `UAV_MODEL.md` (ánh xạ khái niệm, chi phí, dung lượng, $\rho$) và `PROJECTION.md` (hướng dẫn phép chiếu). Phần quy tắc sự kiện chuyển thành mục 9 của `docs/events/EVENTS_GENERATION.md`. Các mục giả định (cũ §9) và bảng code so với thiết kế (cũ §10) không chuyển vì đã có ở `docs/LIMITATION.md` và `docs/PROJECT_ARCHITECTURE.md`. Mọi tham chiếu cũ đã được sửa. Các mục tham chiếu theo số trong những mục trước của file này (ví dụ mục 4.5, Phụ lục A) là số mục của file cũ.
+**Tách tài liệu (2026-11-05):** `docs/datasets/DATASETS_TO_UAV.md` bị xóa và tách thành `DATA_PREPARATION.md` (làm sạch, lọc, chọn mạng, instance, số đo), `UAV_MODEL.md` (ánh xạ khái niệm, chi phí, dung lượng, $\rho$) và `PROJECTION.md` (hướng dẫn phép chiếu). Phần quy tắc sự kiện chuyển thành mục 9 của `docs/events/EVENTS_GENERATION.md`. Các mục giả định (cũ §9) và bảng code so với thiết kế (cũ §10) không chuyển vì đã có ở `docs/project/LIMITATIONS.md` và `docs/project/PROJECT_ARCHITECTURE.md`. Mọi tham chiếu cũ đã được sửa. Các mục tham chiếu theo số trong những mục trước của file này (ví dụ mục 4.5, Phụ lục A) là số mục của file cũ.
 
 ## 24. Cập nhật 2026-11-05: loader REPETITA đã cài, ngân sách và lưới GA chuyển sang "chốt sau"
 
@@ -325,14 +325,24 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 
 - **Quy tắc seed (Chốt):** Sự kiện dùng `make_rng(seed, 3)`, thuật toán dùng `make_rng(seed, 4)`: hai dòng ngẫu nhiên độc lập. Mỗi kịch bản (mạng × mức × chỉ số seed $k$) chạy mỗi thuật toán **đúng một lần**, và seed thuật toán $=k$, trùng chỉ số seed kịch bản. Thuật toán tất định (MILP, B1, B2, B4) không dùng seed thuật toán. Lý do: không nhân số lần chạy lên 20 × 20; đơn vị thống kê là mạng, và 20 chuỗi sự kiện đã cho đủ độ biến thiên. Hệ quả: chênh lệch giữa hai lần chạy GA của cùng một kịch bản không được đo riêng. Việc cài: `TASKS.md` I13.
 - **D10 và D20(c) (Chốt, gộp chung):** chỉnh GA, độ nhạy và ablation dùng **cùng một tập chỉnh** gồm 12 mạng: 7 SNDlib (`polska`, `abilene`, `france`, `nobel-eu`, `geant`, `germany50`, `ta2`) và 5 Topology Zoo (`Globalcenter#2`, `Telecomserbia#0`, `Belnet2010#2`, `Sunet#4`, `Roedunet#2`). Năm mạng Zoo bốc ngẫu nhiên có phân tầng (2 nhỏ, 2 vừa, 1 lớn) bằng `make_rng(0, 6)` từ 65 mạng đã chọn. Tập test = mọi mạng còn lại trong phần đã chọn: 18 SNDlib + 60 Zoo = 78 mạng. `brain` ngoài cả hai (chỉ cho scalability). Danh sách: `configs/network_split.yaml`.
-  - Lý do gộp: tách riêng thì mỗi phần chỉ khoảng 6 mạng, quá ít để xếp hạng cấu hình GA và quá ít dạng mạng cho độ nhạy; muốn đủ thì phải lấy thêm từ tập test. Tập này không bao giờ vào bảng kết quả chính nên không làm hỏng tập test. Hạn chế: `LIMITATION.md` E8.
+  - Lý do gộp: tách riêng thì mỗi phần chỉ khoảng 6 mạng, quá ít để xếp hạng cấu hình GA và quá ít dạng mạng cho độ nhạy; muốn đủ thì phải lấy thêm từ tập test. Tập này không bao giờ vào bảng kết quả chính nên không làm hỏng tập test. Hạn chế: `LIMITATIONS.md` E8.
   - Hệ quả thời gian: lưới chỉnh GA 9 cấu hình × 12 mạng × 5 seed × 10 sự kiện × 30 s $\approx 45$ giờ máy (27 cấu hình: $\approx 135$ giờ); chặn trên, chưa đo (V13).
-- **Số seed của độ nhạy và ablation (Chốt): 10 seed** (thí nghiệm chính 20, D13). Lý do: hai thí nghiệm này chạy nhiều biến thể trên 12 mạng nên 20 seed tốn gấp đôi thời gian máy. Hạn chế: `LIMITATION.md` E10.
+- **Số seed của độ nhạy và ablation (Chốt): 10 seed** (thí nghiệm chính 20, D13). Lý do: hai thí nghiệm này chạy nhiều biến thể trên 12 mạng nên 20 seed tốn gấp đôi thời gian máy. Hạn chế: `LIMITATIONS.md` E10.
 
 ## 26. Cập nhật 2026-11-05: thay 6 mạng Topology Zoo có nhiều link gần miễn phí (D25)
 
 - **Vấn đề:** link nối hai UAV cùng tọa độ có chi phí gần 0 ($\text{cost}\propto\text{dist}^2$), vì dữ liệu Zoo chỉ chính xác đến mức thành phố (`DATA_PREPARATION.md` mục 3, R4-a). Trong 65 mạng bốc lần đầu, 6 mạng (đều nằm trong tập test) có từ 25% số link ngắn hơn 30 m (sau khi thu về 10×10 km): `Arpanet19706`, `Arpanet19719`, `Arpanet19723`, `Cynet`, `Grena`, `Iij`. Tập chỉnh (12 mạng) không bị ảnh hưởng (cao nhất `Belnet2010#2` 15%); SNDlib không có link nào như vậy.
 - **D25 (Chốt):** chỉ thay riêng 6 mạng này, giữ nguyên 59 mạng còn lại (bạn chọn phương án này thay vì lọc ngưỡng ngay từ đầu, vì lọc từ đầu sẽ làm đổi cả lần bốc). Cài đặt như một luật chạy lại được: sau lần bốc đầu, mạng nào có tỉ lệ link gần miễn phí $\ge 0{,}25$ bị thay bằng một mạng cùng cỡ chưa được chọn và dưới ngưỡng (`make_rng(0, 7)`), ma trận lấy từ `make_rng(0, 8)`. Tham số: `max_colocated_share` và `colocated_tol_km` trong `configs/repetita.yaml`; chạy lại `select_repetita.py` cho đúng kết quả này.
 - **Kết quả:** `Arpanet19706` $\to$ `Nordu1989`, `Arpanet19719` $\to$ `Rediris`, `Arpanet19723` $\to$ `Internetmci`, `Cynet` $\to$ `Airtel`, `Grena` $\to$ `Epoch`, `Iij` $\to$ `HurricaneElectric`. Cỡ mỗi nhóm giữ 25 / 30 / 10; 59 mạng còn lại có cùng ma trận như trước; tập chỉnh không đổi; số mạng test vẫn 60 Zoo + 18 SNDlib. Mạng mới có tỉ lệ link gần miễn phí cao nhất là `HurricaneElectric` (16%).
-- **Khi viết báo cáo:** nói đúng quy trình: bốc ngẫu nhiên có seed, rồi thay mạng có từ 25% link chi phí gần 0 bằng bốc lại cùng cỡ, và nêu hệ quả (tập chọn lệch về mạng có tọa độ chi tiết; `LIMITATION.md` L5). `SELECTION.json` có mục `replaced_colocated` liệt kê các cặp thay.
+- **Khi viết báo cáo:** nói đúng quy trình: bốc ngẫu nhiên có seed, rồi thay mạng có từ 25% link chi phí gần 0 bằng bốc lại cùng cỡ, và nêu hệ quả (tập chọn lệch về mạng có tọa độ chi tiết; `LIMITATIONS.md` L5). `SELECTION.json` có mục `replaced_colocated` liệt kê các cặp thay.
 - **File đã xóa (bạn yêu cầu):** 6 file `.demands` của mạng bị thay đã xóa khỏi `data/raw/repetita/` và `MANIFEST.json`; `select_repetita.py` mới không tải chúng nữa.
+
+## 27. Cập nhật 2026-11-07: độ dài link bằng haversine thẳng, bỏ tọa độ phẳng
+
+- **Quyết định (Chốt):** chi phí link tính từ khoảng cách haversine giữa hai nút, nhân mọi độ dài với một hệ số chung để hai nút xa nhất của mạng cách đúng `area_km` = 10 km. Bỏ phép chiếu azimuthal equidistant và bỏ `Network.coords`.
+- **Lý do:** (i) code không đọc tọa độ phẳng ở đâu ngoài việc tính độ dài link; (ii) mọi phép chiếu chỉ xấp xỉ haversine (azimuthal còn 6/244 mạng sai trên 5%), còn haversine đúng theo định nghĩa; (iii) bớt một bước và một khái niệm phải giải thích. Bảng so sánh các phép chiếu đã thử: `PROJECTION.md` mục 0.
+- **Hệ số thu:** trước đây cạnh dài nhất của hộp bao bằng 10 km; nay khoảng cách xa nhất giữa hai nút bằng 10 km, nên chi phí nhỏ đi một chút (hệ số chung, không đổi thứ hạng đường đi).
+- **Đã đổi:** `src/core/uav.py` (`link_lengths_km` thay `_project_km`), `src/core/network.py` (bỏ `coords`), `src/core/loaders/repetita_select.py` (`colocated_share` dùng `link_lengths_km`), các test, và tài liệu liên quan.
+- **Chọn mạng:** chạy lại phép đo tỉ lệ link gần miễn phí trên 251 mạng: chỉ 2 mạng đổi giá trị, không mạng nào qua ngưỡng 25%, nên `SELECTION.json` giữ nguyên (không chạy lại `select_repetita.py`, vì nó cần tải từ GitHub).
+- **Kịch bản:** toàn bộ file kịch bản được sinh lại (20 chuỗi sự kiện x 3 mức x 26 mạng SNDlib và 65 mạng Zoo). Bản cũ (azimuthal) giữ ở `data/scenarios_azimuthal_old/`, chưa xóa.
+- **Việc cần nhớ:** các số đo lấy trước ngày này mà phụ thuộc chi phí tuyệt đối (ví dụ số liệu trong `EVENTS.md` và `EVENTS_GENERATION.md`, như cận dưới LP của kịch bản mẫu) có thể lệch nhẹ; chưa đo lại.

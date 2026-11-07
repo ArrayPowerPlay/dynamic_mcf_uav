@@ -360,10 +360,10 @@ Nếu p_adj >= 0.05, viết “chưa đủ bằng chứng về khác biệt”, 
 Trong repo:
 
 - [EVAL_METHODS.md](EVAL_METHODS.md): Mean Gap, FFR, churn và cách đo runtime.
-- [DECISION_LOG.md](DECISION_LOG.md): lưu ý thống kê, D12–D13, D20–D24.
-- [PATH_REPRESENTATION.md](PATH_REPRESENTATION.md): lịch sử lời giải riêng, đường Yen và đường cũ chèn thêm.
-- [HYPERPARAMETERS.md](HYPERPARAMETERS.md): tập chỉnh/test và nhóm tham số.
-- [BASELINE.md](BASELINE.md), [TASKS.md](TASKS.md): vai trò baseline và phần chưa triển khai.
+- [DECISION_LOG.md](../project/DECISION_LOG.md): lưu ý thống kê, D12–D13, D20–D24.
+- [PATH_REPRESENTATION.md](../methods/PATH_REPRESENTATION.md): lịch sử lời giải riêng, đường Yen và đường cũ chèn thêm.
+- [HYPERPARAMETERS.md](../methods/HYPERPARAMETERS.md): tập chỉnh/test và nhóm tham số.
+- [BASELINE.md](../methods/BASELINE.md), [TASKS.md](../project/TASKS.md): vai trò baseline và phần chưa triển khai.
 - [evaluate.py](../src/core/evaluate.py), [generator.py](../src/events/generator.py): objective thực tế, seed sự kiện và LP bound.
 
 Nguồn phương pháp:

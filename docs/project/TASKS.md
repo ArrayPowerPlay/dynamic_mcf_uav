@@ -1,13 +1,13 @@
 # Việc cần chốt và việc cần làm
 
-File này chỉ chứa những việc **chưa xong**: việc cần bạn chốt, việc cần đo, việc cần cài đặt. Khi một việc được chốt hoặc làm xong, ghi quyết định/kết quả vào `docs/DECISION_LOG.md` rồi **xóa** dòng đó khỏi file này.
+File này chỉ chứa những việc **chưa xong**: việc cần bạn chốt, việc cần đo, việc cần cài đặt. Khi một việc được chốt hoặc làm xong, ghi quyết định/kết quả vào `docs/project/DECISION_LOG.md` rồi **xóa** dòng đó khỏi file này.
 
 Khác nhau giữa hai file:
 
 | File | Chứa gì |
 |---|---|
-| `docs/TASKS.md` (file này) | Việc đang chờ: cần chốt, cần đo, cần cài |
-| `docs/DECISION_LOG.md` | Quyết định đã đưa ra và những gì đã làm, kèm lý do |
+| `docs/project/TASKS.md` (file này) | Việc đang chờ: cần chốt, cần đo, cần cài |
+| `docs/project/DECISION_LOG.md` | Quyết định đã đưa ra và những gì đã làm, kèm lý do |
 
 Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
 
@@ -45,12 +45,12 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 |---|---|---|
 | I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | Sau D9, D11 (D10 đã chốt) |
 | I19 | Tính $\lambda$ theo $\bar c$ (chi phí trung bình một luồng của lời giải ban đầu) cho mỗi kịch bản | D12 chốt 2026-11-05 (`HYPERPARAMETERS.md` mục 2); cần trước thí nghiệm Pha 2 |
-| I13 | `src/experiments/`: chạy 20 seed (D13), kiểm định thống kê, lưu CSV, vẽ hình | Mỗi thuật toán chạy chuỗi sự kiện của riêng nó (`PATH_REPRESENTATION.md` mục 7). Mỗi kịch bản chạy mỗi thuật toán một lần, seed thuật toán = chỉ số seed kịch bản (`DECISION_LOG.md` mục 25) |
+| I13 | `src/experiments/`: chạy 20 seed (D13), kiểm định thống kê, lưu CSV, vẽ hình | **Một phần cài 2026-11-07:** bộ chạy `src/experiments/run.py` + `scripts/run_experiment.py` + `configs/experiments.yaml` (chuỗi riêng mỗi thuật toán, tập đường cập nhật tăng dần, CSV có `path_set_time`, 1 test); chỉ mới chạy thử Abilene 1 seed (time_limit 3 s). Còn: kiểm định thống kê, vẽ hình, WIR-GA, B5, chạy đủ 20 seed. Ghi chú cũ: Mỗi thuật toán chạy chuỗi sự kiện của riêng nó (`PATH_REPRESENTATION.md` mục 7). Mỗi kịch bản chạy mỗi thuật toán một lần, seed thuật toán = chỉ số seed kịch bản (`DECISION_LOG.md` mục 25) |
 | I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
 | I15 | Mở rộng "vùng lân cận" của B4 `fix` (thả thêm luồng dùng chung cạnh với luồng hỏng) | Tùy chọn |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |
-| I18 | Cài baseline B5 (sửa rồi leo đồi), mô tả ở `docs/BASELINE.md` mục 7 | Bạn đồng ý 2026-11-05 (D17); cài ở phiên khác |
+| I18 | Cài baseline B5 (sửa rồi leo đồi), mô tả ở `docs/methods/BASELINE.md` mục 7 | Bạn đồng ý 2026-11-05 (D17); cài ở phiên khác |
 | I20 | Chuyển MILP và B4 sang `highspy` để warm start thật (đưa lời giải greedy / B2 cho solver) | `highspy` đã thêm 2026-11-05 (D18); bạn để sau |
-| I21 | Tăng tốc dựng tập đường, dùng chung cho mọi thuật toán (D21): lưu tập đường ở mạng lúc đầu một lần cho mỗi instance; sau mỗi sự kiện chỉ tính lại Yen cho luồng có đường ứng viên đi qua cạnh/nút bị mất | Đã chốt 2026-11-05 (`DECISION_LOG.md` mục 22). Cần test: kết quả giống hệt dựng lại từ đầu. Cách tính thời gian đã chốt (D24, mục 23): thời gian cập nhật tập đường ghi ở cột riêng, không trừ vào 30 s; cần thêm cột này vào CSV kết quả |
-| I8 | Viết các giả định và hạn chế vào báo cáo (U7) | Danh sách ở `docs/LIMITATION.md` và `docs/datasets/DATA_PREPARATION.md` mục 7 |
+| I21 | Tăng tốc dựng tập đường, dùng chung cho mọi thuật toán (D21): lưu tập đường ở mạng lúc đầu một lần cho mỗi instance; sau mỗi sự kiện chỉ tính lại Yen cho luồng có đường ứng viên đi qua cạnh/nút bị mất | Đã chốt 2026-11-05 (`DECISION_LOG.md` mục 22). **Đã cài 2026-11-07:** `update_candidates` + test khớp dựng lại, D24 trong `solve`, cột `path_set_time` trong bộ chạy. Còn lại: đo lợi ích trên mạng lớn (trên Abilene gần như không nhanh hơn). Yêu cầu gốc, cần test: kết quả giống hệt dựng lại từ đầu. Cách tính thời gian đã chốt (D24, mục 23): thời gian cập nhật tập đường ghi ở cột riêng, không trừ vào 30 s; cần thêm cột này vào CSV kết quả |
+| I8 | Viết các giả định và hạn chế vào báo cáo (U7) | Danh sách ở `docs/project/LIMITATIONS.md` và `docs/datasets/DATA_PREPARATION.md` mục 7 |
