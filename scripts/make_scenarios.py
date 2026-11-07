@@ -1,4 +1,4 @@
-"""Generate and store event scenarios (data/scenarios/<dataset>/<instance>/<severity>_seed<k>.json).
+"""Generate and store event scenarios (data/scenarios/<split>/<dataset>/<instance>/<severity>_seed<k>.json).
 
 Usage: python scripts/make_scenarios.py --dataset sndlib --n-seeds 20 [--instances abilene geant]
        [--severities light medium heavy] [--first-seed 0] [--instance-seed 0]
