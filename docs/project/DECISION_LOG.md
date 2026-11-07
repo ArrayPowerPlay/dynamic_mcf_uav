@@ -1,6 +1,6 @@
 # Nhật ký quyết định
 
-Ghi lại những quyết định đã đưa ra và những gì đã làm, kèm lý do. Việc còn chờ (cần chốt, cần đo, cần cài) nằm ở `docs/project/TASKS.md`. Cập nhật lần cuối: 2026-11-05 (quy tắc seed thuật toán, tập mạng dùng chung cho chỉnh GA / độ nhạy / ablation — mục 25; loại mạng trên 2000 luồng, thí nghiệm scalability, D22–D24 — mục 23; bỏ bản trùng, D21 — mục 22; lọc REPETITA, bản chụp trùng lặp, tăng tốc tập đường — mục 21; D18, D20, đo GA — mục 20; D8 — mục 19; D6b, D16 — mục 18; D1, D6a, D11, D12, D13 — mục 17; D14, D17, D19 — mục 16; siêu tham số và dọn số liệu cũ — mục 15; chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8; B2 repair-only — mục 9; B4 MILP biết lời giải cũ — mục 10; luật đuổi của B2 và đính chính số đo — mục 11; tập đường theo tập con — mục 12; sửa lỗi B2/B4 — mục 13).
+Ghi lại những quyết định đã đưa ra và những gì đã làm, kèm lý do. Việc còn chờ (cần chốt, cần đo, cần cài) nằm ở `docs/project/TASKS.md`. Cập nhật lần cuối: 2026-11-07 (giữ mô hình, chỉ làm WIR-GA, có 5 máy, bỏ NSGA-II — mục 29; lớp `Algorithm` chung — mục 28; haversine — mục 27); trước đó 2026-11-05 (quy tắc seed thuật toán, tập mạng dùng chung cho chỉnh GA / độ nhạy / ablation — mục 25; loại mạng trên 2000 luồng, thí nghiệm scalability, D22–D24 — mục 23; bỏ bản trùng, D21 — mục 22; lọc REPETITA, bản chụp trùng lặp, tăng tốc tập đường — mục 21; D18, D20, đo GA — mục 20; D8 — mục 19; D6b, D16 — mục 18; D1, D6a, D11, D12, D13 — mục 17; D14, D17, D19 — mục 16; siêu tham số và dọn số liệu cũ — mục 15; chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8; B2 repair-only — mục 9; B4 MILP biết lời giải cũ — mục 10; luật đuổi của B2 và đính chính số đo — mục 11; tập đường theo tập con — mục 12; sửa lỗi B2/B4 — mục 13).
 
 Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/methods/HYPERPARAMETERS.md` (siêu tham số), `docs/project/PROJECT_ARCHITECTURE.md` (kiến trúc code), `docs/project/TASKS.md` (việc còn chờ), `docs/project/LIMITATIONS.md` (hạn chế của các quyết định).
 
@@ -87,7 +87,7 @@ Tất cả đo bằng code của repo hoặc script thử nghiệm ngoài repo, 
 - Lọc an toàn trước, lấy top (`flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac`; giá trị ở `configs/events.yaml`) sau, rồi bốc đều trong top. An toàn = số thành phần liên thông không tăng (bao luôn quy tắc "không đứt cầu" và "không tắt điểm khớp").
 - Loại đã bốc không làm được thì thử loại kế tiếp **cho cùng lượt**; chỉ dừng sớm khi không loại nào làm được. File ghi cả loại đã bốc và loại thực sự xảy ra.
 - LP có hai van xả (bỏ luồng, quá tải) với đúng hệ số phạt của `evaluate`, nên luôn giải được và là cận dưới thật sự của `objective`.
-- Kịch bản sinh một lần, lưu `data/scenarios/<dataset>/<instance>/<mức>_seed<k>.json`, không ghi đè; mọi thuật toán đọc cùng file.
+- Kịch bản sinh một lần, lưu `data/scenarios/<split>/<dataset>/<instance>/<mức>_seed<k>.json`, không ghi đè; mọi thuật toán đọc cùng file.
 - "Bước" $t$ là số thứ tự sự kiện; sự kiện đến sau khi thuật toán trả lời xong ở lượt trước (giả định, cần ghi vào báo cáo).
 
 Còn mở: (a) kịch bản cho REPETITA chờ loader; (b) `--n-seeds` chưa có giá trị chốt.
@@ -346,3 +346,23 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Chọn mạng:** chạy lại phép đo tỉ lệ link gần miễn phí trên 251 mạng: chỉ 2 mạng đổi giá trị, không mạng nào qua ngưỡng 25%, nên `SELECTION.json` giữ nguyên (không chạy lại `select_repetita.py`, vì nó cần tải từ GitHub).
 - **Kịch bản:** toàn bộ file kịch bản được sinh lại (20 chuỗi sự kiện x 3 mức x 26 mạng SNDlib và 65 mạng Zoo). Bản cũ (azimuthal) giữ ở `data/scenarios_azimuthal_old/`, chưa xóa.
 - **Việc cần nhớ:** các số đo lấy trước ngày này mà phụ thuộc chi phí tuyệt đối (ví dụ số liệu trong `EVENTS.md` và `EVENTS_GENERATION.md`, như cận dưới LP của kịch bản mẫu) có thể lệch nhẹ; chưa đo lại.
+
+## 28. Cập nhật 2026-11-07: lớp `Algorithm` chung, chỉ số đánh giá chia theo ba nhóm
+
+- **Lớp `Algorithm` (Chốt):** thêm lớp cha trong `algorithms/base.py` làm phần khung chung (bấm giờ, xử lý candidate và trừ thời gian dựng theo D24, kiểm tra `params`, gọi `evaluate` để ghi trace, đóng gói `SolveResult`); mỗi thuật toán con chỉ viết phần riêng. Có bảng đăng ký tên thuật toán thay cho `_solvers()` trong `experiments/run.py`. Giao diện `solve(network, demands, old_solution, time_limit)` giữ nguyên. Việc đọc dữ liệu và replay sự kiện vẫn nằm ở `experiments/run.py`, không đưa vào lớp thuật toán. Lý do: bốn file thuật toán lặp lại cùng một đoạn khung; B5 sắp cài.
+- **Ba nhóm chỉ số (Chốt):**
+  - (A) tính từ một lời giải, đặt trong `evaluate.py`: FFR (`fully_feasible` = không đường sai, không quá tải, không bỏ luồng), lưu lượng bị bỏ, churn rate, churn bắt buộc / tự nguyện.
+  - (B) cần trace hoặc cận dưới: Gap, $T_{\text{feas}}$, $T_{1\%}$; hàm hậu xử lý đọc `trace` và `lp_bound`.
+  - (C) gộp qua nhiều lượt chạy (Mean/SD/P90, tỉ lệ đạt, median, $\Delta$Gap, độ dốc scalability): script phân tích đọc CSV, không thuộc `evaluate`.
+- **Giữ `evaluate` nhẹ:** `evaluate` cũng là fitness của GA nên chỉ thêm thứ gần như miễn phí; phần đắt (churn bắt buộc, cần kiểm tra đường cũ trên mạng mới) nằm trong hàm `report(...)` cùng file `evaluate.py`, gọi một lần mỗi lượt solve.
+- **Churn bắt buộc:** luồng có đường cũ khác `None` mà đường đó không còn hợp lệ trên mạng mới. Luồng mà lời giải cũ đã bỏ (đường `None`) rồi nay được định tuyến lại tính là churn **tự nguyện**.
+- **Công thức Gap (Chốt):** $\mathrm{Gap}_t(\%) = 100\,(F_t - LB_t)/LB_t$, thay cột `ratio` $= F/LB$ trong CSV.
+- **Sửa EVAL_METHODS mục 2 cho khớp D24:** thời gian đo không gồm thời gian cập nhật tập đường Yen (ghi ở cột `path_set_time`).
+
+## 29. Cập nhật 2026-11-07: giữ nguyên mô hình, chỉ làm WIR-GA, có 5 máy chạy
+
+- **Giữ nguyên mô hình (Chốt):** không tách luồng (unsplittable), $K$ luồng mỗi luồng có $(s_k, t_k, d_k)$, mục tiêu tổng chi phí $+ \lambda \cdot$ churn. Không đổi mô hình trong 3 tuần còn lại.
+- **Một hướng chính (Chốt):** chỉ làm WIR-GA (sửa chỗ hỏng của lời giải cũ rồi để GA cải thiện). **Bỏ NSGA-II / đa mục tiêu** (trước đây là "làm nếu còn thời gian"); không làm hướng khác song song.
+- **Tài nguyên (Chốt):** có **5 máy** chạy thí nghiệm. Ước lượng thô (chưa đo; giả định 15 mạng test, 7 thuật toán): chỉnh GA lưới 9 cấu hình khoảng 45 giờ máy (khoảng 9 giờ trên 5 máy); chạy full 20 seed tối đa khoảng 175 giờ máy (khoảng 35 giờ trên 5 máy); sensitivity, scalability, ablation khoảng 50–80 giờ máy. Lưới 27 cấu hình (khoảng 135 giờ máy) có thể làm nếu tuần 2 còn dư.
+- **Lưu ý khi chạy song song:** thuật toán bị giới hạn bằng thời gian (30 s), nên mỗi máy chỉ chạy tối đa (số lõi − 1) tiến trình để CPU không tranh nhau làm nhiễu kết quả. Script chia việc theo (mạng, seed), mỗi máy ghi CSV riêng rồi gộp, không ghi đè.
+- **Còn mở:** hạn nộp thật (kế hoạch đang giả định 29/11/2026); cấu hình và số lõi của 5 máy có giống nhau không; phân công 4 người (A thuật toán, B hạ tầng thí nghiệm, C chỉnh tham số và đo, D báo cáo) chưa được xác nhận. Kế hoạch 3 tuần chưa được ghi vào `TASKS.md`.
