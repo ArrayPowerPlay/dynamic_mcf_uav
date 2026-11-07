@@ -11,7 +11,7 @@ evaluated are looked up in a cache and do not consume the budget. The initial po
 cheap-biased individuals plus, if `seed_greedy`, the greedy solution (B1); no information from the old
 solution is used. Implemented with NumPy (DEAP is not a dependency).
 
-Stops at `max_evals` fitness calls, `time_limit` seconds (candidate generation included), or when a whole
+Stops at `max_evals` fitness calls, `time_limit` seconds (candidate generation excluded, D24), or when a whole
 generation brings no unseen chromosome. Randomness: make_rng(seed, 4) (stream 4 = algorithms).
 
 Config: configs/ga.yaml.
@@ -103,7 +103,7 @@ def solve(
 
     require_full(candidates, len(demands))
     cands = candidates if candidates is not None else build_candidates(network, demands, k_paths, old_solution)
-    prior = candidates.build_time if candidates is not None else 0.0  # prebuilt set: charge its build time
+    skip = cands.build_time if candidates is None else 0.0  # D24: set build time is not algorithm time
     counts = cands.counts()
     counter = EvalCounter(evaluate, budget)
     cache: dict[bytes, tuple[bool, float]] = {}  # chromosome digest -> (infeasible, objective)
@@ -111,7 +111,7 @@ def solve(
     best: dict = {"key": (True, math.inf), "hits": 0}
 
     def elapsed() -> float:
-        return time.perf_counter() - t0 + prior
+        return time.perf_counter() - t0 - skip
 
     def out_of_budget() -> bool:
         return counter.exhausted or elapsed() >= t_lim

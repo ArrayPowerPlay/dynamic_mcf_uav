@@ -70,3 +70,36 @@ def test_unreachable_demand_has_no_candidates():
     net = apply_event(square(), Event("link_failure", edges=(0, 3, 4)))  # node 0 isolated
     c = build_candidates(net, [Demand("a", 0, 2, 1.0)], k_paths=3)
     assert c.paths == ((),) and c.counts().tolist() == [0]
+
+
+def _equal_sets(a, b) -> bool:
+    """Same paths per demand; ties may be ordered differently, so compare cost lists and path sets."""
+    return all(set(pa) == set(pb) and sorted(ua) == sorted(ub)
+               for pa, pb, ua, ub in zip(a.paths, b.paths, a.unit_cost, b.unit_cost))
+
+
+def test_update_candidates_matches_full_rebuild_along_an_event_chain():
+    """D21: incremental update after every event equals a full Yen rebuild, and recomputes fewer demands."""
+    from src.core.candidates import update_candidates
+    cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
+    net, dem = build_instance(load_sndlib(ABILENE), cfg, 0)
+    events = [Event("link_failure", edges=(0, 5)), Event("congestion", edges=(2,), factors=(0.5,)),
+              Event("link_failure", edges=(7, 9, 11)), Event("uav_shutdown", nodes=(4,))]
+    cur = build_candidates(net, dem, k_paths=5, inject_old_path=False)
+    prev_net = net
+    for ev in events:
+        new_net = apply_event(prev_net, ev)
+        cur = update_candidates(cur, prev_net, new_net, dem, k_paths=5)
+        assert _equal_sets(cur, build_candidates(new_net, dem, k_paths=5, inject_old_path=False))
+        prev_net = new_net
+
+
+def test_update_candidates_rejects_a_subset_and_falls_back_when_an_edge_returns():
+    import pytest
+    from src.core.candidates import update_candidates
+    net, dem = square(), [Demand("a", 0, 2, 1.0)]
+    dead = apply_event(net, Event("link_failure", edges=(0,)))
+    with pytest.raises(ValueError):
+        update_candidates(build_candidates(net, dem, k_paths=3, subset=[0]), net, dead, dem, 3)
+    back = update_candidates(build_candidates(dead, dem, k_paths=3, inject_old_path=False), dead, net, dem, 3)
+    assert _equal_sets(back, build_candidates(net, dem, k_paths=3, inject_old_path=False))

@@ -36,7 +36,7 @@ class CandidateSet:
 
     paths: tuple[tuple[Path, ...], ...]
     unit_cost: tuple[np.ndarray, ...]
-    build_time: float  # seconds spent building the set (counted in every algorithm's runtime)
+    build_time: float  # seconds spent building the set (reported separately, not algorithm runtime, D24)
     n_injected: int  # old paths appended because Yen did not list them
     subset: frozenset[int] | None = None
 
@@ -91,3 +91,36 @@ def add_old_paths(network: Network, demands: list[Demand], cset: CandidateSet,
             unit[i] = np.append(unit[i], path_unit_cost(network, old))
             n_injected += 1
     return CandidateSet(tuple(tuple(ps) for ps in paths), tuple(unit), cset.build_time, n_injected, cset.subset)
+
+
+def update_candidates(prev: CandidateSet, old_net: Network, new_net: Network, demands: list[Demand],
+                      k_paths: int | None = None) -> CandidateSet:
+    """Incremental Yen update after an event (decision D21): recompute only the affected demands.
+
+    `prev` must be a full Yen-only set (built with inject_old_path=False) for `old_net`; the result is the
+    same kind of set for `new_net`, identical to `build_candidates(new_net, demands, inject_old_path=False)`.
+    Callers inject old paths afterwards with `add_old_paths`.
+
+    Why it is exact: events only remove edges (dead edge, dead node) or lower a capacity, so the usable
+    graph of `new_net` is a sub-graph of `old_net`'s. If none of a demand's k listed paths touches a removed
+    edge, all of them still exist and were the k cheapest before, hence still are. A demand with a listed
+    path through a removed edge is recomputed with Yen. Falls back to a full rebuild if the assumption
+    breaks (an edge became usable, or costs changed). Equal-cost ties at the k-th place may be ordered
+    differently from a full rebuild; the cost list is the same.
+    """
+    if prev.subset is not None:
+        raise ValueError("update_candidates needs a full candidate set, not a subset")
+    k = load_config("configs/candidates.yaml")["k_paths"] if k_paths is None else k_paths
+    old_ok, new_ok = old_net.usable_mask(), new_net.usable_mask()
+    if (new_ok & ~old_ok).any() or not np.array_equal(old_net.cost, new_net.cost):
+        return build_candidates(new_net, demands, k, inject_old_path=False)
+    t0 = time.perf_counter()
+    removed = np.flatnonzero(old_ok & ~new_ok)
+    gone = set(int(e) for e in removed)
+    hit = [i for i, ps in enumerate(prev.paths) if gone and any(not gone.isdisjoint(p) for p in ps)]
+    paths = list(prev.paths)
+    unit = list(prev.unit_cost)
+    for i, ps in zip(hit, candidate_paths(new_net, [demands[i] for i in hit], k)):
+        paths[i] = tuple(ps)
+        unit[i] = np.array([path_unit_cost(new_net, p) for p in ps], dtype=float)
+    return CandidateSet(tuple(paths), tuple(unit), time.perf_counter() - t0, 0, None)

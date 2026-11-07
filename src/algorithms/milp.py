@@ -21,7 +21,7 @@ solution is returned (Deb's rule on evaluate: feasible first, then objective; th
 because this baseline ignores the old solution). The result is therefore never worse than greedy, as with a
 real MIP start. `meta["picked"]` says which ("milp" or "greedy").
 
-Budget: `time_limit` covers candidate generation, the greedy start, model building and the solve. If the
+Budget: `time_limit` covers (candidate generation excluded, D24) the greedy start, model building and the solve. If the
 solver ends with no incumbent (or no time is left), the greedy solution is returned and
 `meta["fallback"] == "greedy"`.
 
@@ -160,10 +160,10 @@ def solve(
     network      : current UAV network; only usable edges are used.
     demands      : list of K demands; a demand left unrouted appears as None in the result.
     old_solution : only used to build the candidate set (old path injected); the model ignores it.
-    time_limit   : total wall-clock budget (s), candidate generation included; overrides configs/milp.yaml.
+    time_limit   : wall-clock budget (s) for the search, candidate generation excluded (D24); overrides configs/milp.yaml.
     params       : EvalParams, required; only drop_penalty is used (use the scenario's penalties).
     k_paths      : candidate paths per demand; overrides configs/candidates.yaml.
-    candidates   : prebuilt candidate set (its build time is charged to the budget and the runtime).
+    candidates   : prebuilt candidate set (its build time is not charged, D24).
 
     Returns
     -------
@@ -181,12 +181,12 @@ def solve(
 
     require_full(candidates, len(demands))
     cset = candidates if candidates is not None else build_candidates(network, demands, k_paths, old_solution)
-    prior = candidates.build_time if candidates is not None else 0.0
+    skip = cset.build_time if candidates is None else 0.0  # D24: set build time is not algorithm time
     meta = {"n_candidates": int(cset.counts().sum()), "cand_time": cset.build_time, "fallback": None,
             "repaired": 0, "picked": "greedy"}
     # greedy start (MIP-start emulation): also the fallback when the solver has no incumbent
     start = greedy_route(network, demands, cset, load_config("configs/greedy.yaml")["fit_tol"])
-    remaining = T - (time.perf_counter() - t_start + prior)
+    remaining = T - (time.perf_counter() - t_start - skip)
     chosen, status = solve_model(network, demands, cset, params.drop_penalty, remaining,
                                  cfg["mip_rel_gap"], fit_tol)
     sol = start
@@ -202,4 +202,4 @@ def solve(
         # the MILP result replaces the greedy start only if it is no worse under Deb's rule
         if (not r_cand.feasible, r_cand.objective) <= (not r_start.feasible, r_start.objective):
             sol, meta["picked"] = cand, "milp"
-    return SolveResult(sol, time.perf_counter() - t_start + prior, status, (), 0, meta)
+    return SolveResult(sol, time.perf_counter() - t_start - skip, status, (), 0, meta)
