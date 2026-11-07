@@ -2,7 +2,7 @@
 
 File này liệt kê **cái giá** của từng quyết định đã chốt: quyết định đó làm mất gì, kết quả bị ảnh hưởng ra sao, và ta giảm nhẹ hoặc ghi lại thế nào. Dùng làm nguồn cho phần Discussion (hạn chế) của báo cáo. Cập nhật lần cuối: 2026-11-05.
 
-Tài liệu liên quan: lý do của từng quyết định nằm ở `docs/DECISION_LOG.md` (ghi "mục N" là mục của file đó); việc còn chờ nằm ở `docs/TASKS.md`; cách xử lý dữ liệu nằm ở `docs/datasets/DATA_PREPARATION.md`.
+Tài liệu liên quan: lý do của từng quyết định nằm ở `docs/project/DECISION_LOG.md` (ghi "mục N" là mục của file đó); việc còn chờ nằm ở `docs/project/TASKS.md`; cách xử lý dữ liệu nằm ở `docs/datasets/DATA_PREPARATION.md`.
 
 Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu khác và báo cáo tham chiếu. Khi một quyết định thay đổi, sửa dòng tương ứng ở đây. Mục 7 là hạn chế của các quyết định **đang bàn**, chưa chốt.
 
@@ -27,8 +27,8 @@ Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu kh
 | L2 | Dữ liệu được chỉnh: co lưu lượng theo $\rho$, gộp cạnh có hướng, bỏ luồng giữa hai mảnh không nối nhau | Instance không còn là dữ liệu gốc; so trực tiếp với kết quả công bố trên SNDlib/REPETITA không được | Không đặt được kết quả cạnh các con số trong paper khác | Giả định 4; nêu rõ chỉnh sửa (giấy phép CC BY 4.0 yêu cầu) |
 | L3 | Dung lượng SNDlib = **module đầu tiên** | Bỏ qua dung lượng lắp sẵn và các module lớn hơn | Dung lượng mỗi link nhỏ hơn mạng thật; được bù một phần nhờ hiệu chuẩn $\rho$ | Mục 17 (D6a) |
 | L4 | Xóa nút REPETITA ở tọa độ (0, 0) | Mất các luồng có đầu mút ở những nút này: trung vị 36% số luồng ở 169 mạng | Instance REPETITA nhỏ hơn và có thể dễ hơn dữ liệu gốc | Mục 16 (D14); giả định 9 |
-| L5 | Giữ nguyên nút trùng vị trí; nhưng thay mạng bị bốc mà có từ 25% link ngắn hơn 30 m (D25) | 89/251 mạng có link gần như miễn phí (tọa độ chỉ chính xác đến mức thành phố). Mạng bị thay đều thuộc loại tọa độ thô, nên tập chọn lệch về mạng có tọa độ chi tiết; ngưỡng 25% chọn tay | Mạng có 10–25% link gần miễn phí vẫn còn (cao nhất 19%); kết luận chỉ chắc cho mạng có tọa độ đủ chi tiết | Mục 2 (R4-a); `DECISION_LOG.md` mục 26; `SELECTION.json` ghi các mạng bị thay |
-| L6 | Chiếu tọa độ azimuthal equidistant | Chỉ gần đúng ở mạng trải rất rộng: 6/244 mạng còn sai lệch độ dài trên 5% | Chi phí ($\propto d^2$) ở các mạng đó lệch | `PROJECTION.md` mục 5 |
+| L5 | Giữ nguyên nút trùng vị trí; nhưng thay mạng bị bốc mà có từ 25% link ngắn hơn 30 m (D25) | 91/251 mạng có link gần như miễn phí (tọa độ chỉ chính xác đến mức thành phố). Mạng bị thay đều thuộc loại tọa độ thô, nên tập chọn lệch về mạng có tọa độ chi tiết; ngưỡng 25% chọn tay | Mạng có 10–25% link gần miễn phí vẫn còn (cao nhất 19%); kết luận chỉ chắc cho mạng có tọa độ đủ chi tiết | Mục 2 (R4-a); `DECISION_LOG.md` mục 26; `SELECTION.json` ghi các mạng bị thay |
+| L6 | Độ dài link = haversine (đường chim bay trên mặt cầu), thu bằng một hệ số chung; không còn tọa độ phẳng | Không tính địa hình; không có tọa độ 2D cho hình học phẳng (tầm phủ sóng, UAV di chuyển) | Nếu sau này cần hình học phẳng thì phải dựng lại tọa độ | `PROJECTION.md` mục 0; D27 |
 | L7 | Bỏ giới hạn số chặng của SNDlib | Ở `dfn-gwin`, giới hạn này loại 68% đường ứng viên; bỏ đi thì mạng này không còn là bài toán gốc | Instance `dfn-gwin` dễ hơn bản gốc | Mục 18 (D6b); giả định 11 |
 | L8 | REPETITA: **1 ma trận lưu lượng** mỗi mạng, bốc ngẫu nhiên (thay vì cả 5) | Mất phần biến thiên giữa các ma trận của cùng một mạng (tương quan trung vị chỉ 0,42) | Kết quả mỗi mạng phụ thuộc ma trận được bốc | Mục 20; seed cố định (`make_rng(seed, 5)`) để tái lập |
 | L9 | Bỏ bản chụp trùng lặp: bỏ bản giống bản đã giữ từ **90%** trở lên | Ngưỡng 90% chọn tay; so link theo tọa độ chưa được kiểm thử; các bản còn lại của cùng một họ vẫn chung nhiều phần bản đồ, nên **không độc lập** | Một số họ mạng (ví dụ `Garr`) vẫn có nhiều bản, nặng ký hơn trong thống kê | Mục 22; kiểm định gom theo mạng (mục 1) |

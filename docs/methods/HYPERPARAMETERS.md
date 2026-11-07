@@ -146,7 +146,7 @@ Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập
 
 `brain` (14311 luồng) không dùng ở thí nghiệm chính (D8, D22; `DECISION_LOG.md` mục 19, 23); chỉ dùng ở thí nghiệm scalability (D23). Danh sách nằm ở `configs/network_split.yaml`.
 
-**Hệ quả của việc gộp chung.** Tham số GA được chỉnh trên đúng các mạng này, nên con số tuyệt đối ở độ nhạy và ablation hơi lạc quan; cái cần đọc là xu hướng giữa các mức. B3 và WIR-GA dùng cùng tham số (mục 5.3) nên so sánh giữa chúng vẫn công bằng. Kết luận chính (ví dụ "WIR-GA tốt hơn B3") chỉ dựa trên tập test. Hạn chế: `LIMITATION.md` E8.
+**Hệ quả của việc gộp chung.** Tham số GA được chỉnh trên đúng các mạng này, nên con số tuyệt đối ở độ nhạy và ablation hơi lạc quan; cái cần đọc là xu hướng giữa các mức. B3 và WIR-GA dùng cùng tham số (mục 5.3) nên so sánh giữa chúng vẫn công bằng. Kết luận chính (ví dụ "WIR-GA tốt hơn B3") chỉ dựa trên tập test. Hạn chế: `LIMITATIONS.md` E8.
 
 ### 5.2 Các bước
 
@@ -176,4 +176,4 @@ Chạy trên **tập chỉnh** (12 mạng, mục 5.1; gộp chung với ablation
 
 ## 7. Còn mở
 
-Các việc còn chờ về siêu tham số (ngân sách, danh sách tập chỉnh/test, các giá trị "Đề xuất", $\lambda$, kiểm tra $M$, đo lại `evict_rule`) nằm ở `docs/TASKS.md`.
+Các việc còn chờ về siêu tham số (ngân sách, danh sách tập chỉnh/test, các giá trị "Đề xuất", $\lambda$, kiểm tra $M$, đo lại `evict_rule`) nằm ở `docs/project/TASKS.md`.

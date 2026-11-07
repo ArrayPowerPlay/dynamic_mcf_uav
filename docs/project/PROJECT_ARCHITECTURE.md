@@ -1,6 +1,6 @@
 # Kiến trúc dự án
 
-Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qua các module thế nào, và phần nào đã có / chưa có. Phát biểu bài toán nằm ở `README.md`, thống kê dataset ở `data/DATASETS.md`, mô tả dataset và cách chuyển sang mạng UAV ở `docs/datasets/`, siêu tham số ở `docs/HYPERPARAMETERS.md`, quyết định đã chốt ở `docs/DECISION_LOG.md`, việc còn chờ ở `docs/TASKS.md`.
+Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qua các module thế nào, và phần nào đã có / chưa có. Phát biểu bài toán nằm ở `README.md`, thống kê dataset ở `data/DATASETS.md`, mô tả dataset và cách chuyển sang mạng UAV ở `docs/datasets/`, siêu tham số ở `docs/methods/HYPERPARAMETERS.md`, quyết định đã chốt ở `docs/project/DECISION_LOG.md`, việc còn chờ ở `docs/project/TASKS.md`.
 
 **Quy ước trạng thái.** Tài liệu phân biệt *đang chạy* (có trong code) với *đã chốt, chưa cài đặt* (đã đồng ý trong phiên làm việc 2026-10-24 nhưng code chưa theo kịp). Chi tiết thiết kế đã chốt: `docs/datasets/DATA_PREPARATION.md` và `docs/datasets/UAV_MODEL.md`.
 
@@ -12,7 +12,7 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
       |  loaders/*.py  chỉ đọc cú pháp file (SNDlib, REPETITA)
       v
   RawNetwork           nút có tên + tọa độ, link vô hướng, demand
-      |  uav.py        mô hình hóa: tọa độ km, cost, capacity, lưu lượng
+      |  uav.py        mô hình hóa: độ dài link km (haversine), cost, capacity, lưu lượng
       |                (đang chạy: hiệu chuẩn rho bằng LP)
       v
   (Network, [Demand])  bài toán ở thời điểm t = 0
@@ -27,7 +27,7 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
   Solution             mỗi luồng một đường (tuple id cạnh) hoặc None
       |  evaluate.py   cost, overload, invalid, churn, feasible, objective
       v
-  experiments/         (chưa làm) chạy nhiều seed, thống kê, vẽ hình -> results/, figures/
+  experiments/         instances.py + run.py (đã có: chạy chuỗi sự kiện -> results/*.csv); thống kê, vẽ hình (chưa làm)
 ```
 
 Nguyên tắc: **mỗi tầng chỉ biết tầng ngay dưới nó**. Thuật toán chỉ làm việc với `Network`, `Demand`, `Solution`, không biết định dạng file. Mọi so sánh đều đi qua đúng một hàm `evaluate`.
@@ -64,11 +64,10 @@ dynamic_mcf_uav/
 ├── results/                  kết quả thô CSV (vd. evict_rules_*.csv từ compare_evict_rules.py)
 ├── figures/                  hình (thư mục rỗng)
 └── docs/                     tài liệu
-    ├── PROJECT_ARCHITECTURE.md   tài liệu này
-    ├── HYPERPARAMETERS.md        siêu tham số: ba nhóm A/B/C, giá trị, quy trình chỉnh
-    ├── DECISION_LOG.md           quyết định đã đưa ra và việc đã làm
-    ├── TASKS.md                  việc còn chờ: cần chốt, cần đo, cần cài
-    ├── datasets/                 sndlib.md, topology_zoo.md, DATA_PREPARATION.md (xử lý dữ liệu), UAV_MODEL.md (mô hình UAV), PROJECTION.md (phép chiếu tọa độ)
+    ├── project/                  PROJECT_ARCHITECTURE.md (tài liệu này), DECISION_LOG.md (quyết định đã đưa ra), TASKS.md (việc còn chờ), LIMITATIONS.md (giả định và hạn chế)
+    ├── methods/                  PATH_REPRESENTATION.md (biểu diễn đường đi), BASELINE.md (các baseline), HYPERPARAMETERS.md (siêu tham số: ba nhóm A/B/C, quy trình chỉnh)
+    ├── evaluation/               EVAL_METHODS.md (các độ đo), STATISTICAL_TESTING_PLAN.md (kế hoạch kiểm định)
+    ├── datasets/                 sndlib.md, topology_zoo.md, DATA_PREPARATION.md (xử lý dữ liệu), UAV_MODEL.md (mô hình UAV), PROJECTION.md (độ dài link haversine)
     ├── events/                   EVENTS.md (từng sự kiện, xác suất), EVENTS_GENERATION.md (cách sinh)
     └── references/               paper tham khảo
 ```
@@ -81,7 +80,7 @@ dynamic_mcf_uav/
 | `loaders/base.py` | `RawNetwork`, `RawLink`, `RawDemand`: dạng trung gian, không phụ thuộc định dạng file. |
 | `loaders/sndlib.py` | Đọc định dạng SNDlib native (NODES, LINKS, DEMANDS). Bỏ qua META và ADMISSIBLE_PATHS. |
 | `loaders/repetita.py`, `loaders/repetita_select.py`, `scripts/select_repetita.py`, `configs/repetita.yaml` | **Đã cài (2026-11-05).** `repetita.py` đọc `.graph` và `.demands` của REPETITA (bộ `inverseCapacity`), bỏ nút ở tọa độ (0, 0), gộp hai cạnh có hướng thành một link vô hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh không nối nhau, đặt tên instance `<mạng>#<ma trận>`. `repetita_select.py` (không đọc file) lọc mạng rỗng, không luồng, quá 2000 luồng, bản chụp trùng, rồi bốc mạng theo cỡ và một ma trận mỗi mạng, và thay mạng có từ 25% link gần miễn phí (D25); `select_repetita.py` tải file và ghi `SELECTION.json` (`DATA_PREPARATION.md` mục 4). `make_scenarios.py --dataset topology_zoo` đọc `SELECTION.json`. |
-| `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: chiếu tọa độ (azimuthal equidistant) về vùng 10x10 km, cost = khoảng cách bình phương, capacity = module 1 (gộp link song song), hiệu chuẩn mức tải $\rho$ bằng LP (`calibrate_demands`: nhân lưu lượng với $\rho / z^\star_0$), tùy chọn lấy mẫu K demand. Dùng cho cả hai dataset. |
+| `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: độ dài link = haversine, thu để hai nút xa nhất cách 10 km (`link_lengths_km`), cost = độ dài bình phương, capacity = module 1 (gộp link song song), hiệu chuẩn mức tải $\rho$ bằng LP (`calibrate_demands`: nhân lưu lượng với $\rho / z^\star_0$), tùy chọn lấy mẫu K demand. Dùng cho cả hai dataset. |
 | `paths.py` | Yen k đường rẻ nhất (`candidate_paths`), định tuyến đường rẻ nhất (`cheapest_path_solution`), cost một đường, đổi đường cạnh sang dãy nút. |
 | `candidates.py` | `build_candidates(network, demands, k_paths, old_solution)` → `CandidateSet` (đường, cost đơn vị, thời gian dựng). **Quyết định D2:** mọi thuật toán chọn đường trong cùng một tập: Yen $K=10$ trên mạng còn dùng được, cộng thêm đường cũ của luồng nếu nó còn hợp lệ mà Yen chưa liệt kê (nối vào cuối danh sách, nên danh sách có thể dài $K+1$). Tập chỉ phụ thuộc `(network, demands, old_solution)`, không phụ thuộc thuật toán. Config `configs/candidates.yaml`. `add_old_paths(network, demands, cset, old_solution)` là bước chèn đường cũ tách riêng: tính Yen một lần rồi chèn các lời giải cũ khác nhau (dùng trong `scripts/compare_evict_rules.py`). **Tập con (2026-10-28):** `build_candidates(..., subset=...)` chỉ chạy Yen cho các luồng trong `subset` (luồng khác có danh sách rỗng, không có nghĩa là không có đường); đường của mỗi luồng không phụ thuộc luồng khác nên giống hệt bản đầy đủ. `CandidateSet.subset` ghi lại tập con, `covers(ids)` kiểm tra tập có đủ cho các luồng cần định tuyến không. |
 | `lp.py` | `solve_lp_bound(network, demands, params)`: LP cho phép tách luồng, viết theo từng cạnh, có hai van xả (bỏ luồng, quá tải) với hệ số phạt của `evaluate`. Cho cận dưới và tải từng cạnh, từng nút; bộ sinh sự kiện dùng tải này. `min_max_utilization(network, demands)`: mức đầy nhỏ nhất $z^\star$ của link đông nhất khi chở hết lưu lượng (cho tách luồng); dùng để hiệu chuẩn $\rho$ và để đo. |

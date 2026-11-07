@@ -67,4 +67,4 @@ Hệ quả cho báo cáo: kết quả nên được phân tích theo **loại th
 
 ## 4. Một ví dụ thật
 
-Mạng `sun`, mức nặng, seed 0 (sinh bằng `scripts/make_scenarios.py`). Sự kiện 1 là `uav_shutdown` trúng UAV số 23, có tải LP là khoảng 66,5 đơn vị lưu lượng đi qua nó. Các sự kiện sau là `congestion` và `link_failure` trên mạng đã mất UAV 23. Cận dưới LP đi từ khoảng 3.508 ở $G_0$ lên khoảng 39.916 ở $G_{10}$, tức là mạng sau 10 sự kiện đắt hơn nhiều lần (xem lưu ý về lưu lượng bị bỏ ở `EVENTS_GENERATION.md` mục 7).
+Mạng `sun`, mức nặng, seed 0 (sinh bằng `scripts/make_scenarios.py`). Sự kiện 1 là `uav_shutdown` trúng UAV số 23, có tải LP là khoảng 71,7 đơn vị lưu lượng đi qua nó. Các sự kiện sau là `congestion` và `link_failure` trên mạng đã mất UAV 23. Cận dưới LP đi từ khoảng 17.888 ở $G_0$ lên khoảng 31.780 ở $G_{10}$, tức là mạng sau 10 sự kiện đắt hơn khoảng 1,8 lần (số đo lại ngày 2026-11-07 sau khi đổi sang haversine) (xem lưu ý về lưu lượng bị bỏ ở `EVENTS_GENERATION.md` mục 7).

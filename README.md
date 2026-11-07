@@ -71,21 +71,21 @@ Hai dataset: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETI
 
 Mô tả dữ liệu: `docs/datasets/sndlib.md`, `docs/datasets/topology_zoo.md`. 
 
-Cách chuyển dataset thành mô hình uav và các giả định: `docs/datasets/DATA_PREPARATION.md` (xử lý dữ liệu) và `docs/datasets/UAV_MODEL.md` (mô hình UAV); giả định và hạn chế: `docs/LIMITATION.md`. 
+Cách chuyển dataset thành mô hình uav và các giả định: `docs/datasets/DATA_PREPARATION.md` (xử lý dữ liệu) và `docs/datasets/UAV_MODEL.md` (mô hình UAV); giả định và hạn chế: `docs/project/LIMITATIONS.md`. 
 
-Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
+Chi tiết siêu tham số: `docs/methods/HYPERPARAMETERS.md`.
 
-> **Baseline.** Đã cài MILP, greedy (B1), repair-only (B2), GA từ đầu (B3) và MILP biết lời giải cũ (B4), cùng chọn đường trong một tập đường chung (Yen $K=10$ cộng đường cũ, quyết định D2). Còn lại: thuật toán đề xuất (WIR-GA) và `src/experiments/`. Chi tiết: `docs/PROJECT_ARCHITECTURE.md` mục 3, `docs/DECISION_LOG.md` mục 6.
+> **Baseline.** Đã cài MILP, greedy (B1), repair-only (B2), GA từ đầu (B3) và MILP biết lời giải cũ (B4), cùng chọn đường trong một tập đường chung (Yen $K=10$ cộng đường cũ, quyết định D2). Còn lại: thuật toán đề xuất (WIR-GA) và `src/experiments/`. Chi tiết: `docs/project/PROJECT_ARCHITECTURE.md` mục 3, `docs/project/DECISION_LOG.md` mục 6.
 >
-> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA (`src/core/loaders/repetita.py`) và script chọn mạng (`scripts/select_repetita.py`) đã cài; hiệu chuẩn $\rho$ dùng chung code với SNDlib. Số mạng REPETITA mỗi cỡ đã chốt (25 / 30 / 10, D20b) và `SELECTION.json` đã có 65 mạng. Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu code với thiết kế ở `docs/PROJECT_ARCHITECTURE.md` mục 3 và 7.
+> **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA (`src/core/loaders/repetita.py`) và script chọn mạng (`scripts/select_repetita.py`) đã cài; hiệu chuẩn $\rho$ dùng chung code với SNDlib. Số mạng REPETITA mỗi cỡ đã chốt (25 / 30 / 10, D20b) và `SELECTION.json` đã có 65 mạng. Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu code với thiết kế ở `docs/project/PROJECT_ARCHITECTURE.md` mục 3 và 7.
 
 ### Cách chuyển
 
-- **UAV và link.** Mỗi nút là một UAV; tọa độ (lon, lat) được chiếu (azimuthal equidistant) về vùng $10\times 10$ km. Mỗi link là một đường điểm–điểm, hai chiều dùng chung dung lượng.
+- **UAV và link.** Mỗi nút là một UAV; chi phí link tính từ khoảng cách haversine giữa hai nút (kinh độ, vĩ độ), thu sao cho hai nút xa nhất cách $10$ km. Mỗi link là một đường điểm–điểm, hai chiều dùng chung dung lượng.
 - **Chi phí.** $c_e = \kappa \cdot \mathrm{dist}(u,v)^2$, với $\mathrm{dist}$ tính bằng km và $\kappa$ là `cost_scale`. Dạng bình phương lấy từ suy hao không gian tự do (công suất cần tỉ lệ $d^2$); đây là suy luận của nhóm.
 - **Dung lượng.** SNDlib: module đầu tiên, link song song được gộp và cộng dung lượng. REPETITA: dung lượng một chiều làm dung lượng chung của link vô hướng.
 - **Làm sạch REPETITA.** Bỏ các nút ở tọa độ $(0,0)$ (chưa biết vị trí) cùng link của chúng; giữ nguyên mọi thứ còn lại. Luồng có hai đầu ở hai mảnh không nối nhau không đưa vào bài toán.
-- **Lưu lượng.** Hiệu chuẩn bằng một siêu tham số $\rho$; cỡ luồng giữ tỉ lệ dữ liệu gốc (xem `docs/HYPERPARAMETERS.md`).
+- **Lưu lượng.** Hiệu chuẩn bằng một siêu tham số $\rho$; cỡ luồng giữ tỉ lệ dữ liệu gốc (xem `docs/methods/HYPERPARAMETERS.md`).
 - **Instance.** SNDlib: 1 instance mỗi mạng. REPETITA: mỗi trong 5 ma trận lưu lượng là một instance riêng. 5 instance cùng mạng không độc lập, nên kiểm định thống kê phải ghép cặp hoặc gom theo mạng.
 - **Pin.** Các dataset không có dữ liệu pin, nên không mô phỏng pin: "UAV hết pin" được mô hình hóa là sự kiện một UAV trung chuyển tự ngắt.
 
@@ -95,7 +95,7 @@ Chi tiết siêu tham số: `docs/HYPERPARAMETERS.md`.
 configs/        uav.yaml, events.yaml, candidates.yaml, milp.yaml, greedy.yaml, ga.yaml, repair.yaml, milp_old.yaml
 scripts/        download_data.py, describe_data.py, make_scenarios.py, measure_rho_events.py, compare_evict_rules.py
 data/raw/       dataset gốc (MANIFEST.json có sha256)    data/DATASETS.md
-docs/           PROJECT_ARCHITECTURE.md, HYPERPARAMETERS.md, DECISION_LOG.md, TASKS.md, datasets/, events/, references/
+docs/           project/, methods/, evaluation/, datasets/, events/, references/ (mục lục: docs/README.md)
 src/core/       network.py  loaders/  uav.py  paths.py  candidates.py  evaluate.py  lp.py  utils.py
 src/events/     generator.py (sinh và áp dụng sự kiện), store.py (file kịch bản)
 src/algorithms/ base.py  milp.py  greedy.py  repair.py  milp_old.py  ga_scratch.py   (WIR-GA: chưa làm)
