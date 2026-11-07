@@ -1,0 +1,255 @@
+{
+ "version": 1,
+ "dataset": "sndlib",
+ "instance": "di-yuan",
+ "severity": "medium",
+ "seed": 17,
+ "drop_penalty": 456.6151322117432,
+ "overload_penalty": 456.6151322117432,
+ "lp_bounds": [
+  211.59442357292997,
+  220.81037099617674,
+  228.87129271662943,
+  236.41297978283535,
+  254.4438052194719,
+  255.95279631500503,
+  260.3676190177161,
+  265.4119701308815,
+  270.4594498360283,
+  275.50571554614464,
+  276.6289650780461
+ ],
+ "events": [
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    26,
+    31
+   ],
+   "nodes": [],
+   "factors": [
+    0.6161010352003399,
+    0.5030567417559678
+   ],
+   "loads": [
+    1.0000000000000002,
+    0.8842105263157884
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    3,
+    21
+   ],
+   "nodes": [],
+   "factors": [
+    0.6986631118612812,
+    0.6385662768641872
+   ],
+   "loads": [
+    1.0,
+    0.6958400501746472
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    4
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    0.6714777943875467
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    19
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    1.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    10
+   ],
+   "nodes": [],
+   "factors": [
+    0.5950878995555288
+   ],
+   "loads": [
+    0.9667204381435781
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    24,
+    30
+   ],
+   "nodes": [],
+   "factors": [
+    0.6945126348363803,
+    0.6998243340382948
+   ],
+   "loads": [
+    0.7819689322266645,
+    1.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    23
+   ],
+   "nodes": [],
+   "factors": [
+    0.5014665205881135
+   ],
+   "loads": [
+    1.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    17
+   ],
+   "nodes": [],
+   "factors": [
+    0.548364965622703
+   ],
+   "loads": [
+    1.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    34,
+    37
+   ],
+   "nodes": [],
+   "factors": [
+    0.5523253424879729,
+    0.5246484549158557
+   ],
+   "loads": [
+    0.6790835384486211,
+    1.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    35,
+    41
+   ],
+   "nodes": [],
+   "factors": [
+    0.6229368039911999,
+    0.6645142944538559
+   ],
+   "loads": [
+    0.6869031874962072,
+    1.0
+   ]
+  }
+ ],
+ "meta": {
+  "events_config": {
+   "n_events": 10,
+   "scenario_dir": "data/scenarios",
+   "feasibility_guard": true,
+   "max_tries": 5,
+   "penalty_factor": 10.0,
+   "flow_top_frac": 0.5,
+   "congestion_top_frac": 0.5,
+   "shutdown_top_frac": 0.25,
+   "severities": {
+    "light": {
+     "kind_weights": {
+      "link_failure": 0.45,
+      "congestion": 0.45,
+      "uav_shutdown": 0.1
+     },
+     "failure_edges": [
+      1,
+      1
+     ],
+     "congestion_edges": [
+      1,
+      1
+     ],
+     "congestion_factor": [
+      0.6,
+      0.8
+     ]
+    },
+    "medium": {
+     "kind_weights": {
+      "link_failure": 0.35,
+      "congestion": 0.4,
+      "uav_shutdown": 0.25
+     },
+     "failure_edges": [
+      1,
+      2
+     ],
+     "congestion_edges": [
+      1,
+      2
+     ],
+     "congestion_factor": [
+      0.5,
+      0.7
+     ]
+    },
+    "heavy": {
+     "kind_weights": {
+      "link_failure": 0.3,
+      "congestion": 0.35,
+      "uav_shutdown": 0.35
+     },
+     "failure_edges": [
+      2,
+      3
+     ],
+     "congestion_edges": [
+      2,
+      3
+     ],
+     "congestion_factor": [
+      0.4,
+      0.6
+     ]
+    }
+   }
+  },
+  "uav_config": {
+   "area_km": 10.0,
+   "cost_scale": 1.0,
+   "cost_epsilon": 1e-06,
+   "rho": 0.4,
+   "demand_scale": null,
+   "num_demands": null
+  },
+  "instance_seed": 0
+ }
+}
