@@ -54,7 +54,7 @@ Phải báo cáo **hai** con số vì một con số dễ gây hiểu lầm:
 
 Dùng trung vị thay cho trung bình vì một vài lượt rất chậm sẽ kéo trung bình lệch đi.
 
-Thời gian tính cả phần chuẩn bị mà thuật toán cần sau sự kiện (ví dụ sinh lại danh sách đường Yen, dựng mô hình MILP); không tính thời gian giải LP cận dưới, vì nó đã có sẵn trong file kịch bản.
+Thời gian tính cả phần chuẩn bị riêng của thuật toán sau sự kiện (ví dụ dựng mô hình MILP). **Không** tính thời gian cập nhật tập đường Yen (dùng chung cho mọi thuật toán, D21) và không tính thời gian giải LP cận dưới (đã có sẵn trong file kịch bản). Thời gian cập nhật tập đường được ghi riêng ở cột `path_set_time` (D24).
 
 ## 3. Robustness: độ bền vững
 
