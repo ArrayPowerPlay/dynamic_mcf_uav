@@ -11,6 +11,7 @@ Mọi đại lượng gốc (cost, overload, số luồng bị bỏ, churn, feas
 
 - Một **kịch bản** gồm mạng ban đầu $G_0$ và tối đa 10 sự kiện; sau sự kiện $t$ ta có mạng $G_t$.
 - Sau mỗi sự kiện, thuật toán được gọi một lần và trả về lời giải $S_t$ (mỗi luồng một đường, hoặc bị bỏ). Đây là **một lượt đo**.
+- $K$ là số luồng của mạng đó, tức số cặp nguồn–đích cần chuyền dữ liệu cùng lúc (không nhầm với `k_paths` = 10, số đường ứng viên cho mỗi luồng).
 - Mỗi kịch bản chạy với 20–30 seed khác nhau. Mọi thuật toán chạy trên **cùng** các kịch bản và cùng ngân sách (thời gian hoặc số lần gọi fitness).
 
 Cách gộp: tính độ đo ở từng sự kiện, lấy trung bình trên các sự kiện của một kịch bản, rồi tổng hợp qua các seed.
@@ -41,10 +42,14 @@ Báo cáo: **Mean Gap** (trung bình qua sự kiện rồi qua seed). Gap không
 **Độ đo chính:**
 
 - $T_{\text{feas}}$: thời gian từ lúc gọi thuật toán đến khi có lời giải **khả thi** đầu tiên (định nghĩa ở mục 4).
-- **Tỉ lệ đạt (%)**: phần trăm lượt đo có $T_{\text{feas}}$ trong giới hạn thời gian.
+- **Tỉ lệ đạt (%)**: phần trăm lượt đo có $T_{\text{feas}}$ không vượt quá giới hạn thời gian $T_{\max}$ của một lần gọi `solve()`. $T_{\max} = 30$ giây (`time_limit` trong `configs/experiments.yaml`, dùng chung cho mọi thuật toán). Hết $T_{\max}$ mà chưa có lời giải khả thi đầy đủ thì lượt đó ghi `NR`.
 - **Median $T_{\text{feas}}$ (giây)**: trung vị trên các lượt đạt.
 
-Phụ: $T_{1\%}$ là thời gian đến khi Gap $\le 1\%$, đo tốc độ đạt chất lượng cao.
+Phụ: $T_{1\%}$ là thời gian từ lúc gọi thuật toán đến khi **lần đầu** có lời giải khả thi đầy đủ với Gap $\le 1\%$ (Gap tính theo mục 1). Nếu $T_{\text{feas}}$ trả lời "bao lâu có lời giải *dùng được*" thì $T_{1\%}$ trả lời "bao lâu có lời giải *gần tối ưu*".
+
+> Ví dụ: $LB_t = 100$. Thuật toán ghi lại quá trình: ở giây 0,2 có lời giải khả thi với $F = 130$ (Gap 30%); giây 1,5 có $F = 108$ (Gap 8%); giây 6 có $F = 100{,}8$ (Gap 0,8%). Khi đó $T_{\text{feas}} = 0{,}2$ s còn $T_{1\%} = 6$ s. Thuật toán sửa cục bộ có thể có $T_{\text{feas}}$ rất nhỏ nhưng không bao giờ xuống Gap 1% (ghi `NR`); GA thì chậm hơn lúc đầu nhưng tiếp tục cải thiện nên có thể đạt 1%.
+
+Quy ước: $T_{1\%}$ cũng dùng giới hạn $T_{\max}$ và cũng ghi `NR` khi không đạt; báo cáo kèm tỉ lệ đạt riêng của nó. $T_{1\%}$ phải đọc ra từ quá trình cải thiện dần nên **chỉ báo cáo cho thuật toán *anytime*** (GA, sửa rồi leo đồi). **Không** dùng cho MILP: MILP của dự án chỉ trả kết quả lúc dừng (`scipy.optimize.milp` không có callback), nên thời gian giải xong chỉ là cận trên của $T_{1\%}$ thật và so với GA sẽ bất công. Với MILP chỉ so $T_{\text{feas}}$ và Gap cuối trong cùng $T_{\max}$.
 
 **Cách hoạt động.** Thuật toán tiến hóa là thuật toán *anytime*: nó luôn có một lời giải tốt nhất hiện tại và cải thiện dần. Muốn đo $T_{\text{feas}}$ thì mỗi lần lời giải tốt nhất thay đổi, ghi lại (thời gian, mục tiêu, khả thi hay không), rồi đọc ra thời điểm đầu tiên đạt điều kiện.
 
@@ -58,28 +63,64 @@ Thời gian tính cả phần chuẩn bị riêng của thuật toán sau sự k
 
 ## 3. Robustness: độ bền vững
 
-**Câu hỏi:** kết quả có ổn định qua nhiều kịch bản và loại sự kiện khác nhau không, và đường đi có bị xáo trộn nhiều không?
+**Câu hỏi:** khi gặp nhiều kịch bản và nhiều loại sự kiện khác nhau, thuật toán có cho kết quả **đều tay** không, và có **xáo trộn mạng** quá mức không?
 
-**Độ đo chính:**
+"Bền vững" ở đây có hai nghĩa độc lập nên có hai nhóm độ đo:
 
-| Khía cạnh | Độ đo | Tính thế nào |
+| Nghĩa | Độ đo | Hỏi gì |
 |---|---|---|
-| Ổn định chất lượng | **SD của Gap** qua các seed, và **P90 Gap** | P90 = giá trị mà 90% lượt đo có Gap thấp hơn |
-| Ổn định đường đi | **Churn rate (%)** | $100 \cdot \text{churn}_t / K$, với churn là số luồng đổi đường so với lời giải trước |
+| (A) Chất lượng ổn định | **SD của Gap** và **P90 Gap** | Có lúc nào thuật toán cho kết quả tệ bất ngờ không? |
+| (B) Đường đi ổn định | **Churn rate (%)** | Mỗi lần có sự kiện, bao nhiêu luồng phải đổi đường? |
 
-**Cách hoạt động.**
+> Ví dụ so sánh: hai tài xế cùng đi trung bình 30 phút. Một người luôn 30 phút; người kia lúc 10 phút, lúc 50 phút. Trung bình giống nhau nhưng người đầu "bền vững" hơn. Đó là nhóm (A). Còn nhóm (B) giống chuyện: khi một con đường bị chặn, ta chỉ đổi lộ trình của những xe bị ảnh hưởng, hay đổi lộ trình của cả đội xe?
 
-- **SD và P90** nhìn vào **trường hợp xấu**, không chỉ trung bình.
+### (A) SD và P90 của Gap
 
-  > Ví dụ: A và B cùng Mean Gap $= 2\%$. A luôn 2%; B một nửa số lần 0%, nửa còn lại 4%. SD của A là 0 còn của B lớn hơn, và P90 của B là 4%. A bền vững hơn dù trung bình bằng nhau.
+**Dữ liệu đầu vào.** Gap (mục 1) của **từng lượt đo**, tức mỗi cặp (sự kiện, seed) cho một con số Gap. Với một thuật toán, ta có một danh sách nhiều Gap như vậy. Mean Gap chỉ cho biết giá trị giữa danh sách; SD và P90 cho biết danh sách đó **trải rộng** thế nào.
 
-- **Churn** đo mức xáo trộn: mỗi lần đổi đường, dữ liệu của luồng đó phải chuyển sang UAV khác, nên đổi càng ít càng tốt. Nhưng có những luồng **buộc** phải đổi vì đường cũ đi qua link hoặc UAV vừa hỏng. Vì vậy tách:
-  - churn **bắt buộc** = số luồng có đường cũ bị hỏng;
-  - churn **tự nguyện** = churn − churn bắt buộc.
+- **SD**: Độ lệch chuẩn của các Gap. Nhỏ là các lượt đo giống nhau, lớn là lúc tốt lúc xấu.
+- **P90 (phân vị 90)**: Sắp Gap từ nhỏ đến lớn, P90 là giá trị mà **90% lượt đo thấp hơn nó** (chỉ 10% lượt tệ nhất vượt qua). Nó trả lời: "trong 10 lần thì 9 lần tốt nhất cũng chỉ tệ tới mức này".
 
-  > Ví dụ: $K = 100$ luồng, sự kiện làm hỏng đường của 10 luồng, thuật toán đổi đường 25 luồng. Churn rate $= 25\%$, trong đó 10 bắt buộc và 15 tự nguyện. Thuật toán sửa cục bộ lý tưởng có churn tự nguyện gần 0.
+**Vì sao chọn P90.** Ta cần một con số nói về "đuôi xấu". Giá trị lớn nhất (max) thì bị đúng một lượt xấu nhất quyết định, nên đổi theo từng lần chạy. Trung vị thì không nhìn thấy đuôi. P90 nằm giữa: thấy được đuôi mà vẫn ổn định, vì dựa trên cả mẫu lớn (mạng × mức × seed × sự kiện). Con số 90 là quy ước phổ biến (cũng hay thấy P95), không có lý do toán học bắt buộc. Vì ta lưu Gap của từng lượt đo, có thể tính thêm P95 hoặc max bất cứ lúc nào.
 
-Kết quả nên tách theo loại sự kiện (đứt link, nghẽn, UAV tự ngắt) và theo mức nhẹ / vừa / nặng, để thấy thuật toán yếu ở loại nào.
+> Ví dụ: 10 lượt đo, Gap (%):
+> - Thuật toán A: 2, 2, 2, 2, 2, 2, 2, 2, 2, 2. Mean $= 2$, SD $= 0$, P90 $= 2$.
+> - Thuật toán B: 0, 0, 0, 0, 0, 4, 4, 4, 4, 4. Mean $= 2$, SD $= 2$, P90 $= 4$.
+>
+> Mean giống nhau, nhưng nếu hệ thống cứu hộ cần "không bao giờ quá tệ" thì A đáng tin hơn. Nếu chỉ báo cáo Mean thì không thấy sự khác biệt này.
+
+Cách đọc: SD và P90 **thấp** là tốt. P90 hữu ích hơn SD khi có vài lượt cực xấu, vì nó trực tiếp nói "trường hợp xấu thường gặp là bao nhiêu".
+
+### (B) Churn: bao nhiêu luồng bị đổi đường
+
+**Đo gì.** Sau mỗi sự kiện, trong $K$ luồng có bao nhiêu phần trăm phải **đổi sang đường khác** so với lời giải ngay trước đó của chính thuật toán đó. Chỉ có một độ đo chính:
+
+$$
+\text{Churn rate}_t\,(\%) = 100 \cdot \frac{\text{churn}_t}{K}
+$$
+
+$\text{churn}_t$ là số luồng có đường khác lời giải trước (khớp `evaluate`). Luồng đang có đường mà bị bỏ, hoặc đang bị bỏ mà có đường lại, cũng tính là đổi.
+
+**Vì sao đo.** Mỗi luồng đổi đường nghĩa là dữ liệu phải chuyển sang chuỗi UAV khác: có thể mất gói tin, phải cấu hình lại relay, tốn năng lượng. Đây cũng là câu hỏi nghiên cứu của dự án: sửa lời giải cũ có ít xáo trộn hơn giải lại từ đầu không? (Ở Pha 1, $\lambda = 0$ nên thuật toán không bị phạt vì churn, nhưng ta vẫn đo để so sánh.)
+
+**Ghi kèm hai phần của churn.** Luồng nào có đường cũ bị sự kiện làm hỏng (link đứt, UAV tắt) thì thuật toán nào cũng **phải** đổi. Phần còn lại là luồng lẽ ra vẫn đi được mà thuật toán vẫn đổi. Ta ghi cả hai để biết thuật toán xáo trộn thừa bao nhiêu:
+
+- churn **bắt buộc** = số luồng có đường cũ (của chính thuật toán đó) không còn hợp lệ sau sự kiện;
+- churn **tự nguyện** = churn − churn bắt buộc. Phần này mới phân biệt được các thuật toán.
+
+> Ví dụ (giả sử cả ba có cùng lời giải cũ): $K = 100$ luồng, sự kiện làm hỏng đường của 10 luồng.
+>
+> | Thuật toán | Luồng đổi đường | Churn rate | Bắt buộc | Tự nguyện |
+> |---|---|---|---|---|
+> | Sửa cục bộ | 10 | 10% | 10 | 0 |
+> | Sửa rồi GA cải thiện | 18 | 18% | 10 | 8 |
+> | Giải lại từ đầu | 70 | 70% | 10 | 60 |
+>
+> Giải lại từ đầu xáo trộn 60 luồng đang chạy tốt. Sửa cục bộ ít đổi nhất nhưng có thể có Gap cao hơn. Vì vậy churn luôn phải đọc **cùng với Gap**: đổi thêm một chút để Gap giảm có thể đáng, đổi nhiều mà Gap không giảm thì không.
+
+### Cách báo cáo
+
+Tách kết quả theo **loại sự kiện** (đứt link, nghẽn, UAV tự ngắt) và theo **mức** nhẹ / vừa / nặng. Lý do: một thuật toán có thể rất ổn khi nghẽn nhẹ nhưng tệ khi mất UAV, và nếu gộp chung thì điểm yếu đó bị che đi.
 
 ## 4. Feasibility: tính khả thi
 
@@ -94,8 +135,10 @@ Một lời giải **khả thi đầy đủ** khi cả ba điều kiện đúng:
 **Độ đo chính: FFR (Full Feasibility Rate)**
 
 $$
-\mathrm{FFR}\,(\%) = 100 \cdot \frac{\text{số lượt đo thỏa cả 3 điều kiện}}{\text{tổng số lượt đo}}
+\mathrm{FFR}\,(\%) = 100 \cdot \frac{N_{\text{ok}}}{N_{\text{all}}}
 $$
+
+với $N_{\text{ok}}$ là số lượt đo thỏa cả 3 điều kiện và $N_{\text{all}}$ là tổng số lượt đo.
 
 Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evaluate`) và **lưu lượng bị bỏ (%)**.
 
@@ -107,46 +150,100 @@ Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evalu
 
 ## 5. Scalability: khả năng mở rộng
 
-**Câu hỏi:** mạng và số luồng lớn lên thì thời gian tăng nhanh thế nào, chất lượng có giữ được không?
+**Câu hỏi:** số luồng $K$ lớn lên thì thời gian tăng nhanh thế nào, chất lượng có giữ được không?
 
-**Độ đo chính:** đồ thị **median $T_{\text{feas}}$ theo số luồng $K$** trên trục log–log, kèm FFR và tỉ lệ `NR` của từng mạng. Từ đồ thị tính **số mũ thực nghiệm** $b$:
+Ở đây $K$ là số luồng cần định tuyến cùng lúc. Mỗi luồng là một quyết định "đi đường nào" (một gen của GA, một nhóm biến của MILP), nên $K$ chính là cỡ của bài toán.
 
-$$
-\log T = a + b \log K
-$$
+**Thiết kế thí nghiệm (D22, D23).** Thí nghiệm này tách riêng khỏi thí nghiệm chính:
 
-**Cách hoạt động.** Chạy cùng thuật toán trên một dãy mạng từ nhỏ đến lớn (ví dụ SNDlib: `polska` $K = 66$, `geant` $K = 462$, `germany50` $K = 662$, `ta2` $K = 1869$). Nếu $T \approx c \cdot K^b$ thì trên trục log–log đây là một đường thẳng có độ dốc $b$.
+- **Chỉ dùng một mạng: `brain`** (SNDlib, 161 nút, 14.311 luồng gốc).
+- **Số luồng thay đổi qua 5 mức:** $K \in \{1000,\ 2000,\ 4000,\ 8000,\ 14311\}$. Mỗi mức là một tập con ngẫu nhiên (có seed) của mức lớn hơn, nên các mức **lồng nhau**: tập 1000 luồng nằm trong tập 2000 luồng, v.v.
+- **Mức sự kiện "vừa"**, 5–10 seed, chỉ các thuật toán chính (B2, GA, B4-fix, WIR-GA, có thể thêm MILP). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính.
 
-> Ví dụ: $K$ tăng gấp đôi mà thời gian tăng gấp 4 thì $b = 2$ (bậc hai). $b \approx 1$ là tăng tuyến tính, tốt. $b$ đo được nên khớp với độ phức tạp lý thuyết viết trong báo cáo.
+**Vì sao chỉ dùng `brain` và vì sao đi lên tới 14.311 luồng?**
 
-Phải xem cùng FFR và `NR`: thuật toán chạy nhanh trên mạng lớn nhưng thường không tìm được lời giải khả thi thì không được coi là mở rộng tốt.
+1. **Chỉ `brain` mới đủ lớn.** Thí nghiệm chính chỉ dùng mạng có tối đa 2000 luồng (D22), vì 30 giây không đủ để làm gì có ích khi có hàng chục nghìn luồng. Trong SNDlib chỉ `brain` vượt ngưỡng đó, nên nó bị loại khỏi thí nghiệm chính và được dùng riêng ở đây để xem phần trên 2000 luồng.
+2. **Giữ nguyên bản đồ để chỉ có $K$ thay đổi.** Nếu so các mạng khác nhau (ví dụ `polska` với `ta2`) thì ngoài $K$, hình dạng mạng, số nút, dung lượng cũng khác, nên không biết thời gian tăng là do đâu. Cố định `brain` và chỉ thêm luồng thì mọi thay đổi trong kết quả đều quy được về $K$.
+3. **Các mức lồng nhau** để khi sang mức lớn hơn, chỉ có *thêm* luồng, không đổi luồng cũ. So sánh giữa các mức nhờ vậy công bằng.
+4. **Vì sao các mức gần gấp đôi nhau.** Mỗi mức gần gấp đôi mức trước nên dễ đọc "K gấp đôi thì thời gian tăng bao nhiêu lần". Năm mức là đủ thấy xu hướng. Mức cuối 14.311 là toàn bộ luồng gốc của `brain`, nên không phải tự đặt con số.
+
+Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận về scalability chỉ chắc cho hình dạng mạng `brain`, không tổng quát cho mọi topology. Số seed (5–10) cũng ít hơn thí nghiệm chính (20) vì tốn máy. Các mức $K$ không phải nhiều mạng độc lập, nên không dùng chúng làm block Friedman.
+
+**Độ đo chính:** bảng **median $T_{\text{feas}}$ theo số luồng $K$**, kèm FFR và tỉ lệ `NR` ở từng mức $K$. Thêm cột **tỉ lệ $T$ so với mức trước**, đặt cạnh tỉ lệ $K$ so với mức trước (thường $\approx 2$; bước cuối $8000 \to 14311$ là $\approx 1{,}8$).
+
+> Ví dụ: $K$ tăng gấp đôi mà $T$ tăng gấp 2 là tăng tuyến tính (tốt); $T$ tăng gấp 4 là tăng theo bình phương; $T$ tăng gấp 10 là xấu. Đọc cạnh độ phức tạp lý thuyết viết trong báo cáo xem có khớp không.
+
+Thời gian cập nhật tập đường Yen (`path_set_time`, D24) **không** nằm trong $T_{\text{feas}}$ mà được ghi thành cột riêng theo $K$, vì ở $K$ lớn riêng phần này đã vượt 30 giây.
+
+Phải xem cùng FFR và `NR`: thuật toán chạy nhanh ở $K$ lớn nhưng thường không tìm được lời giải khả thi thì không được coi là mở rộng tốt. Chỉ tính tỉ lệ $T$ giữa hai mức mà thuật toán còn đạt phần lớn lượt đo ở cả hai, vì lượt `NR` bị chặn ở 30 giây làm thời gian trông tăng chậm giả.
 
 ## 6. Sensitivity: độ nhạy với tham số
 
-**Câu hỏi:** đổi một tham số thì kết quả thay đổi nhiều hay ít?
+**Câu hỏi:** đổi một tham số của bài toán thì kết quả thay đổi nhiều hay ít?
 
-**Cách làm: One-Factor-at-a-Time (OFAT).** Giữ mọi tham số ở mức chính, mỗi lần chỉ đổi **một** tham số, chạy lại trên cùng bộ seed.
+**Cách làm: One-Factor-at-a-Time (OFAT).** Giữ mọi tham số ở mức chính, mỗi lần chỉ đổi **một** tham số, chạy lại trên cùng bộ seed. Chạy trên **tập độ nhạy** (11 mạng, 10 seed), ở mức sự kiện "vừa" (đề xuất, chưa chốt: lý do ở mục "Vì sao chỉ mức vừa" bên dưới). Tập này tách khỏi tập chỉnh, nên các tham số được phân tích chưa từng được chọn trên chính các mạng này.
 
-| Tham số | Các mức |
-|---|---|
-| Mức tải $\rho$ | $0{,}4$ (chính) / $0{,}6$ / $0{,}8$ |
-| Mức sự kiện | nhẹ / vừa / nặng |
-| Trọng số churn $\lambda$ | ví dụ $0$ / $0{,}1$ / $0{,}5$ / $1$ / $2$ lần chi phí trung bình một luồng |
-| Tham số thuật toán | kích thước quần thể, số đường ứng viên mỗi luồng, ngân sách thời gian... |
+| Tham số | Mức chính | Các mức quét |
+|---|---|---|
+| Mức tải ρ | 0,4 | 0,4 / 0,6 / 0,8 |
+| Trọng số churn λ (Pha 2) | 1 × c̄ | 0 / 0,5 / 1 / 2 (lần c̄) |
+| Số đường ứng viên `k_paths` | 10 | 5 / 10 / 20 |
 
-**Độ đo chính:**
+Về nhóm tham số trong `HYPERPARAMETERS.md`: ρ và λ thuộc nhóm A (đề bài), `k_paths` thuộc nhóm B (luật thi chung). Việc quét độ nhạy không quyết định nhóm; nhóm chỉ cho biết tham số thuộc đề bài, luật chung hay thuật toán.
+
+Ở đây c̄ là chi phí trung bình một luồng, tính một lần cho mỗi kịch bản từ lời giải ban đầu (D12).
+
+Hệ số phạt bỏ luồng $M$ được chốt cố định bằng $10$ ở mọi thí nghiệm, không quét.
+
+**Vì sao chỉ mức sự kiện vừa (đề xuất).**
+
+- Chạy cả ba mức nghĩa là tốn gấp ba số lần chạy, mà độ nhạy đã có nhiều biến thể (ρ, λ, `k_paths`).
+- Giữ mức sự kiện cố định thì mỗi lần chỉ có đúng một thứ thay đổi, đúng tinh thần OFAT.
+- "Vừa" là mức giữa, cũng là mức dùng khi chỉnh tham số (`HYPERPARAMETERS.md` mục 5.2) và thí nghiệm scalability.
+- Cái giá: kết luận độ nhạy chắc cho mức vừa; mức nhẹ và nặng chưa kiểm. Ví dụ ρ lớn có thể gây hại nhiều hơn ở mức nặng. Phải ghi vào phần hạn chế của báo cáo. Nếu còn máy, có thể chạy thêm riêng ρ ở mức nhẹ và nặng.
+
+### Cái gì không nằm trong bảng này, và vì sao
+
+- **Tham số của thuật toán** (kích thước quần thể, số gen đột biến, ...) **không** thuộc bảng trên. Chúng được *chọn* ở bước **chỉnh tham số** trên tập chỉnh (`HYPERPARAMETERS.md` mục 5), không phải được quét ở đây. Hai việc khác nhau: chỉnh tham số là "tìm giá trị tốt nhất", độ nhạy là "bài toán đổi thì kết quả đổi bao nhiêu". Nếu muốn kiểm tra thêm xem giá trị GA đã chọn có mong manh không, có thể quét 1–2 tham số GA quanh giá trị đã chốt (tùy chọn, **chưa chốt**).
+- **Mức sự kiện nhẹ / vừa / nặng** cũng không nằm trong bảng. Lý do: mỗi mức thay đổi *nhiều thứ cùng lúc* (tỉ lệ ba loại sự kiện, số cạnh bị tác động, mức co dung lượng), nên không phải "một tham số" theo đúng nghĩa OFAT. Thí nghiệm chính đã chạy cả ba mức và báo cáo kết quả tách theo mức (mục 3), nên không cần lặp lại ở đây.
+
+### Độ đo chính
 
 $$
-\Delta\mathrm{Gap} = \text{Mean Gap}_{\text{mức mới}} - \text{Mean Gap}_{\text{mức chính}}
+\Delta\mathrm{Gap} = \mathrm{Gap}_{\mathrm{new}} - \mathrm{Gap}_{\mathrm{main}}
 $$
 
-tính bằng **điểm phần trăm**. Phụ: $\Delta$FFR, $\Delta T_{\text{feas}}$, $\Delta$churn tùy tham số.
+Trong đó `Gap_new` là Mean Gap (mục 1) ở mức tham số mới, `Gap_main` là Mean Gap ở mức chính; kết quả tính bằng **điểm phần trăm**. Phụ: ΔFFR, Δ`T_feas`, Δchurn tùy tham số. Cả ba tính cùng kiểu: lấy giá trị ở mức mới trừ giá trị ở mức chính. Riêng **Δchurn** = churn rate ở mức mới − churn rate ở mức chính (mục 3), tính bằng điểm phần trăm.
 
-**Cách hoạt động.** Vẽ độ đo theo từng mức của tham số. Đường càng phẳng thì thuật toán càng ít nhạy với tham số đó, tức là không cần tinh chỉnh kỹ.
+> Ví dụ: churn rate là 12% ở ρ = 0,4 và 20% ở ρ = 0,8 thì Δchurn = +8 điểm phần trăm: mạng chật hơn nên thuật toán phải đổi đường nhiều hơn. Với λ không dùng Δchurn mà xem cặp (churn rate, Gap) ở từng λ, vì λ chính là nút điều chỉnh churn.
 
-> Ví dụ: Gap 1% ở $\rho = 0{,}4$ lên 3% ở $\rho = 0{,}8$ thì $\Delta\mathrm{Gap} = +2$ điểm phần trăm (không phải "+200%").
+> Ví dụ: Gap 1% ở ρ = 0,4 lên 3% ở ρ = 0,8 thì ΔGap = +2 điểm phần trăm (không phải "+200%").
 
-Riêng $\lambda$ cố ý đánh đổi chi phí lấy ít churn, nên vẽ **đường cost–churn** (mỗi $\lambda$ một điểm) thay vì chỉ nhìn $\Delta$Gap.
+**Cách đọc.** Đường càng phẳng thì thuật toán càng ít nhạy với tham số đó, tức là không cần tinh chỉnh kỹ. Mỗi giá trị là trung bình qua 11 mạng (đơn vị thống kê là mạng), kèm khoảng tin cậy 95% bằng bootstrap theo mạng.
+
+**Khoảng tin cậy bootstrap theo mạng, nói đơn giản.** Với một thuật toán và một mức tham số, mỗi mạng cho ra một con số (Gap trung bình qua các seed). Ta có 11 con số và lấy trung bình. Câu hỏi: nếu chọn 11 mạng khác, trung bình sẽ lệch bao nhiêu? Bootstrap trả lời bằng cách "giả vờ chọn lại":
+
+1. Từ 11 con số, bốc ngẫu nhiên **có hoàn lại** 11 lần (một mạng có thể được bốc nhiều lần, có mạng không được bốc), rồi tính trung bình.
+2. Lặp lại 10.000 lần, được 10.000 trung bình.
+3. Sắp xếp, lấy giá trị thứ 2,5% và 97,5%. Đoạn giữa hai giá trị đó là khoảng tin cậy 95%, vẽ thành thanh sai số.
+
+**Bootstrap chỉ dùng ở đâu, và vì sao 10.000.** Bootstrap không phải một độ đo; nó chỉ là cách tính thanh sai số cho một con số trung bình khi mẫu nhỏ. Sáu độ đo ở mục 7 đều tính thẳng từ dữ liệu, không cần bootstrap. Trong tài liệu này chỉ mục 6 dùng nó (trung bình qua 11 mạng). Phép so sánh cặp thuật toán ở thí nghiệm chính có bootstrap riêng, xem `STATISTICAL_TESTING_PLAN.md` mục 6. Số 10.000 không có ý nghĩa đặc biệt: ta lấy mốc 2,5% và 97,5%, nên với 1.000 lần mỗi đuôi chỉ dựa trên 25 giá trị và mốc nhảy khác nhau giữa các lần chạy; với 10.000 lần là 250 giá trị, đủ ổn định. Bốc lại 11 con số rất rẻ nên không cần tiết kiệm; hơn 10.000 thì cải thiện thêm rất ít. Cố định seed để tái lập.
+
+> Ví dụ: Gap của 11 mạng là 1, 1, 2, 2, 2, 3, 3, 3, 4, 5, 9; trung bình 3,2. Mạng có Gap 9 làm kết quả "dao động" mạnh: những lần bốc có mạng đó thì trung bình cao, những lần không có thì thấp. Chạy thử 10.000 lần bốc lại cho khoảng tin cậy xấp xỉ [2,1; 4,6]. Thanh dài nghĩa là kết quả còn bất định, thanh ngắn nghĩa là khá chắc.
+
+Chữ "**theo mạng**": ta bốc lại *mạng*, không bốc lại seed, vì các seed trên cùng một mạng không độc lập với nhau theo kiểu mạng (cùng một topology). Mạng mới là mẫu cần khái quát hóa. Chỉ có 11 mạng nên thanh sai số sẽ khá dài; đó là phản ánh thật, không phải lỗi.
+
+**Lưu ý với λ.** Gap đo xem chi phí của các đường đi còn cách "sàn" LP bao xa. Sàn LP không có khái niệm đổi đường, nên không chứa phần phạt churn. Mục tiêu của thuật toán thì có thêm thành phần λ × churn. Nếu đưa phần phạt này vào Gap thì Gap tăng lên chỉ vì ta đổi cách tính điểm, dù các đường đi không đổi:
+
+> Ví dụ: sàn LP = 100, chi phí các đường đi = 103, thuật toán đổi 12 luồng, mỗi luồng đổi bị phạt λ × c̄ = 1 (khi λ = 1).
+> - Gap không kèm phạt: (103 − 100) / 100 = **3%**, ở mọi λ.
+> - Gap kèm phạt: λ = 1 thì (103 + 12 − 100) / 100 = 15%; λ = 2 thì (103 + 24 − 100) / 100 = 27%.
+>
+> Cùng một lời giải mà Gap nhảy từ 3% lên 27%, chỉ vì λ lớn hơn. Như vậy không thể so Gap giữa các λ.
+
+Vì vậy Gap luôn tính **không** kèm phần phạt λ (đúng như mục 1), còn churn được đo riêng bằng churn rate. Hai con số này được lưu thành hai cột riêng, nên đánh đổi giữa chúng đọc được từ cặp (churn rate, Gap) ở từng λ.
+
+**Về các mức của λ.** Bốn mức là đủ để thấy đường cong: 0 là mốc "không phạt churn" (chính là Pha 1), 1 là mức chính, 0,5 và 2 nằm hai bên. Mức 0,1 được bỏ vì nằm sát mức 0, ít thêm thông tin mà tốn thêm một vòng chạy. (Danh sách cũ 0 / 0,1 / 0,5 / 1 / 2 trong D12 vẫn dùng được nếu muốn.)
 
 ## 7. Tóm tắt
 
@@ -156,7 +253,7 @@ Riêng $\lambda$ cố ý đánh đổi chi phí lấy ít churn, nên vẽ **đ�
 | Runtime | Tỉ lệ đạt + median $T_{\text{feas}}$ | ↑ / ↓ | Bao lâu có lại lời giải dùng được, và có thường thất bại không |
 | Robustness | SD Gap, P90 Gap; churn rate | ↓ | Ổn định qua kịch bản; ít xáo trộn đường |
 | Feasibility | FFR (%) | ↑ | Hợp lệ, không quá tải, không bỏ luồng |
-| Scalability | $T_{\text{feas}}$ theo $K$ (số mũ $b$) + FFR | $b$ nhỏ | Mạng lớn hơn thì chậm đi bao nhiêu |
-| Sensitivity | $\Delta$Gap | gần 0 | Kết quả có phụ thuộc mạnh vào tham số không |
+| Scalability | $T_{\text{feas}}$ theo $K$ (tỉ lệ $T$ giữa các mức liên tiếp) + FFR | tỉ lệ nhỏ | Mạng lớn hơn thì chậm đi bao nhiêu |
+| Sensitivity | $\Delta\mathrm{Gap}$ | gần 0 | Kết quả có phụ thuộc mạnh vào tham số không |
 
 Không đánh giá một thuật toán chỉ bằng một con số: Gap thấp nhưng FFR thấp, hoặc nhanh nhưng hay `NR`, đều chưa phải là tốt.
