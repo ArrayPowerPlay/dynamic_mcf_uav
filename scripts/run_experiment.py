@@ -1,8 +1,8 @@
-"""Run the main experiment on stored scenarios and write results/<name>_<timestamp>.csv.
+"""Run the main experiment on stored scenarios and write results/<name>_<timestamp>/<dataset>/<instance>/<severity>_seed<N>.csv.
 
 Usage: python scripts/run_experiment.py --dataset sndlib --instances abilene --severities light medium heavy
        --n-seeds 20 [--first-seed 0] [--name main]
-       (or --split tuning|test instead of --instances, see configs/network_split.yaml)
+       (or --split tuning|sensitivity|test instead of --instances, see configs/network_split.yaml)
 
 Scenarios must exist (scripts/make_scenarios.py). Algorithms and budgets: configs/experiments.yaml.
 Try a small run first (one instance, 1-2 seeds, small time_limit) before the full grid.
@@ -26,15 +26,17 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dataset", required=True, choices=["sndlib", "topology_zoo"])
     ap.add_argument("--instances", nargs="*", help="default: all instances of the dataset")
-    ap.add_argument("--split", choices=["tuning", "test"], help="use the tuning or test networks of configs/network_split.yaml (D10)")
+    ap.add_argument("--split", choices=["tuning", "sensitivity", "test"], help="use the tuning, sensitivity or test networks of configs/network_split.yaml (D10, D31)")
     ap.add_argument("--severities", nargs="*", help="default: all severities of configs/events.yaml")
     ap.add_argument("--n-seeds", type=int, required=True)
     ap.add_argument("--first-seed", type=int, default=0)
-    ap.add_argument("--name", default="main", help="prefix of the CSV file name")
+    ap.add_argument("--name", default="main", help="prefix of the run folder name")
     ap.add_argument("--time-limit", type=float, help="override time_limit (trial runs)")
     ap.add_argument("--algorithms", nargs="*", help="override the algorithm list (trial runs)")
+    ap.add_argument("--initial-algorithm", help="override initial_algorithm (builds the starting solution on G_0)")
     args = ap.parse_args()
-    overrides = {k: v for k, v in (("time_limit", args.time_limit), ("algorithms", args.algorithms)) if v}
+    overrides = {k: v for k, v in (("time_limit", args.time_limit), ("algorithms", args.algorithms),
+                                   ("initial_algorithm", args.initial_algorithm)) if v}
     if args.instances and args.split:
         ap.error("--instances and --split are mutually exclusive")
     if args.split:
