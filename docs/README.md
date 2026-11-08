@@ -16,4 +16,5 @@
 | | `DATA_PREPARATION.md` | Làm sạch, lọc, chọn mạng |
 | | `UAV_MODEL.md`, `PROJECTION.md` | Đổi mạng thành mạng UAV, độ dài link haversine |
 | `events/` | `EVENTS.md`, `EVENTS_GENERATION.md` | Các loại sự kiện và cách sinh kịch bản |
+| `guide/` | `ALGORITHM_GUIDE.md` | Hướng dẫn viết và chạy một thuật toán (cho người cài baseline) |
 | `references/` | PDF | Paper tham khảo |
