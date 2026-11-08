@@ -130,6 +130,8 @@ $$\mathrm{Gap}\,(\%) = 100 \cdot \frac{F - LB}{LB}$$
 - Chỉ dùng MILP (như mục 2) cho các luồng **chưa có đường**, trên phần sức chứa còn lại.
 - Bài toán nhỏ nên rất nhanh, churn nhỏ. Khác B2 ở chỗ xếp các luồng thiếu đường *tối ưu* chứ không tham lam.
 
+> **Cập nhật 2026-11-08:** chế độ `fix` vẫn còn trong code nhưng **không chạy trong thí nghiệm** (`DECISION_LOG.md` mục 30): nó chỉ khác B2 ở chỗ xếp luồng mất đường bằng MILP thay vì tham lam, và vai trò đã được B2, B5 và B4 `churn` bao. Khi nói "B4" trong bài báo là nói chế độ `churn`.
+
 **Chế độ `churn` (tối ưu toàn cục có phạt đổi đường).**
 
 - Giải MILP cho tất cả $K$ luồng, nhưng "thưởng" cho việc giữ đường cũ: nếu luồng $k$ chọn đúng đường cũ thì chi phí của lựa chọn đó giảm $\lambda$. Tương tự, luồng đã bị bỏ mà tiếp tục bị bỏ thì không tính là "đổi". Nhờ vậy mục tiêu của mô hình bằng đúng mục tiêu đánh giá, không cần thêm biến phụ.
@@ -175,6 +177,8 @@ Dùng đúng tập đường ứng viên và đúng ngân sách như WIR-GA. Ph�
 | Anytime | Không | Không | Không | Không | **Có** | Không | **Có** |
 | Dùng lời giải cũ | Không | Không | Không | Có (giữ đường sống) | Không | Có (giữ + phạt churn) | Có (xuất phát từ B2) |
 | Vai trò | Thước đo gap | Mốc trần tĩnh | Mốc tối thiểu, nền cho cái khác | Mốc bóc tách | Đối chứng tiến hóa từ đầu | Đối thủ mạnh nhất | Đối chứng "cải thiện không tiến hóa" |
+
+> **Bảng kết quả chính (D30, 2026-11-08):** B2, B3, MILP từ đầu, B4 `churn`, B5, WIR-GA. **Phụ lục:** B1 greedy. Cận dưới LP chỉ dùng để tính Gap. B4 `fix` không chạy.
 
 > Các con số trong bảng lấy từ số đo thử một seed trên vài mạng SNDlib (`DECISION_LOG.md` mục 4, 9, 10), chưa phải kết quả 20–30 seed. Các chữ "kỳ vọng", "dự kiến" cần được kiểm chứng ở giai đoạn thí nghiệm chính thức.
 
