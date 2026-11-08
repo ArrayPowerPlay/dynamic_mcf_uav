@@ -41,8 +41,8 @@ Các cách chọn dùng trong bảng:
 | `flow_top_frac`, `congestion_top_frac`, `shutdown_top_frac` | Mỗi sự kiện bốc trong top bao nhiêu % đối tượng an toàn, xếp theo tải LP | $0{,}5$ / $0{,}5$ / $0{,}25$ | Cố định | Đã đo (`EVENTS_GENERATION.md` mục 7.1). Đây là chi tiết của bộ sinh sự kiện, không phải câu hỏi nghiên cứu, nên không quét | Tạm chốt (2026-11-04) |
 | `max_tries` (`events.yaml`) | Số lần bốc lại mỗi loại sự kiện khi quy tắc chặn từ chối | $5$ | Cố định | Chỉ ảnh hưởng bước sinh kịch bản (chạy một lần), không ảnh hưởng thuật toán. Nhỏ quá thì kịch bản dừng sớm hơn; lớn quá thì sinh kịch bản lâu hơn | Đã chốt (2026-11-05) |
 | `feasibility_guard` (`events.yaml`) | Từ chối sự kiện làm mạng không chở nổi hết lưu lượng | `true` | Cố định | `EVENTS_GENERATION.md` mục 5.1 | Đã chốt |
-| Hệ số phạt bỏ luồng $M$ `penalty_factor` | Phạt mỗi đơn vị luồng bỏ, gấp mấy lần đường đắt nhất | $10\times$ | Cố định + một lần kiểm tra | Kiểm tra một lần là kết luận không đổi khi lên $100\times$ (chưa chạy) | Đã chốt (2026-11-05); còn kiểm tra V3 |
-| $\lambda$ `params.lam` | Phạt mỗi luồng bị đổi đường | $0$ ở Pha 1; Pha 2 mặc định $1\times\bar c$ | Độ nhạy | $\bar c$ = chi phí trung bình một luồng = tổng chi phí định tuyến của lời giải ban đầu ($t=0$) chia cho số luồng được chở, tính một lần cho mỗi kịch bản. Phạt cố định mỗi lần đổi, không nhân theo lưu lượng, như Lamothe et al. (2023). Độ nhạy Pha 2: $0 / 0{,}1 / 0{,}5 / 1 / 2$ lần $\bar c$. Lý do chọn $1\times$: `DECISION_LOG.md` mục 17 | Đã chốt (2026-11-05) |
+| Hệ số phạt bỏ luồng $M$ `penalty_factor` | Phạt mỗi đơn vị luồng bỏ, gấp mấy lần đường đắt nhất | $10\times$ | Cố định, không quét | Không có | Đã chốt (2026-11-05); bỏ bước kiểm tra $100\times$ (2026-11-08) |
+| $\lambda$ `params.lam` | Phạt mỗi luồng bị đổi đường | $0$ ở Pha 1; Pha 2 mặc định $1\times\bar c$ | Độ nhạy | $\bar c$ = chi phí trung bình một luồng = tổng chi phí định tuyến của lời giải ban đầu ($t=0$) chia cho số luồng được chở, tính một lần cho mỗi kịch bản. Phạt cố định mỗi lần đổi, không nhân theo lưu lượng, như Lamothe et al. (2023). Độ nhạy Pha 2: $0 / 0{,}5 / 1 / 2$ lần $\bar c$ (khớp `EVAL_METHODS.md` mục 6). Lý do chọn $1\times$: `DECISION_LOG.md` mục 17 | Đã chốt (2026-11-05) |
 
 ### 2.1 $\rho$: mức tải
 
@@ -94,7 +94,6 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 | `inject_old_path` (`candidates.yaml`) | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Lời giải cũ luôn biểu diễn được; tập đường không phụ thuộc thuật toán (D2) | Đã chốt |
 | Ngân sách mỗi sự kiện: `time_limit` (`milp.yaml`, `ga.yaml`) | Thời gian tối đa (giây), tính cả dựng tập đường | $30$ | Mọi thuật toán cùng giới hạn | **Chưa chốt** |
 | Ngân sách mỗi sự kiện: `max_evals` (`ga.yaml`) | Số lần gọi fitness tối đa | $5000$ | Mọi thuật toán tiến hóa cùng giá trị. Có thể quá ít khi có nhiều luồng (mỗi lần fitness tốn thời gian tỉ lệ với số luồng); chưa đo ở code hiện tại | **Chưa chốt** |
-| `mip_rel_gap` (`milp.yaml`) | Khoảng cách tương đối để HiGHS dừng và coi là tối ưu | $10^{-4}$ | Mặc định của HiGHS. "Tối ưu" của MILP là tối ưu trong tập đường chung | Đã chốt |
 | `fit_tol` (`greedy.yaml`, `milp.yaml`) | Biên an toàn: một đường chỉ được nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Chống sai số làm tròn so với phép kiểm `overload == 0` của `evaluate`. B2 dùng cùng giá trị khi đặt luồng mới | Đã chốt |
 
 ## 4. Nhóm C: Tham số thuật toán
@@ -102,7 +101,8 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 | Thuật toán | Tham số | Nghĩa | Giá trị | Cách chọn | Trạng thái |
 |---|---|---|---|---|---|
 | B2 repair (`repair.yaml`) | `evict_rule` | Luồng nào bị đuổi khỏi cạnh quá tải | `largest` | Bản so bốn luật chạy ở cấu hình sự kiện cũ nên đã xóa; cần đo lại (`TASKS.md` V12). B4 `fix` dùng cùng luật | Chờ đo lại |
-| B4 (`milp_old.yaml`) | `mode` | `fix`: giữ đường cũ hợp lệ, giải phần còn lại; `churn`: giải lại tất cả với $\lambda\cdot$churn | `fix` | Ablation: hai chế độ là hai baseline riêng, thí nghiệm chạy cả hai | Đã chốt |
+| B4 (`milp_old.yaml`) | `mode` | `fix`: giữ đường cũ hợp lệ, giải phần còn lại; `churn`: giải lại tất cả với $\lambda\cdot$churn | `fix` | Code giữ cả hai chế độ, nhưng thí nghiệm chỉ chạy `churn` (gọi `mode="churn"` rõ ràng; `fix` bỏ khỏi thí nghiệm, `DECISION_LOG.md` mục 30) | Đã chốt (2026-11-08) |
+| MILP, B4 (`milp.yaml`) | `mip_rel_gap` | Khoảng cách tương đối để HiGHS dừng và coi là tối ưu | $10^{-4}$ | Cố định (mặc định của HiGHS). Chỉ MILP và B4 dùng, nên thuộc nhóm C. "Tối ưu" của MILP là tối ưu trong tập đường chung | Đã chốt |
 | B3 GA (`ga.yaml`) | `pop_size` | Kích thước quần thể | $50$ | **Chỉnh** | Đề xuất |
 | | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (xác suất mỗi gen $=$ giá trị này $/K$) | $2$ | **Chỉnh** | Đề xuất |
 | | `cheap_bias` | Tham số hình học $p$ khi bốc chỉ số đường (cao = ưu tiên đường rẻ) | $0{,}5$ | **Chỉnh** (tùy chọn) | Đề xuất |
@@ -113,40 +113,39 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 | | `seed_greedy` | Đưa lời giải greedy vào quần thể đầu | `true` | Ablation | Đã chốt |
 | WIR-GA | (chưa có) | Tham số riêng của thuật toán đề xuất | | Chỉnh theo mục 5.3 | |
 
-Greedy (B1) và MILP không có tham số thuộc nhóm C.
+Greedy (B1) không có tham số thuộc nhóm C. MILP chỉ có `mip_rel_gap` (cố định, không chỉnh).
 
 ## 5. Quy trình chỉnh nhóm C
 
 ### 5.1 Tách theo mạng (đã chốt 2026-11-04)
 
-Chia các mạng thành hai tập **không trùng nhau**:
+Chia các mạng thành ba tập **không trùng nhau** (D10, sửa lại ở D31, 2026-11-08):
 
-- **Tập chỉnh** (vai trò "val"): dùng để chọn tham số nhóm C, **và** để chạy phân tích độ nhạy (mục 6) và ablation (chốt gộp chung 2026-11-05, `DECISION_LOG.md` mục 25). Kết quả trên tập này **không** vào bảng kết quả chính (để ở phụ lục hoặc mục phân tích).
-- **Tập test**: chỉ dùng để báo cáo kết quả chính. Không được nhìn vào tập này khi chọn tham số hay khi quyết định giữ/bỏ một thành phần sau ablation.
+- **Tập chỉnh** (thư mục `data/scenarios/rho0.4/tuning/`, 11 mạng): chỉ dùng để chọn tham số nhóm C (mục 5.2, 5.3). Kết quả trên tập này **không** vào bảng kết quả chính.
+- **Tập độ nhạy** (thư mục `data/scenarios/rho0.4/sensitivity/` (và `rho0.6/`, `rho0.8/` cho độ nhạy theo ρ), 11 mạng): dùng để chạy phân tích độ nhạy tham số (mục 6) và ablation. Tách khỏi tập chỉnh nên tham số đang được phân tích **chưa từng được chọn** trên các mạng này. Kết quả để ở phụ lục hoặc mục phân tích, không vào bảng chính.
+- **Tập test** (68 mạng): chỉ dùng để báo cáo kết quả chính. Không được nhìn vào tập này khi chọn tham số hay khi quyết định giữ/bỏ một thành phần sau ablation.
 
 Không cần tập "train" như khi huấn luyện mô hình AI: GA không học trọng số, nên việc chỉnh tham số đã gánh vai trò của cả train lẫn val.
 
 Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập test **chưa từng xuất hiện** khi chỉnh. Nếu thuật toán vẫn tốt trên những mạng này thì tham số đã chọn không chỉ "hợp" với vài bản đồ quen thuộc.
 
-**Tập chỉnh (Chốt 2026-11-05, 12 mạng = 7 SNDlib + 5 Topology Zoo).** Phần SNDlib là các mạng ta đã nhìn kết quả khi ra quyết định thiết kế: 6 mạng dùng để so luật đuổi của B2 (`DECISION_LOG.md` mục 11) và các mạng dùng khi đo thử GA, MILP (`abilene`, `germany50`, `ta2`; mục 8). Đưa chúng vào tập chỉnh giữ cho tập test hoàn toàn "chưa bị nhìn":
+**Cách tách (D31).** Bước 1: 12 mạng của D10 (7 SNDlib + 5 Zoo) chia đôi theo cỡ, mỗi nửa 2 nhỏ + 3 vừa + 1 lớn. Bước 2: bốc thêm 10 mạng từ tập test cũ bằng `make_rng(0, 9)`, phân tầng (mỗi tập 2 nhỏ + 2 vừa + 1 lớn). Phần SNDlib của D10 là các mạng ta đã nhìn kết quả khi ra quyết định thiết kế (`DECISION_LOG.md` mục 8, 11), nên được đưa ra khỏi tập test.
 
-| Cỡ (số luồng $K$) | Tập chỉnh | Tập test |
+| Cỡ (số luồng $K$) | Tập chỉnh (11) | Tập độ nhạy (11) |
 |---|---|---|
-| Nhỏ ($K < 200$) | `polska` (66), `abilene` (132) | `di-yuan` (22), `pdh` (24), `sun` (67), `dfn-bwin` (90), `nobel-us` (91), `dfn-gwin` (110), `nobel-germany` (121) |
-| Vừa ($200 \le K < 1000$) | `france` (300), `nobel-eu` (378), `geant` (462), `germany50` (662) | `atlanta` (210), `newyork` (240), `ta1` (396), `india35` (595), `janos-us` (650), `norway` (702), `pioro40` (780) |
-| Lớn ($K \ge 1000$) | `ta2` (1869) | `cost266` (1332), `giul39` (1471), `janos-us-ca` (1482), `zib54` (1501) |
+| Nhỏ ($K < 200$) | `polska` (66), `Globalcenter#2` (72), `Sanren#0` (42), `Renam#3` (6) | `abilene` (132), `Telecomserbia#0` (30), `sun` (67), `Epoch#3` (30) |
+| Vừa ($200 \le K < 1000$) | `france` (300), `geant` (462), `Belnet2010#2` (342), `Peer1#0` (240), `Rnp#2` (756) | `nobel-eu` (378), `germany50` (662), `Sunet#4` (600), `HurricaneElectric#3` (552), `HiberniaNireland#1` (210) |
+| Lớn ($K \ge 1000$) | `ta2` (1869), `Arnes#2` (1122) | `Roedunet#2` (1560), `Cesnet201006#4` (1980) |
 
-**Phần Topology Zoo (REPETITA).** Trong 65 mạng đã chọn (`data/raw/repetita/SELECTION.json`), 5 mạng vào tập chỉnh: bốc ngẫu nhiên có phân tầng (2 nhỏ, 2 vừa, 1 lớn; `make_rng(0, 6)`, bốc từ danh sách 65 mạng): `Globalcenter#2` (72 luồng), `Telecomserbia#0` (30), `Belnet2010#2` (342), `Sunet#4` (600), `Roedunet#2` (1560). 60 mạng còn lại vào tập test.
-
-| Nguồn | Tập chỉnh | Tập test |
-|---|---|---|
-| SNDlib | 7 | 18 |
-| Topology Zoo | 5 | 60 |
-| Tổng | 12 | 78 |
+| Nguồn | Tập chỉnh | Tập độ nhạy | Tập test |
+|---|---|---|---|
+| SNDlib | 4 | 4 | 17 |
+| Topology Zoo | 7 | 7 | 51 |
+| Tổng | 11 | 11 | 68 |
 
 `brain` (14311 luồng) không dùng ở thí nghiệm chính (D8, D22; `DECISION_LOG.md` mục 19, 23); chỉ dùng ở thí nghiệm scalability (D23). Danh sách nằm ở `configs/network_split.yaml`.
 
-**Hệ quả của việc gộp chung.** Tham số GA được chỉnh trên đúng các mạng này, nên con số tuyệt đối ở độ nhạy và ablation hơi lạc quan; cái cần đọc là xu hướng giữa các mức. B3 và WIR-GA dùng cùng tham số (mục 5.3) nên so sánh giữa chúng vẫn công bằng. Kết luận chính (ví dụ "WIR-GA tốt hơn B3") chỉ dựa trên tập test. Hạn chế: `LIMITATIONS.md` E8.
+**Hệ quả của việc tách.** Độ nhạy và ablation chạy trên mạng chưa dùng để chọn tham số, nên không bị lạc quan vì chọn tham số trên chính chúng. Cái giá: mỗi tập chỉ có 11 mạng (ít hơn 12 mạng dùng chung trước đây), và tập test nhỏ đi còn 68 mạng.
 
 ### 5.2 Các bước
 
@@ -165,7 +164,7 @@ WIR-GA **dùng lại** tham số GA đã chỉnh cho B3, và chỉ chỉnh thêm
 
 ## 6. Phân tích độ nhạy
 
-Chạy trên **tập chỉnh** (12 mạng, mục 5.1; gộp chung với ablation), mỗi lần đổi **một** tham số, các tham số khác giữ mặc định:
+Chạy trên **tập độ nhạy** (11 mạng, mục 5.1; gộp chung với ablation), mỗi lần đổi **một** tham số, các tham số khác giữ mặc định:
 
 | Tham số | Các mức | Mặc định |
 |---|---|---|
