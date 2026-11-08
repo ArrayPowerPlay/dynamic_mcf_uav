@@ -1,6 +1,6 @@
-"""Count realised events per scenario file (data/scenarios/<split>/<dataset>/<instance>/<severity>_seed<k>.json).
+"""Count realised events per scenario file (data/scenarios/rho<rho>/<split>/<dataset>/<instance>/<severity>_seed<k>.json).
 
-Usage: python scripts/scenario_stats.py [--scenario-dir data/scenarios] [--out results/scenario_stats.csv]
+Usage: python scripts/scenario_stats.py [--scenario-dir data/scenarios/rho0.4] [--out results/scenario_stats.csv]
 
 Prints one row per (dataset, severity): files, share with the full n_events, mean and minimum number of
 realised events. With --out, also writes one row per (dataset, instance, severity) to a CSV; an existing
@@ -31,7 +31,7 @@ def count_events(scenario_dir: Path) -> dict[tuple[str, str, str], list[int]]:
 def main() -> None:
     """Print the per-dataset summary and optionally write the per-instance CSV."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--scenario-dir", type=Path, default=ROOT / "data/scenarios")
+    ap.add_argument("--scenario-dir", type=Path, default=ROOT / "data/scenarios/rho0.4", help="one rho folder")
     ap.add_argument("--n-events", type=int, default=10, help="events a complete scenario has (configs/events.yaml)")
     ap.add_argument("--out", type=Path, help="optional per-instance CSV (never overwritten)")
     args = ap.parse_args()
