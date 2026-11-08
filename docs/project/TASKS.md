@@ -9,7 +9,7 @@ Khác nhau giữa hai file:
 | `docs/project/TASKS.md` (file này) | Việc đang chờ: cần chốt, cần đo, cần cài |
 | `docs/project/DECISION_LOG.md` | Quyết định đã đưa ra và những gì đã làm, kèm lý do |
 
-Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
+Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
 
 ## 1. Cần bạn chốt
 
@@ -20,8 +20,10 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | # | Việc | Khi nào chốt |
 |---|---|---|
 | D9 | **Ngân sách mỗi sự kiện** (`time_limit`, `max_evals`) | Phải chốt trước khi chỉnh GA (`HYPERPARAMETERS.md` mục 3). Hiện đặt tạm 30 s và 5000 lần gọi fitness | Sau khi chạy thử V13 (1 mạng, 1 seed) để biết thời gian thật |
-| D11 | **Lưới chỉnh GA** (các tham số cố định đã chốt 2026-11-05) | `pop_size` $\{20, 50, 100\}$ × `mutation_genes` $\{1, 2, 4\}$, tùy chọn `cheap_bias` $\{0{,}3;\ 0{,}5;\ 0{,}7\}$ (`HYPERPARAMETERS.md` mục 5.2). Chạy lưới 9 cấu hình × 12 mạng chỉnh (7 SNDlib + 5 Zoo, D10) × 5 seed × 10 sự kiện × 30 s tốn tối đa khoảng 45 giờ máy (27 cấu hình: khoảng 135 giờ) | Sau D9, cùng lúc với I12 |
-| D15 | **Xác nhận các lựa chọn tôi tự đặt khi cài baseline**: (1) GA có lời giải greedy trong quần thể đầu; (2) greedy và MILP từ chối luồng vừa khít dung lượng (`fit_tol`); (3) GA tự cài bằng NumPy, không dùng DEAP; (4) GA và B4 chọn lời giải theo luật Deb (khả thi trước) thay vì tăng hệ số phạt; (5) B2 thử định tuyến lại luồng đã bị bỏ ở bước trước; (6) B2 không đổi đường của luồng còn hợp lệ; (7) B4 làm cả hai chế độ `fix` và `churn`; (8) B4 trả lời giải tốt hơn giữa MILP và B2. Chi tiết: `DECISION_LOG.md` mục 6, 7, 9, 10 | Sau khi cài và chạy thử từng thuật toán |
+| D11 | **Lưới chỉnh GA** (các tham số cố định đã chốt 2026-11-05) | `pop_size` $\{20, 50, 100\}$ × `mutation_genes` $\{1, 2, 4\}$, tùy chọn `cheap_bias` $\{0{,}3;\ 0{,}5;\ 0{,}7\}$ (`HYPERPARAMETERS.md` mục 5.2). Chạy lưới 9 cấu hình × 11 mạng chỉnh (4 SNDlib + 7 Zoo, D31) × 5 seed × 10 sự kiện × 30 s tốn tối đa khoảng 41 giờ máy (27 cấu hình: khoảng 124 giờ) | Sau D9, cùng lúc với I12 |
+| D15 | **Xác nhận các lựa chọn tôi tự đặt khi cài baseline**: (1) GA có lời giải greedy trong quần thể đầu; (2) greedy và MILP từ chối luồng vừa khít dung lượng (`fit_tol`); (3) GA tự cài bằng NumPy, không dùng DEAP; (4) GA và B4 chọn lời giải theo luật Deb (khả thi trước) thay vì tăng hệ số phạt; (5) B2 thử định tuyến lại luồng đã bị bỏ ở bước trước; (6) B2 không đổi đường của luồng còn hợp lệ; (7) ~~B4 làm cả hai chế độ~~ **đã chốt 2026-11-08:** code giữ cả hai, thí nghiệm chỉ chạy `churn` (`DECISION_LOG.md` mục 30); (8) B4 trả lời giải tốt hơn giữa MILP và B2. Chi tiết: `DECISION_LOG.md` mục 6, 7, 9, 10 | Sau khi cài và chạy thử từng thuật toán |
+| D26 | **Hạn nộp thật và phân công P1–P4** (đề xuất mới 2026-11-08, mỗi người một thuật toán: P1 WIR-GA + mã hóa GA, P2 B3 + tuning/độ nhạy, P3 B2 + B5 + vận hành máy, P4 MILP/B4/LP + hạ tầng, thống kê, phần chung bài báo) | `WORKS.md` đang giả định hạn 29/11/2026 và phân công như trên; chưa được xác nhận | Họp nhóm đầu tuần 1 |
+| D27 | **Thứ tự các bước trong một pha tuning** (đề xuất 2026-11-08; chỉ một pha, một tập chỉnh, không chia thành hai tập: D31): (1) kiểm tra $\rho$ chính bằng thuật toán rẻ (LP, B1, B2) trên tập chỉnh, trước khi chạy GA; (2) chỉnh tham số GA ở $\rho$ chính và $\lambda = 1\times\bar c$ (sau I19), rồi tham số riêng của WIR-GA. Độ nhạy chạy sau, không chỉnh lại | $\rho = 0{,}4$ đã chốt từ trước nên bước (1) chỉ là kiểm tra, cần bạn duyệt có làm không |
 
 ## 2. Cần đo
 
@@ -29,7 +31,6 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 |---|---|---|
 | V12 | **Đo lại luật đuổi của B2** (`evict_rule`) ở cấu hình sự kiện hiện tại | Bản so cũ chạy ở cấu hình sự kiện cũ nên đã xóa. Chạy lại bằng `scripts/compare_evict_rules.py` |
 | V13 | **Chạy thử 1 mạng, 1 seed** để đo thời gian thật trước khi chỉnh GA | Cần cho D9 |
-| V3 | Kiểm tra hệ số phạt bỏ luồng $M$: $10\times$ so với $100\times$ | Kết luận có đổi không |
 | V4 | Số sự kiện thực hiện được khi chỉ yêu cầu các đầu cuối liên thông | Đã đo số sự kiện thực tế của toàn bộ kịch bản hiện tại (`EVENTS_GENERATION.md` mục 7.2, chấp nhận ít sự kiện). Còn lại: chưa đo khi chỉ yêu cầu đầu cuối liên thông |
 | V5 | Số cầu và nút lá thay đổi thế nào sau khi bỏ nút (0, 0) | |
 | V6 | Đối chiếu sha256 các file SNDlib với bản chính thức | Hiện lấy từ bản sao GitHub vì trang chính thức lỗi chứng chỉ |
@@ -38,6 +39,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | V9 | Giấy phép phần dữ liệu REPETITA bổ sung | Có thể hỏi tác giả nếu cần đăng lại dữ liệu đã chỉnh |
 | V10 | Thí nghiệm riêng về "UAV tự ngắt" (nếu cần thêm bằng chứng) | Chỉ 5/26 mạng SNDlib và không mạng REPETITA nào có loại sự kiện này |
 | V11 | Vì sao `Roedunet#2` ghi 1560 luồng trong `configs/network_split.yaml` nhưng chỉ còn 1524 sau `build_instance` | Chưa tìm hiểu (hoãn 2026-11-05). Có thể do bước làm sạch bỏ luồng; kiểm tra xem các mạng khác có lệch số luồng không |
+| V14 | **Đo khi chạy 7 tiến trình mỗi máy (giả định 8 lõi):** (a) thời gian một kịch bản chạy một mình so với lúc đầy tải, có lệch không; (b) RAM trên mạng lớn ($K \ge 1000$). Số lõi thật của 5 máy khác nhau | Cần trước khi chạy full; kèm V13 |
 
 ## 3. Cần cài đặt
 
@@ -46,8 +48,8 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | Sau D9, D11 (D10 đã chốt) |
 | I19 | Tính $\lambda$ theo $\bar c$ (chi phí trung bình một luồng của lời giải ban đầu) cho mỗi kịch bản | D12 chốt 2026-11-05 (`HYPERPARAMETERS.md` mục 2); cần trước thí nghiệm Pha 2 |
 | I13 | `src/experiments/`: chạy 20 seed (D13), kiểm định thống kê, lưu CSV, vẽ hình | **Một phần cài 2026-11-07:** bộ chạy `src/experiments/run.py` + `scripts/run_experiment.py` + `configs/experiments.yaml` (chuỗi riêng mỗi thuật toán, tập đường cập nhật tăng dần, CSV có `path_set_time`, 1 test); chỉ mới chạy thử Abilene 1 seed (time_limit 3 s). Còn: kiểm định thống kê, vẽ hình, WIR-GA, B5, chạy đủ 20 seed. Ghi chú cũ: Mỗi thuật toán chạy chuỗi sự kiện của riêng nó (`PATH_REPRESENTATION.md` mục 7). Mỗi kịch bản chạy mỗi thuật toán một lần, seed thuật toán = chỉ số seed kịch bản (`DECISION_LOG.md` mục 25) |
+| I22 | Bộ chạy chia việc cho 5 máy **theo seed** (máy $m$ lấy các seed của mình trên mọi mạng, chia theo số tiến trình nếu máy khác nhau), mọi thuật toán của một kịch bản chạy cùng một máy, mỗi máy ghi CSV riêng rồi gộp, bỏ qua khóa (mạng, mức, seed, thuật toán) đã có để chạy tiếp được | Quyết định 2026-11-08 (`DECISION_LOG.md` mục 30); thuộc P4 |
 | I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
-| I15 | Mở rộng "vùng lân cận" của B4 `fix` (thả thêm luồng dùng chung cạnh với luồng hỏng) | Tùy chọn |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |
 | I18 | Cài baseline B5 (sửa rồi leo đồi), mô tả ở `docs/methods/BASELINE.md` mục 7 | Bạn đồng ý 2026-11-05 (D17); cài ở phiên khác |
