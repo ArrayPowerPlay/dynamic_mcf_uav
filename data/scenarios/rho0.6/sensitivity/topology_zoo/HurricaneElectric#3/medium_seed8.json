@@ -1,0 +1,249 @@
+{
+ "version": 1,
+ "dataset": "topology_zoo",
+ "instance": "HurricaneElectric#3",
+ "severity": "medium",
+ "seed": 8,
+ "drop_penalty": 1686.4985885588555,
+ "overload_penalty": 1686.4985885588555,
+ "lp_bounds": [
+  72534180.67299661,
+  76609296.40522161,
+  77736431.31884775,
+  84056033.87919004,
+  84056033.87919004,
+  84056033.87919004,
+  84056033.87919004,
+  84056328.00984612,
+  89463251.15467697,
+  97155933.02032179,
+  97291963.63643336
+ ],
+ "events": [
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    6,
+    22
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    533167.5338505653,
+    1000000.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    10,
+    26
+   ],
+   "nodes": [],
+   "factors": [
+    0.6542659858847841,
+    0.5326091098304495
+   ],
+   "loads": [
+    1000000.0,
+    975176.1351614527
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    10,
+    18
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    654265.9858847843,
+    742439.7094528202
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    4,
+    28
+   ],
+   "nodes": [],
+   "factors": [
+    0.6729143526516099,
+    0.6015794732640601
+   ],
+   "loads": [
+    542534.8734176474,
+    563579.2114335011
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    8
+   ],
+   "nodes": [],
+   "factors": [
+    0.628635222033393
+   ],
+   "loads": [
+    484120.3112585432
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    11
+   ],
+   "nodes": [],
+   "factors": [
+    0.5243230072075225
+   ],
+   "loads": [
+    465075.14749529783
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    16
+   ],
+   "nodes": [],
+   "factors": [
+    0.6574857713223836
+   ],
+   "loads": [
+    669898.2174315068
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    26
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    532609.1098304496
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    16
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    657485.7713223834
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    29,
+    36
+   ],
+   "nodes": [],
+   "factors": [
+    0.6423442642428184,
+    0.5682906065637879
+   ],
+   "loads": [
+    802214.3874985243,
+    661232.5786939426
+   ]
+  }
+ ],
+ "meta": {
+  "events_config": {
+   "n_events": 10,
+   "scenario_dir": "data/scenarios",
+   "feasibility_guard": true,
+   "max_tries": 5,
+   "penalty_factor": 10.0,
+   "flow_top_frac": 0.5,
+   "congestion_top_frac": 0.5,
+   "shutdown_top_frac": 0.25,
+   "severities": {
+    "light": {
+     "kind_weights": {
+      "link_failure": 0.45,
+      "congestion": 0.45,
+      "uav_shutdown": 0.1
+     },
+     "failure_edges": [
+      1,
+      1
+     ],
+     "congestion_edges": [
+      1,
+      1
+     ],
+     "congestion_factor": [
+      0.6,
+      0.8
+     ]
+    },
+    "medium": {
+     "kind_weights": {
+      "link_failure": 0.35,
+      "congestion": 0.4,
+      "uav_shutdown": 0.25
+     },
+     "failure_edges": [
+      1,
+      2
+     ],
+     "congestion_edges": [
+      1,
+      2
+     ],
+     "congestion_factor": [
+      0.5,
+      0.7
+     ]
+    },
+    "heavy": {
+     "kind_weights": {
+      "link_failure": 0.3,
+      "congestion": 0.35,
+      "uav_shutdown": 0.35
+     },
+     "failure_edges": [
+      2,
+      3
+     ],
+     "congestion_edges": [
+      2,
+      3
+     ],
+     "congestion_factor": [
+      0.4,
+      0.6
+     ]
+    }
+   }
+  },
+  "uav_config": {
+   "area_km": 10.0,
+   "cost_scale": 1.0,
+   "cost_epsilon": 1e-06,
+   "rho": 0.6,
+   "demand_scale": null,
+   "num_demands": null
+  },
+  "instance_seed": 0
+ }
+}
