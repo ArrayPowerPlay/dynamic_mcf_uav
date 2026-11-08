@@ -1,0 +1,249 @@
+{
+ "version": 1,
+ "dataset": "topology_zoo",
+ "instance": "HiberniaNireland#1",
+ "severity": "medium",
+ "seed": 5,
+ "drop_penalty": 492.70959616743824,
+ "overload_penalty": 492.70959616743824,
+ "lp_bounds": [
+  15079096.121153008,
+  16282334.66729127,
+  16282334.66729127,
+  16282334.66729127,
+  16303387.431182234,
+  16303387.431182234,
+  16303387.431182234,
+  16303387.431182234,
+  16303387.431182234,
+  16303387.431182234,
+  16303387.431182234
+ ],
+ "events": [
+  {
+   "kind": "link_failure",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    3
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    389083.62653196114
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    13
+   ],
+   "nodes": [],
+   "factors": [
+    0.6382235992953549
+   ],
+   "loads": [
+    541097.939532991
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    8
+   ],
+   "nodes": [],
+   "factors": [
+    0.6879017435436255
+   ],
+   "loads": [
+    631483.42460312
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    6
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    119768.80118503753
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "link_failure",
+   "edges": [
+    7,
+    14
+   ],
+   "nodes": [],
+   "factors": [
+    0.5862166917073119,
+    0.6505700270677502
+   ],
+   "loads": [
+    517807.92327998456,
+    600000.0
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    12
+   ],
+   "nodes": [],
+   "factors": [
+    0.6077385679480286
+   ],
+   "loads": [
+    567387.0359418775
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    1,
+    15
+   ],
+   "nodes": [],
+   "factors": [
+    0.5041307300056578,
+    0.6916505870887503
+   ],
+   "loads": [
+    416035.7873566334,
+    656419.452154757
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "link_failure",
+   "edges": [
+    0,
+    5
+   ],
+   "nodes": [],
+   "factors": [
+    0.6253236067000771,
+    0.5623418525181433
+   ],
+   "loads": [
+    486377.40791648434,
+    331077.3825944782
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    10
+   ],
+   "nodes": [],
+   "factors": [
+    0.6806643193036132
+   ],
+   "loads": [
+    662137.775983574
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "link_failure",
+   "edges": [
+    9
+   ],
+   "nodes": [],
+   "factors": [
+    0.6829735066457968
+   ],
+   "loads": [
+    257423.5950938411
+   ]
+  }
+ ],
+ "meta": {
+  "events_config": {
+   "n_events": 10,
+   "scenario_dir": "data/scenarios",
+   "feasibility_guard": true,
+   "max_tries": 5,
+   "penalty_factor": 10.0,
+   "flow_top_frac": 0.5,
+   "congestion_top_frac": 0.5,
+   "shutdown_top_frac": 0.25,
+   "severities": {
+    "light": {
+     "kind_weights": {
+      "link_failure": 0.45,
+      "congestion": 0.45,
+      "uav_shutdown": 0.1
+     },
+     "failure_edges": [
+      1,
+      1
+     ],
+     "congestion_edges": [
+      1,
+      1
+     ],
+     "congestion_factor": [
+      0.6,
+      0.8
+     ]
+    },
+    "medium": {
+     "kind_weights": {
+      "link_failure": 0.35,
+      "congestion": 0.4,
+      "uav_shutdown": 0.25
+     },
+     "failure_edges": [
+      1,
+      2
+     ],
+     "congestion_edges": [
+      1,
+      2
+     ],
+     "congestion_factor": [
+      0.5,
+      0.7
+     ]
+    },
+    "heavy": {
+     "kind_weights": {
+      "link_failure": 0.3,
+      "congestion": 0.35,
+      "uav_shutdown": 0.35
+     },
+     "failure_edges": [
+      2,
+      3
+     ],
+     "congestion_edges": [
+      2,
+      3
+     ],
+     "congestion_factor": [
+      0.4,
+      0.6
+     ]
+    }
+   }
+  },
+  "uav_config": {
+   "area_km": 10.0,
+   "cost_scale": 1.0,
+   "cost_epsilon": 1e-06,
+   "rho": 0.6,
+   "demand_scale": null,
+   "num_demands": null
+  },
+  "instance_seed": 0
+ }
+}
