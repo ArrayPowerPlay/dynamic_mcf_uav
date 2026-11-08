@@ -21,13 +21,13 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
       v
   G_1 ... G_T          mạng sau mỗi sự kiện
       |  core/candidates.py      tập đường ứng viên dùng chung (Yen K=10 + đường cũ)
-      |  algorithms/   solve(network, demands, old_solution, time_limit, params, ...) -> SolveResult
-      |                (đã có: milp, greedy, ga_scratch, repair, milp_old)
+      |  algorithms/   lớp trừu tượng Algorithm (base.py): thuật toán chỉ viết _solve(...), solve() chung trả SolveResult
+      |                (baseline do thành viên cài; đăng ký bằng @register, khai tên trong configs/experiments.yaml)
       v
   Solution             mỗi luồng một đường (tuple id cạnh) hoặc None
       |  evaluate.py   cost, overload, invalid, churn, feasible, objective
       v
-  experiments/         instances.py + run.py (đã có: chạy chuỗi sự kiện -> results/*.csv); thống kê, vẽ hình (chưa làm)
+  experiments/         instances.py + run.py (đã có: chạy chuỗi sự kiện -> results/<run>/<dataset>/<instance>/<mức>_seed<k>.csv, mỗi kịch bản một file); thống kê, vẽ hình (chưa làm)
 ```
 
 Nguyên tắc: **mỗi tầng chỉ biết tầng ngay dưới nó**. Thuật toán chỉ làm việc với `Network`, `Demand`, `Solution`, không biết định dạng file. Mọi so sánh đều đi qua đúng một hàm `evaluate`.
@@ -43,13 +43,14 @@ dynamic_mcf_uav/
 │   ├── uav.yaml              tham số chuyển dataset -> mạng UAV
 │   ├── events.yaml           tham số bộ sinh sự kiện
 │   ├── candidates.yaml       tập đường ứng viên dùng chung (k_paths, inject_old_path)
-│   ├── milp.yaml, greedy.yaml, ga.yaml, repair.yaml, milp_old.yaml   tham số từng thuật toán
+│   ├── experiments.yaml      danh sách thuật toán, initial_algorithm, ngân sách, thư mục kết quả
+│   ├── milp.yaml, greedy.yaml, ga.yaml, repair.yaml, milp_old.yaml   tham số từng thuật toán (configs/<tên>.yaml tự được nạp vào self.config)
 ├── scripts/
 │   ├── download_data.py      tải dataset (ghim commit, ghi sha256)
 │   ├── describe_data.py      sinh data/DATASETS.md
 │   ├── make_scenarios.py     sinh và lưu file kịch bản sự kiện
 │   ├── measure_rho_events.py đo tương tác giữa mức tải rho và độ nặng sự kiện (chỉ đọc, ghi CSV vào results/)
-│   └── compare_evict_rules.py so các luật đuổi của B2 trên kịch bản sự kiện (chỉ đọc, ghi CSV vào results/)
+│   └── run_experiment.py     chạy lưới (mạng × mức × seed × thuật toán), ghi results/<tên>_<giờ>/...
 ├── data/
 │   ├── raw/{sndlib,topology_zoo}/   dataset gốc, MANIFEST.json
 │   │                                (topology_zoo = bản TopoHub, 203 mạng; REPETITA sẽ thêm vào raw/repetita/)
@@ -58,10 +59,10 @@ dynamic_mcf_uav/
 ├── src/
 │   ├── core/                 mô hình bài toán + chấm điểm (đã có): network, uav, paths, candidates, lp, evaluate, utils, loaders/
 │   ├── events/               sinh và áp dụng sự kiện (đã có): generator, store
-│   ├── algorithms/           baseline và thuật toán đề xuất: base.py, milp.py, greedy.py, ga_scratch.py, repair.py, milp_old.py (đã có); wir_ga.py (chưa làm)
-│   └── experiments/          chạy thực nghiệm, thống kê, vẽ hình (chưa làm)
-├── tests/                    pytest: test_core.py, test_lp.py, test_events.py, test_candidates.py, test_milp.py, test_greedy.py, test_ga.py, test_repair.py, test_milp_old.py, test_evaluate_reference.py
-├── results/                  kết quả thô CSV (vd. evict_rules_*.csv từ compare_evict_rules.py)
+│   ├── algorithms/           baseline và thuật toán đề xuất: base.py (lớp Algorithm + registry, đã có); các baseline (milp, greedy, ga_scratch, repair, milp_old) và wir_ga.py do thành viên cài
+│   └── experiments/          instances.py + run.py (đã có); thống kê, vẽ hình (chưa làm)
+├── tests/                    pytest: test_core.py, test_lp.py, test_events.py, test_candidates.py, test_algorithm_base.py, test_experiments.py, test_evaluate_reference.py (+ dummy_algo.py: thuật toán giả cho test)
+├── results/                  kết quả thô CSV: results/<tên>_<giờ>/<dataset>/<instance>/<mức>_seed<k>.csv (mỗi kịch bản một file, không ghi đè)
 ├── figures/                  hình (thư mục rỗng)
 └── docs/                     tài liệu
     ├── project/                  PROJECT_ARCHITECTURE.md (tài liệu này), DECISION_LOG.md (quyết định đã đưa ra), TASKS.md (việc còn chờ), LIMITATIONS.md (giả định và hạn chế)
@@ -123,7 +124,7 @@ Chi tiết đầy đủ: `docs/events/EVENTS_GENERATION.md`; từng sự kiện 
 - Loại đã bốc không làm được thì thử loại kế tiếp **cho cùng lượt**; dừng sớm khi không loại nào làm được.
 - **Quy tắc chặn** (`feasibility_guard`): sự kiện làm LP phải bỏ/quá tải thêm thì bị từ chối và bốc lại (`max_tries`); `congestion` không nghẽn lại cạnh đã nghẽn. Kịch bản có thể ngắn hơn `n_events`.
 - `replay(network, events)` dựng lại chuỗi mạng G_1..G_T.
-- `store.py`: `scenario_path`, `save_scenario` (không ghi đè), `load_scenario`. File `data/scenarios/<split>/<dataset>/<instance>/<mức>_seed<k>.json`, tạo bằng `scripts/make_scenarios.py`.
+- `store.py`: `scenario_path`, `save_scenario` (không ghi đè), `load_scenario`. File `data/scenarios/rho<rho>/<split>/<dataset>/<instance>/<mức>_seed<k>.json`, tạo bằng `scripts/make_scenarios.py`.
 - Cùng seed thì cùng kịch bản, nên mọi thuật toán gặp đúng cùng chuỗi sự kiện. Kịch bản **không** phụ thuộc lời giải của thuật toán đang chạy.
 - Dataset không có dữ liệu pin, nên không mô phỏng pin; "hết pin" chỉ là một UAV tự ngắt.
 
