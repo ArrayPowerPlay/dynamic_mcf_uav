@@ -1,23 +1,39 @@
-# Split of networks into tuning set and test set (docs/methods/HYPERPARAMETERS.md section 5.1; decided 2026-11-05, D10).
-# Tuning set: GA tuning + sensitivity + ablation (never in the main results table).
+# Split of networks into tuning, sensitivity, test and excluded sets (docs/methods/HYPERPARAMETERS.md section 5.1; D10, revised 2026-11-08, D31).
+# Tuning set: choose hyperparameters of the algorithms (GA grid and algorithm-specific parameters). Never in the main table.
+# Sensitivity set: parameter sensitivity (rho, lambda, GA parameters) and ablation. Disjoint from tuning, so the parameters
+#   being analysed were not chosen on these networks. Never in the main table.
 # Test set: every other usable network of the selection (main results table only).
-# `brain` (SNDlib) is excluded from both: it is used only by the scalability experiment (D22, D23).
+# `brain` (SNDlib) is excluded from all of them: it is used only by the scalability experiment (D22, D23).
+# Both tuning and sensitivity: 6 networks from the original D10 set (split by size) + 5 drawn from the old test set
+#   with make_rng(0, 9), stratified 2 small / 2 medium / 1 large (small K < 200, medium K < 1000, large otherwise).
 tuning:
   sndlib:
-    - polska
-    - abilene
-    - france
-    - nobel-eu
-    - geant
-    - germany50
-    - ta2
+    - polska               # small, 66 flows
+    - france               # medium, 300
+    - geant                # medium, 462
+    - ta2                  # large, 1869
   topology_zoo:            # instance name = <network>#<traffic matrix>, as in data/raw/repetita/SELECTION.json
-    - Globalcenter#2       # small, 72 flows
-    - Telecomserbia#0      # small, 30 flows
-    - Belnet2010#2         # medium, 342 flows
-    - Sunet#4              # medium, 600 flows
-    - Roedunet#2           # large, 1560 flows
-    # drawn with make_rng(0, 6), stratified 2 small / 2 medium / 1 large, from the 65 selected networks
+    - Globalcenter#2       # small, 72
+    - Belnet2010#2         # medium, 342
+    - Sanren#0             # small, 42 (drawn from old test set)
+    - Renam#3              # small, 6 (drawn)
+    - Peer1#0              # medium, 240 (drawn)
+    - Rnp#2                # medium, 756 (drawn)
+    - Arnes#2              # large, 1122 (drawn)
+sensitivity:
+  sndlib:
+    - abilene              # small, 132
+    - nobel-eu             # medium, 378
+    - germany50            # medium, 662
+    - sun                  # small, 67 (drawn from old test set)
+  topology_zoo:
+    - Telecomserbia#0      # small, 30
+    - Sunet#4              # medium, 600
+    - Roedunet#2           # large, 1560
+    - Epoch#3              # small, 30 (drawn)
+    - HurricaneElectric#3  # medium, 552 (drawn)
+    - HiberniaNireland#1   # medium, 210 (drawn)
+    - Cesnet201006#4       # large, 1980 (drawn)
 excluded:
   sndlib:
     - brain
