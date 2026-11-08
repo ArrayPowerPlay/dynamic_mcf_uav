@@ -16,7 +16,7 @@ Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu kh
 | M4 | Không mô phỏng pin; "hết pin" = một UAV ngẫu nhiên tắt hẳn | Pin thật cạn dần và dự đoán được; ở đây sự kiện đến bất ngờ, không có báo trước | Không đo được lợi ích của việc định tuyến lại chủ động trước khi pin hết | `CLAUDE.md` mục 1; giả định 2 |
 | M5 | Link vô hướng, hai chiều **dùng chung** một dung lượng | Dữ liệu REPETITA gốc có dung lượng riêng cho mỗi chiều | Mạng chật hơn dữ liệu gốc | Mục 2 (R3-a); giả định 6 |
 | M6 | $\lambda = 1\times\bar c$, hằng số, tính một lần mỗi kịch bản; churn đếm **số luồng** đổi đường, không nhân theo lưu lượng | Không paper nào cho con số chuẩn; đổi đường luồng nhỏ bị phạt như luồng lớn | Kết quả churn phụ thuộc mức $\lambda$ đã chọn | Quét độ nhạy $0 / 0{,}1 / 0{,}5 / 1 / 2$ lần $\bar c$ (mục 17, D12) |
-| M7 | Phạt bỏ luồng $M = 10\times$ | Chọn tay; chưa kiểm tra với $100\times$ (`TASKS.md` V3) | Ở mức phạt khác, thứ tự xếp hạng thuật toán có thể đổi khi có luồng bị bỏ | V3 |
+| M7 | Phạt bỏ luồng $M = 10\times$ | Chọn tay và cố định, không quét mức khác (chốt 2026-11-08) | Ở mức phạt khác, thứ tự xếp hạng thuật toán có thể đổi khi có luồng bị bỏ | Không |
 | M8 | "Bước" $t$ là số thứ tự sự kiện; sự kiện sau chỉ đến khi thuật toán đã trả lời xong sự kiện trước | Thực tế sự kiện có thể đến dồn dập, trong lúc thuật toán còn đang chạy | Không đo được trường hợp thuật toán không kịp trả lời trước sự kiện kế tiếp | Mục 5; ghi vào giả định của báo cáo |
 
 ## 2. Dữ liệu
@@ -66,22 +66,22 @@ Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu kh
 | B4 | B4-fix không dời các luồng đang có đường hợp lệ | Vùng sửa hẹp | Cải thiện so với B2 chỉ nhờ xếp tối ưu các luồng hỏng | Mục 10; I15 (mở rộng, tùy chọn) |
 | B5 | B2 không đổi đường của luồng còn hợp lệ; đuổi luồng lớn nhất trước | Không tối ưu chi phí; luật đuổi chưa đo lại ở cấu hình sự kiện hiện tại | Chi phí của B2 có thể tăng dần qua các sự kiện (chưa đo) | Mục 9, 11; V12 |
 | B6 | Các lựa chọn tự đặt khi cài baseline (greedy trong quần thể đầu của GA, `fit_tol`, luật Deb, ...) | Chưa được xác nhận | Có thể phải chạy lại nếu đổi | `TASKS.md` D15 |
-| B7 | Lưới chỉnh GA nhỏ (`pop_size` × `mutation_genes`, tùy chọn `cheap_bias`), chỉnh trên 12 mạng riêng (7 SNDlib + 5 Zoo) | Không chỉnh các tham số cố định; GA có thể chưa ở cấu hình tốt nhất | Thuật toán dựa trên GA (B3, WIR-GA) có thể bị đánh giá thấp | `HYPERPARAMETERS.md` mục 5; D11 |
+| B7 | Lưới chỉnh GA nhỏ (`pop_size` × `mutation_genes`, tùy chọn `cheap_bias`), chỉnh trên 11 mạng riêng (tập chỉnh: 4 SNDlib + 7 Zoo) | Không chỉnh các tham số cố định; GA có thể chưa ở cấu hình tốt nhất | Thuật toán dựa trên GA (B3, WIR-GA) có thể bị đánh giá thấp | `HYPERPARAMETERS.md` mục 5; D11 |
 
 ## 6. Thiết kế thí nghiệm và thống kê
 
 | # | Quyết định | Hạn chế | Ảnh hưởng tới kết quả | Giảm nhẹ / ghi ở đâu |
 |---|---|---|---|---|
 | E1 | 20 seed sự kiện (mức thấp nhất của khoảng 20–30 trong đề) | Trung bình mỗi mạng kém chính xác hơn 30 seed | Độ tin cậy mỗi mạng thấp hơn chút; sức mạnh kiểm định gần như không đổi vì đơn vị là mạng | Mục 17 (D13) |
-| E2 | Đơn vị thống kê là **mạng** | Số mẫu = số mạng test (18 SNDlib + 60 Topology Zoo = 78 mạng), không phải số lần chạy | Khó thấy khác biệt nhỏ giữa các thuật toán | Mục 1 |
-| E3 | Tách tập chỉnh / tập test theo mạng (12 mạng chỉnh: 7 SNDlib + 5 Topology Zoo; D10) | 12 mạng chỉnh không vào bảng kết quả chính; tập test lệch về Zoo (60 so với 18 SNDlib) | Tập test SNDlib nhỏ hơn; kết quả gộp thiên về kiểu mạng Zoo | Mục 15, 25; báo cáo chia bảng theo nguồn bên cạnh bảng gộp |
+| E2 | Đơn vị thống kê là **mạng** | Số mẫu = số mạng test (17 SNDlib + 51 Topology Zoo = 68 mạng), không phải số lần chạy | Khó thấy khác biệt nhỏ giữa các thuật toán | Mục 1 |
+| E3 | Tách tập chỉnh / tập test theo mạng (11 mạng chỉnh và 11 mạng độ nhạy, mỗi tập 4 SNDlib + 7 Topology Zoo; D10, D31) | 22 mạng này không vào bảng kết quả chính; tập test lệch về Zoo (51 so với 17 SNDlib) | Tập test SNDlib nhỏ hơn; kết quả gộp thiên về kiểu mạng Zoo | Mục 15, 25; báo cáo chia bảng theo nguồn bên cạnh bảng gộp |
 | E4 | Ngân sách là **thời gian thật** 30 s mỗi sự kiện | Số đo trên máy này (WSL) dao động khoảng 2 lần giữa các ngày; kết quả phụ thuộc máy | Khó tái lập chính xác; so sánh có nhiễu do máy | Chạy mọi thuật toán trên cùng máy; ghi số lần gọi fitness bên cạnh thời gian |
 | E5 | Phần lớn số đo làm căn cứ chỉ chạy **một seed** | Các ngưỡng, ước tính thời gian có thể lệch | Một số quyết định (ngưỡng, ngân sách) có thể phải xem lại | V13 trước khi chạy thật; `DATA_PREPARATION.md` mục 7 |
 | E6 | Một phần script đo tạm nằm ngoài repo (số sự kiện đã có `scripts/scenario_stats.py`) | Chưa tái lập được các số đo còn lại bằng một lệnh | Người khác không kiểm lại được số đo | I17 |
 | E7 | Thí nghiệm scalability: một bản đồ (`brain`, 161 nút), số luồng 1000–14.311, mức "vừa", **5–10 seed**, chỉ các thuật toán chính (D23) | Ít seed hơn thí nghiệm chính (20); một bản đồ nên không tổng quát về hình dạng mạng; chưa đo thời gian chạy thật (ước tính 15–30 giờ) | Kết luận về cỡ lớn chỉ áp cho mạng giống `brain`; sức mạnh kiểm định thấp hơn | Mục 23 (D23); báo cáo ghi rõ lý do dùng ít seed |
-| E8 | Chỉnh GA, độ nhạy và ablation **dùng chung** một tập 12 mạng (chốt 2026-11-05) | Tham số GA đã được chỉnh trên chính các mạng này | Con số tuyệt đối ở độ nhạy và ablation hơi lạc quan; xu hướng giữa các mức vẫn đáng tin. So sánh B3 với WIR-GA vẫn công bằng vì cùng tham số | `HYPERPARAMETERS.md` mục 5.1; báo cáo ghi rõ; kết luận chính chỉ dựa trên tập test |
+| E8 | Chỉnh tham số dùng tập chỉnh (11 mạng), độ nhạy và ablation dùng tập độ nhạy (11 mạng) riêng (chốt 2026-11-08, D31; trước đó dùng chung 12 mạng) | Mỗi tập chỉ 11 mạng, ít hơn trước; mạng độ nhạy chưa dùng để chọn tham số | Độ nhạy và ablation không bị lạc quan vì chọn tham số trên chính chúng, nhưng nhiễu hơn vì ít mạng. So sánh B3 với WIR-GA vẫn công bằng vì cùng tham số | `HYPERPARAMETERS.md` mục 5.1; báo cáo ghi rõ; kết luận chính chỉ dựa trên tập test |
 | E9 | Mỗi kịch bản chạy mỗi thuật toán **một lần**, seed thuật toán = chỉ số seed kịch bản (chốt 2026-11-05) | Không đo riêng độ dao động giữa hai lần chạy GA của cùng một kịch bản | Độ biến thiên của GA và của chuỗi sự kiện lẫn vào nhau; kiểm định gom theo mạng nên ít ảnh hưởng | Mục 25 |
-| E10 | Độ nhạy và ablation dùng **10 seed** (chốt 2026-11-05; X3 cũ) | Thấp hơn con số 20–30 trong đề; mỗi mạng có ít chuỗi sự kiện hơn thí nghiệm chính | Độ tin cậy mỗi mạng thấp hơn; vì đơn vị thống kê là mạng (12 mạng) nên sức mạnh kiểm định giảm ít | Báo cáo giải thích lý do (tốn máy); kết luận chính dùng 20 seed trên tập test |
+| E10 | Độ nhạy và ablation dùng **10 seed** (chốt 2026-11-05; X3 cũ) | Thấp hơn con số 20–30 trong đề; mỗi mạng có ít chuỗi sự kiện hơn thí nghiệm chính | Độ tin cậy mỗi mạng thấp hơn; vì đơn vị thống kê là mạng (11 mạng) nên sức mạnh kiểm định giảm ít | Báo cáo giải thích lý do (tốn máy); kết luận chính dùng 20 seed trên tập test |
 | E11 | Số mạng Topology Zoo mỗi cỡ: 25 / 30 / 10 (chốt 2026-11-05; X4 cũ) | Chỉ dùng 65 trong 181 mạng còn sau lọc (251 mạng dùng được) | Kết quả phụ thuộc tập mạng được bốc | Mục 24; bốc ngẫu nhiên có seed, chạy lại cho đúng kết quả cũ |
 
 ## 7. Quyết định đang bàn: hạn chế sẽ phát sinh
