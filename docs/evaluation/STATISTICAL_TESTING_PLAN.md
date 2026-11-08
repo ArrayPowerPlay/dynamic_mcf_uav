@@ -1,5 +1,7 @@
 # Kế hoạch kiểm định thống kê cho thuật toán định tuyến động UAV
 
+> **Cập nhật 2026-11-08 (`DECISION_LOG.md` mục 30):** bộ so sánh chính nay là WIR-GA với **5** baseline: B2, B3, MILP từ đầu, B4 `churn`, B5 (nên $m=5$ phép Holm). B1 chỉ ở phụ lục; B4 `fix` không chạy. Các chỗ trong file này còn ghi "sáu baseline", $m=6$, $m=7$ hoặc B4-fix là bản cũ, chưa sửa hết; đọc theo ghi chú này. Phạm vi chạy: 78 mạng × 20 seed × 3 mức.
+
 Ngày soạn: 2026-11-05.
 
 **Trạng thái:** kế hoạch phân tích đề xuất, đối chiếu với code và quyết định hiện có của repo. Đây chưa phải kết quả thực nghiệm và không có nghĩa các phần còn thiếu đã được cài. Các lựa chọn phân tích dưới đây cần được cố định trong cấu hình thí nghiệm trước khi xem kết quả trên tập test.
