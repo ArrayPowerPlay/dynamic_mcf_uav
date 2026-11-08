@@ -1,7 +1,7 @@
-"""Generate and store event scenarios (data/scenarios/<split>/<dataset>/<instance>/<severity>_seed<k>.json).
+"""Generate and store event scenarios (data/scenarios/rho<rho>/<split>/<dataset>/<instance>/<severity>_seed<k>.json).
 
 Usage: python scripts/make_scenarios.py --dataset sndlib --n-seeds 20 [--instances abilene geant]
-       [--severities light medium heavy] [--first-seed 0] [--instance-seed 0]
+       [--severities light medium heavy] [--first-seed 0] [--instance-seed 0] [--rho 0.6]
 
 Existing files are skipped (never overwritten). The LP of the unchanged network is solved once per
 instance and shared by all seeds and severities.
@@ -36,9 +36,12 @@ def main() -> None:
     ap.add_argument("--severities", nargs="*", help="default: all severities of configs/events.yaml")
     ap.add_argument("--raw-dir", type=Path, help="topology_zoo only: folder with SELECTION.json (default data/raw/repetita)")
     ap.add_argument("--instance-seed", type=int, default=0, help="seed passed to build_instance")
+    ap.add_argument("--rho", type=float, help="load level (default: rho of configs/uav.yaml); files go to the rho<rho> folder")
     args = ap.parse_args()
 
     uav_cfg = load_config("configs/uav.yaml")
+    if args.rho is not None:
+        uav_cfg["rho"] = args.rho
     ev_cfg = load_config("configs/events.yaml")
     try:
         instances = list_instances(args.dataset, args.raw_dir)
@@ -57,7 +60,7 @@ def main() -> None:
         net, dem = build_instance(load(), UavConfig.from_dict(uav_cfg), args.instance_seed)
         params = default_params(net, dem, factor=ev_cfg["penalty_factor"])
         todo = [(sev, s) for sev in severities for s in seeds
-                if not scenario_path(ev_cfg, args.dataset, net.name, sev, s).exists()]
+                if not scenario_path(ev_cfg, args.dataset, net.name, sev, s, uav_cfg["rho"]).exists()]
         if not todo:
             print(f"{net.name}: nothing to do")
             continue
@@ -65,7 +68,7 @@ def main() -> None:
         root_lp = solve_lp_bound(net, dem, params)
         for sev, s in todo:
             sc = generate_scenario(net, dem, sev, s, ev_cfg, dataset=args.dataset, params=params, root_lp=root_lp)
-            save_scenario(replace(sc, meta=meta), scenario_path(ev_cfg, args.dataset, net.name, sev, s))
+            save_scenario(replace(sc, meta=meta), scenario_path(ev_cfg, args.dataset, net.name, sev, s, uav_cfg["rho"]))
         print(f"{net.name}: wrote {len(todo)} files in {time.time() - t0:.1f}s")
 
 
