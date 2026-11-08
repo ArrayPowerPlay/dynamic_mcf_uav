@@ -1,5 +1,7 @@
 # Phương pháp so sánh thuật toán
 
+> **Cập nhật 2026-11-08 (`DECISION_LOG.md` mục 30):** bộ so sánh chính nay là WIR-GA với **5** baseline: B2, B3, MILP từ đầu, B4 `churn`, B5 (nên $m=5$ phép Holm). B1 chỉ ở phụ lục; B4 `fix` không chạy. Các chỗ trong file này còn ghi "sáu baseline", $m=6$, $m=7$ hoặc B4-fix là bản cũ, chưa sửa hết; đọc theo ghi chú này. Phạm vi chạy: 78 mạng × 20 seed × 3 mức.
+
 Ngày soạn: 2026-11-07.
 
 **Trạng thái:** tài liệu tổng hợp. Nó gom đề xuất so sánh của nhóm (tài liệu "Báo cáo tính toán tiến hóa", mục 1–7) và đối chiếu với các quyết định đã chốt của repo. Phần chi tiết không chép lại ở đây mà trỏ về file gốc. Cột "Trạng thái" ghi **Đã chốt** (nằm trong `DECISION_LOG.md`) hoặc **Đề xuất** (chờ bạn duyệt). Chưa có kết quả thực nghiệm nào trong tài liệu này; mọi con số chi phí tính toán đều là ước tính chưa đo.
@@ -31,18 +33,21 @@ Tách **theo mạng**, không theo seed (quyết định 2026-11-04 và D10). Da
 
 | Tập | Gồm | Dùng cho |
 |---|---|---|
-| Tập chỉnh (12 mạng) | 7 SNDlib: `polska`, `abilene`, `france`, `nobel-eu`, `geant`, `germany50`, `ta2`; 5 Topology Zoo (2 nhỏ, 2 vừa, 1 lớn) | Chỉnh tham số GA, độ nhạy, ablation. **Không bao giờ** vào bảng kết quả chính |
-| Tập test (78 mạng) | 18 SNDlib + 60 Topology Zoo (sau D25) | Bảng kết quả chính |
-| Ngoài cả hai | `brain` | Chỉ cho thí nghiệm scalability (D22, D23) |
+| Tập chỉnh (11 mạng) | 4 SNDlib: `polska`, `france`, `geant`, `ta2`; 7 Topology Zoo | Chọn tham số GA và tham số riêng của từng thuật toán. **Không bao giờ** vào bảng kết quả chính |
+| Tập độ nhạy (11 mạng) | 4 SNDlib: `abilene`, `nobel-eu`, `germany50`, `sun`; 7 Topology Zoo | Độ nhạy tham số và ablation. Tách khỏi tập chỉnh. **Không bao giờ** vào bảng kết quả chính |
+| Tập test (68 mạng) | 17 SNDlib + 51 Topology Zoo (sau D25, D31) | Bảng kết quả chính |
+| Ngoài tất cả | `brain` | Chỉ cho thí nghiệm scalability (D22, D23) |
 
-Hệ quả cho đề xuất của nhóm: nhóm viết chỉnh tham số trên "polska và geant, seed 101–110" rồi báo cáo trên "seed 1–30". Cách đó **không đúng**, vì polska và geant cũng nằm trong 6 mạng báo cáo của nhóm, nên đổi seed không làm chúng thành dữ liệu mới. Theo quyết định của bạn: năm trong sáu mạng SNDlib của nhóm (`polska`, `abilene`, `geant`, `germany50`, `ta2`) thuộc tập chỉnh, chỉ `nobel-germany` thuộc tập test. Năm mạng này vẫn dùng được cho phần chỉnh, độ nhạy, ablation và minh họa scalability, nhưng không vào bảng kết quả chính.
+Danh sách đầy đủ và cách bốc: `HYPERPARAMETERS.md` mục 5.1, `configs/network_split.yaml` (D31, 2026-11-08).
+
+Hệ quả cho đề xuất của nhóm: nhóm viết chỉnh tham số trên "polska và geant, seed 101–110" rồi báo cáo trên "seed 1–30". Cách đó **không đúng**, vì polska và geant cũng nằm trong 6 mạng báo cáo của nhóm, nên đổi seed không làm chúng thành dữ liệu mới. Theo quyết định của bạn (D10, sửa ở D31): năm trong sáu mạng SNDlib của nhóm (`polska`, `abilene`, `geant`, `germany50`, `ta2`) không thuộc tập test (nay chia vào tập chỉnh hoặc tập độ nhạy), chỉ `nobel-germany` thuộc tập test. Các mạng này vẫn dùng được cho phần chỉnh, độ nhạy, ablation và minh họa scalability, nhưng không vào bảng kết quả chính.
 
 Số seed sự kiện:
 
 | Thí nghiệm | Số seed | Trạng thái |
 |---|---|---|
 | Chính (tập test) | **20** | Đã chốt (D13) |
-| Độ nhạy, ablation (tập chỉnh) | 10 | Đã chốt (`DECISION_LOG.md` mục 25) |
+| Độ nhạy, ablation (tập độ nhạy) | 10 | Đã chốt (`DECISION_LOG.md` mục 25) |
 | Chỉnh GA | 5 | Đã chốt |
 
 Lý do chọn 20 thay vì 30 của nhóm: (1) đề bài yêu cầu 20–30, 20 là mức thấp nhất thỏa yêu cầu; (2) đơn vị thống kê là **mạng** (mục 6), nên thêm seed chỉ làm giá trị mỗi mạng ổn định hơn, không tăng số block, trong khi chi phí tăng theo tỉ lệ thuận (mục 7). Bảng power của nhóm (30 seed phát hiện 93% khác biệt lớn) tính cho một mạng đơn lẻ; sức mạnh của kiểm định chính đến từ 78 block mạng, không đến từ số seed.
@@ -92,24 +97,24 @@ Báo cáo kèm: không kết luận "tương đương" khi $p$ lớn, chỉ nói
 
 Trường hợp xấu nhất: mọi thuật toán dùng hết 30 s ở mọi sự kiện. Với 7 thuật toán (6 baseline đã cài và WIR-GA):
 
-$$78 \text{ mạng} \times 3 \text{ mức} \times 10 \text{ sự kiện} \times 30\ \text{s} = 70\,200\ \text{s} \approx 19{,}5\ \text{giờ CPU mỗi thuật toán mỗi seed}.$$
+$$68 \text{ mạng} \times 3 \text{ mức} \times 10 \text{ sự kiện} \times 30\ \text{s} = 61\,200\ \text{s} \approx 17\ \text{giờ CPU mỗi thuật toán mỗi seed}.$$
 
-$7 \times 19{,}5 \approx 137$ giờ CPU mỗi seed; với 20 seed khoảng 2730 giờ CPU, tức khoảng 455 giờ ($\approx 19$ ngày) khi chạy 6 tiến trình song song. Ước tính thật sẽ thấp hơn nhiều (greedy và repair xong trong mili giây; MILP trên mạng nhỏ dừng sớm; kịch bản có thể dừng sớm), nhưng **chưa có số đo** (V13). Con số này chưa gồm chỉnh GA (mục 25 của `DECISION_LOG.md`: khoảng 45 giờ cho 9 cấu hình, chặn trên), độ nhạy, ablation và các lần chạy lại MILP theo mốc.
+$7 \times 17 = 119$ giờ CPU mỗi seed; với 20 seed khoảng 2380 giờ CPU, tức khoảng 397 giờ ($\approx 17$ ngày) khi chạy 6 tiến trình song song. Ước tính thật sẽ thấp hơn nhiều (greedy và repair xong trong mili giây; MILP trên mạng nhỏ dừng sớm; kịch bản có thể dừng sớm), nhưng **chưa có số đo** (V13). Con số này chưa gồm chỉnh GA (mục 25 của `DECISION_LOG.md`: khoảng 45 giờ cho 9 cấu hình, chặn trên), độ nhạy, ablation và các lần chạy lại MILP theo mốc.
 
-So với ước tính 154 giờ của nhóm (6 mạng): con số đó đúng với phạm vi 6 mạng SNDlib, nhưng phạm vi của repo là 78 mạng test nên cỡ thí nghiệm lớn gấp nhiều lần. Phải đo thật trước khi chạy full.
+So với ước tính 154 giờ của nhóm (6 mạng): con số đó đúng với phạm vi 6 mạng SNDlib, nhưng phạm vi của repo là 68 mạng test nên cỡ thí nghiệm lớn gấp nhiều lần. Phải đo thật trước khi chạy full.
 
 Cách cắt giảm, xếp theo mức ảnh hưởng đến kết luận từ ít đến nhiều (cần bạn duyệt trước khi áp dụng, chưa chọn cách nào):
 
 1. **Ngân sách theo cỡ mạng** (ý của nhóm): ví dụ 5 s cho mạng nhỏ, 10 s cho vừa, 30 s cho lớn. Hiện repo dùng 30 s cho mọi mạng. Ngân sách ngắn hơn ở mạng nhỏ cắt chi phí nhiều nhất mà không đổi thiết kế thống kê. Cần đo để chọn mốc (D9).
 2. Chỉ chạy một phần mức hoặc mạng lớn nhất ở một số seed.
 3. Giảm số seed của thí nghiệm chính từ 20 xuống 10 (độ tin cậy mỗi mạng giảm; số block giữ nguyên). Thấp hơn mức 20–30 của đề bài, phải nêu ở `LIMITATIONS.md`.
-4. Bốc một tập con của 78 mạng test (giảm số block).
+4. Bốc một tập con của 68 mạng test (giảm số block).
 
 ## 8. Khác với đề xuất của nhóm
 
 | Mục | Đề xuất của nhóm | Quyết định ở repo | Lý do |
 |---|---|---|---|
-| Tập chỉnh tham số | polska + geant, seed 101–110 | 12 mạng tách khỏi tập test (D10) | Đổi seed không làm mạng mới; quyết định 2026-11-04 |
+| Tập chỉnh tham số | polska + geant, seed 101–110 | 11 mạng tập chỉnh, 11 mạng tập độ nhạy, đều tách khỏi tập test (D10, D31) | Đổi seed không làm mạng mới; quyết định 2026-11-04 |
 | Số seed | 30 | 20 (D13); 10 cho độ nhạy/ablation | Đề bài 20–30; thống kê theo mạng; chi phí |
 | Số phép Holm | 5 | 6 (7 nếu thêm B5) | Có sáu baseline đã đăng ký |
 | Đơn vị thống kê | Mỗi seed một mẫu (Wilcoxon theo cặp) | Mỗi mạng một block (Friedman, rồi Wilcoxon trên block) | 20 seed của một mạng không độc lập |
