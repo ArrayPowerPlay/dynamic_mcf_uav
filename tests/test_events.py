@@ -90,8 +90,8 @@ def test_scenario_file_roundtrip_and_no_overwrite(tmp_path):
     net, dem = abilene()
     cfg = {**EC, "scenario_dir": str(tmp_path)}
     sc = generate_scenario(net, dem, "medium", 2, cfg, dataset="sndlib")
-    path = scenario_path(cfg, "sndlib", net.name, "medium", 2)
-    assert path == tmp_path / "tuning" / "sndlib" / net.name / "medium_seed2.json"
+    path = scenario_path(cfg, "sndlib", net.name, "medium", 2, 0.4)
+    assert path == tmp_path / "rho0.4" / "sensitivity" / "sndlib" / net.name / "medium_seed2.json"  # abilene: sensitivity set (D31)
     save_scenario(sc, path)
     assert load_scenario(path) == sc
     try:
