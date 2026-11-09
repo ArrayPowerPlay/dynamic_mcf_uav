@@ -123,6 +123,8 @@ uv run pytest tests/test_ten_thuat_toan.py -q
 uv run pytest -q          # toàn bộ test, chạy trước khi báo xong
 ```
 
+**Test hợp đồng (bắt buộc).** `tests/test_algorithm_contract.py` tự tìm mọi thuật toán đã đăng ký và chạy cùng một bộ kiểm tra trên mạng abilene: đường nằm trong `candidates`, đường hợp lệ, có gọi `self.score`, không thấp hơn cận dưới LP, đúng `time_limit`, cùng seed cùng kết quả, không dùng random toàn cục, không sửa đầu vào, luồng không có đường thì bỏ (`None`). Bạn không cần viết lại các test này. Thuật toán chưa qua thì CI (GitHub Actions, `.github/workflows/tests.yml`) báo đỏ và không được merge.
+
 ### 6.2 Chạy thử trên kịch bản thật (làm trước khi chạy lớn)
 
 Luôn chạy thử với tham số nhỏ trước: một mạng, một mức, một seed, time limit ngắn.
@@ -195,5 +197,7 @@ Cần thấy: `feasible = True`, `overload = 0`, `n_dropped = 0` (trừ khi mạ
 - [ ] `uv run pytest -q` đạt toàn bộ.
 - [ ] Đã chạy thử lệnh ở mục 6.2 và xem kết quả như mục 6.4.
 - [ ] Không thêm thư viện mới khi chưa hỏi (nếu cần, dùng `uv add` để cập nhật `pyproject.toml` và `uv.lock`).
+
+Cấu trúc file kịch bản và file kết quả: `docs/guide/DATA_LAYOUT.md`.
 
 Gặp chỗ chưa rõ về bài toán hoặc về cách hệ thống hoạt động, **hỏi người điều phối trước khi làm**, không tự đoán.

@@ -17,4 +17,5 @@
 | | `UAV_MODEL.md`, `PROJECTION.md` | Đổi mạng thành mạng UAV, độ dài link haversine |
 | `events/` | `EVENTS.md`, `EVENTS_GENERATION.md` | Các loại sự kiện và cách sinh kịch bản |
 | `guide/` | `ALGORITHM_GUIDE.md` | Hướng dẫn viết và chạy một thuật toán (cho người cài baseline) |
+| | `DATA_LAYOUT.md` | Cấu trúc file kịch bản (`data/scenarios/`) và file kết quả (`results/`), ý nghĩa từng cột |
 | `references/` | PDF | Paper tham khảo |
