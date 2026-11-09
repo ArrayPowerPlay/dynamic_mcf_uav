@@ -229,3 +229,36 @@ results/
 - **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
 - **Chạy tiếp được:** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
 - Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
+
+### B.6 Lời giải ban đầu S₀ (`data/initial/`) (2026-11-09, **chưa cài**; đề xuất, P2 và P4 chốt định dạng chi tiết)
+
+S₀ là lời giải tính trên mạng $G_0$ trước khi có sự kiện nào. Mọi thuật toán phải xuất phát từ **cùng một S₀**, nên S₀ được tính **một lần** rồi lưu ra file, các lần chạy sau chỉ đọc lại.
+
+```
+data/initial/
+  rho0.4/
+    sndlib/
+      abilene.json                         # S₀ của mạng abilene ở rho = 0.4
+      brain@K1000.json                     # scalability: mỗi mức K là một "mạng" riêng
+  rho0.4_k5/ ...                           # biến thể k_paths khác mặc định có thư mục riêng (quyết định H4)
+```
+
+- **Khóa của một file** là (ρ, mạng) và `k_paths` khi khác mặc định (10). Không phụ thuộc mức nặng/nhẹ hay seed, vì S₀ tính trước mọi sự kiện.
+- **Nội dung file JSON:**
+  - `paths`: danh sách có đúng $K$ phần tử (theo thứ tự luồng); mỗi phần tử là danh sách id cạnh của đường đi, hoặc `null` nếu luồng bị bỏ. Đây là dạng lưu của `Solution.paths` (`src/core/network.py`).
+  - `meta`: `dataset`, `instance`, `rho`, `k_paths`, thuật toán tạo ra (mặc định `milp`), giới hạn thời gian, `instance_seed`, giá trị mục tiêu, commit git. Dùng để kiểm tra file khớp với kịch bản đang chạy.
+- **Cách runner dùng:** nếu file có sẵn thì đọc; nếu chưa có thì tính bằng `initial_algorithm`, ghi file, rồi dùng. Khi đọc, nếu `meta` không khớp (khác ρ, `k_paths`, số luồng) thì báo lỗi, không tự tính lại âm thầm.
+- **Quy tắc:** không ghi đè S₀ đã có (muốn đổi thì xóa tay có chủ ý, vì mọi kết quả đã chạy phụ thuộc vào nó). Ghi ra tên tạm rồi đổi tên khi xong, để chạy trên nhiều máy không đọc phải file dở.
+- S₀ cũng là đầu vào tính $\bar c$ (chi phí trung bình một luồng) để đặt $\lambda = m \times \bar c$ (I19; $m$ là hệ số nhân, cách lưu xem B.7).
+
+### B.7 Hệ số phạt đổi đường λ (2026-11-09, **chưa cài**; I19, P2 làm)
+
+λ **không lưu thành một con số riêng**. Mỗi mạng có $\bar c$ khác nhau nên λ khác nhau; độ nhạy lại quét hệ số nhân (0; 0,5; 1; 2). Vì vậy λ được **tính lại từ S₀ mỗi lần chạy**:
+
+$$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số luồng S}_0 \text{ chở được}}, \qquad \lambda = m \times \bar c$$
+
+- **Cấu hình:** `configs/experiments.yaml` đổi `lam: 0.0` thành `lam_mult: 0.0` ($m$; Pha 1 là 0, Pha 2 là 1). Tên khớp với `lam1` trong tên biến thể (mục B.5): đó là hệ số nhân, không phải λ thật.
+- **Một hàm duy nhất** tính $\bar c$ và λ (ví dụ `compute_lambda(s0, ..., mult)`). Chi phí lấy từ hàm `evaluate` chung, chỉ tính phần chi phí đường đi (không tính phạt). Mẫu số chỉ đếm luồng được chở nên luồng bị bỏ không kéo $\bar c$ xuống. Mọi thuật toán nhận λ qua `EvalParams`, không ai tự tính.
+- **Runner** gọi hàm này một lần cho mỗi kịch bản, sau khi đọc S₀. S₀ không cần λ (chưa có lời giải cũ nên churn bằng 0) nên không có vòng phụ thuộc.
+- **Ghi vết:** CSV kết quả thêm cột `lam` và `cbar`; `run_meta.yaml` ghi `lam_mult`. Đọc CSV là biết kịch bản dùng λ nào.
+- **Không** lưu λ hay $\bar c$ trong file S₀ hay file kịch bản: dữ liệu suy ra được thì không lưu hai nơi, tránh lệch khi đổi cách tính chi phí.
