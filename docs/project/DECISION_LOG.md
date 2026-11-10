@@ -397,3 +397,15 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **S₀ lưu ra file (Chốt, chưa cài):** `data/initial/rho<ρ>/<dataset>/<instance>.json`, tính một lần. Lý do: nếu mỗi thuật toán chạy ở lần chạy riêng mà S₀ giải lại bằng MILP có giới hạn thời gian thì S₀ có thể khác nhau giữa các lần/máy, phá điều kiện "cùng lời giải ban đầu".
 - **Chạy tiếp được (Chốt, chưa cài):** `--resume <thư mục run>` bỏ qua kịch bản đã có CSV, ghi file qua tên tạm.
 - **Phân công (Chốt hướng, chờ xác nhận D26):** `docs/project/WORKS.md` (P1 WIR-GA; P2 B3, tuning, thống kê; P3 B1, B2, B5, chủ bài báo; P4 MILP, B4, hạ tầng, scalability).
+
+## 33. Cập nhật 2026-11-09: chia máy theo seed, độ nhạy, scalability giữ 14.311 luồng, chia lại việc tuần 1
+
+- **Danh sách λ của độ nhạy (Chốt):** $\{0;\ 0{,}5;\ 1;\ 2\}$ lần $\bar c$ (bỏ $0{,}1$). Độ nhạy có 8 biến thể: gốc, $\rho \in \{0{,}6; 0{,}8\}$, $\lambda \in \{0; 0{,}5; 2\}$, `k_paths` $\in \{5, 20\}$.
+- **Độ nhạy chạy cho 5 thuật toán (Chốt):** WIR-GA, B3, B5, B2, B4 `churn`.
+- **Lưới GA 9 hay 27 cấu hình (D11, Chốt):** người code GA (P2) tự quyết.
+- **Scalability giữ 14.311 luồng (Chốt):** các mức $K \in \{1000, 2000, 4000, 8000, 14311\}$ như D23. Từng cân nhắc dừng ở 12.000 nhưng không có lý do kỹ thuật rõ hơn. Thời gian dựng tập đường không giới hạn nhưng phải báo cáo (D24 giữ nguyên). S₀ của từng mức tính một lần, lưu file (MILP với giới hạn thời gian rộng; nếu không ra lời giải khả thi thì dùng B1, và báo cáo ghi rõ mức nào dùng gì).
+- **Chia máy theo seed (Chốt, thay bảng "ai chạy" của `WORKS.md` mục 5 cũ):** máy $m$ chạy các seed của mình trên mọi mạng, mọi thuật toán của một kịch bản chạy cùng một máy (đúng D30). Xem lý do ở `WORKS.md` mục 5.
+- **Chia lại việc hạ tầng tuần 1:** I23 (cấu trúc output) và I19 sang P2; `--resume` sang P3; I22 sang P4 ở tuần 2.
+- **Bỏ bước 1 của D27 (Chốt):** $\rho = 0{,}4$ giữ nguyên, không kiểm tra lại trên tập chỉnh (tập chỉnh chưa có kịch bản $\rho = 0{,}6$ và $0{,}8$; $\rho$ đã có độ nhạy riêng). Ghi vào hạn chế của báo cáo. Pha tuning còn hai bước: (1) lưới GA, (2) tham số riêng của WIR-GA và B5.
+- **S₀ riêng cho từng `k_paths` (Chốt):** biến thể `k5`, `k20` có S₀ tính riêng ở k tương ứng (chỉ tập độ nhạy, thêm 22 lần giải MILP một lần).
+- **B4 `fix`:** đã xóa khỏi `BASELINE.md`. Code vẫn còn chế độ này (D30), chỉ không dùng trong thí nghiệm.
