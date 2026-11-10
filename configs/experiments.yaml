@@ -1,5 +1,5 @@
 # Main experiment runner (src/experiments/run.py); algorithms below share one candidate set per event (D2, D21)
-algorithms: []  # registered algorithm names (src/algorithms/base.py); filled in as baselines are added
+algorithms: [greedy, repair]  # registered algorithm names (src/algorithms/base.py); filled in as baselines are added
 initial_algorithm: milp  # registered name that builds the starting solution on G_0 (a team member registers "milp")
 time_limit: 30.0           # seconds per solve() call; candidate-set build time is excluded and logged (D24)
 initial_time_limit: 60.0   # budget for the starting solution on G_0 (shared by all algorithms of an instance)
