@@ -35,7 +35,7 @@ Project môn Tính toán tiến hóa.
 - **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 40–80%; xóa 1 UAV ngẫu nhiên), 3 mức nhẹ/vừa/nặng.
 - **Biểu diễn đường đi (đã chốt D2, 2026-10-27):** Mỗi luồng chọn trong tập Yen $K=10$ đường rẻ nhất trên mạng hiện tại (cập nhật sau mỗi sự kiện, dùng chung cho mọi thuật toán (D21); thời gian cập nhật ghi ở cột riêng, không trừ vào time limit của thuật toán (D24)), cộng đường cũ nếu còn hợp lệ. Mọi thuật toán chọn trong cùng tập đường.
 - **Giao diện chung:** `solve(network, demands, old_solution, time_limit)`.
-- **Baseline (đã cài, chi tiết `docs/methods/BASELINE.md`):** Cận dưới LP; MILP từ đầu; B1 greedy; B2 chỉ sửa cục bộ (repair-only); B3 GA từ đầu; B4 MILP biết lời giải cũ (hai chế độ `fix`, `churn`). B5 sửa rồi leo đồi: đã đồng ý, chưa cài.
+- **Baseline (đã cài, chi tiết `docs/methods/BASELINE.md`):** Cận dưới LP; MILP từ đầu; B1 greedy; B2 chỉ sửa cục bộ (repair-only); B3 GA từ đầu; B4 MILP biết lời giải cũ (phạt churn). B5 sửa rồi leo đồi: đã đồng ý, chưa cài.
 
 ## 4. Quy ước
 - Python 3, type hint, PEP 8; comment đầu file, docstring cho class/hàm; code và comment bằng tiếng Anh, ngắn gọn.

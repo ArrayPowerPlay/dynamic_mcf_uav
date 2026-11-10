@@ -85,7 +85,7 @@ Chi tiết đầy đủ ở `docs/evaluation/STATISTICAL_TESTING_PLAN.md`. Tóm 
 | Đơn vị thống kê | Một **block** = một mạng (hoặc một họ mạng). 20 seed của cùng một mạng **không** là 20 mẫu độc lập | Đã chốt |
 | Metric chính | Mean Gap so với $LB_t$ (không tính churn): trung bình qua sự kiện, seed, ba mức, cho ra bảng block × thuật toán | Đã đề xuất trong kế hoạch |
 | Kiểm định chính | **Friedman** trên bảng block × thuật toán, $p$ bằng hoán vị; $\alpha=0{,}05$ | Đề xuất (đã duyệt hướng) |
-| So cặp | Nếu Friedman có ý nghĩa: **Wilcoxon** ghép cặp trên các block, WIR-GA với từng baseline, hiệu chỉnh **Holm** cho $m=6$ so sánh (B1, B2, B3, MILP, B4-fix, B4-churn) | Đề xuất |
+| So cặp | Nếu Friedman có ý nghĩa: **Wilcoxon** ghép cặp trên các block, WIR-GA với từng baseline, hiệu chỉnh **Holm** cho $m=6$ so sánh (B2, B3, MILP, B4 `churn`, B5) | Đề xuất |
 | Mức độ khác biệt | Kèm effect size A12 và khoảng tin cậy bootstrap theo block | Đề xuất |
 | Phân tích phụ | Wilcoxon ghép cặp **trong từng mạng** trên 20 seed, mỗi mạng một họ Holm riêng; chỉ để **mô tả** ("WIR-GA thắng ở bao nhiêu mạng"), không dùng làm kết luận chung | Đề xuất |
 
@@ -130,4 +130,4 @@ Cách cắt giảm, xếp theo mức ảnh hưởng đến kết luận từ ít
 - **Trần số cấu hình chỉnh:** nhóm đề xuất tối đa 20 cấu hình cho mỗi phương pháp; repo hiện có lưới GA 9 hoặc 27 cấu hình. Cần thống nhất con số chung để mọi thuật toán có công sức chỉnh tương đương.
 - **Ghi log anytime** (GA, greedy, repair, MILP) và các cột `T_full`, `path_set_time`: chưa cài.
 - **B5** (sửa rồi leo đồi): nếu cài thì đưa vào trước khi khóa thiết kế và đổi $m$ thành 7.
-- **Tên thuật toán:** tài liệu nhóm dùng D1–D6 ("PathFinder", "WIR-GA"); repo dùng B1–B5, MILP, B4-fix, B4-churn, WIR-GA. Cần một bảng đối chiếu trong báo cáo.
+- **Tên thuật toán:** tài liệu nhóm dùng D1–D6 ("PathFinder", "WIR-GA"); repo dùng B1–B5, MILP, B4 `churn`, WIR-GA. Cần một bảng đối chiếu trong báo cáo.

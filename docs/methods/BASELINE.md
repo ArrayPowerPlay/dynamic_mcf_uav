@@ -122,26 +122,16 @@ $$\mathrm{Gap}\,(\%) = 100 \cdot \frac{F - LB}{LB}$$
 
 **Tại sao chọn.** Đây là **đối thủ mạnh nhất** của hướng đề xuất. WIR-GA dùng ý tưởng "xuất phát từ lời giải cũ"; B4 cho cách làm tương tự nhưng bằng tối ưu chính xác. Nếu WIR-GA không cạnh tranh nổi với B4 thì khó nói nó có giá trị. B4 cũng là baseline duy nhất có xét $\lambda \cdot$ churn trong mô hình.
 
-**Ý tưởng.** Cho MILP "nhớ" lời giải cũ, theo hai cách (hai chế độ).
-
-**Chế độ `fix` (cố định và sửa tối ưu).**
-
-- Giống bước 1–2 của B2: giữ các đường cũ còn dùng được và đủ sức chứa, ghi nhận phần tải đã chiếm.
-- Chỉ dùng MILP (như mục 2) cho các luồng **chưa có đường**, trên phần sức chứa còn lại.
-- Bài toán nhỏ nên rất nhanh, churn nhỏ. Khác B2 ở chỗ xếp các luồng thiếu đường *tối ưu* chứ không tham lam.
-
-> **Cập nhật 2026-11-08:** chế độ `fix` vẫn còn trong code nhưng **không chạy trong thí nghiệm** (`DECISION_LOG.md` mục 30): nó chỉ khác B2 ở chỗ xếp luồng mất đường bằng MILP thay vì tham lam, và vai trò đã được B2, B5 và B4 `churn` bao. Khi nói "B4" trong bài báo là nói chế độ `churn`.
-
-**Chế độ `churn` (tối ưu toàn cục có phạt đổi đường).**
+**Ý tưởng.** Cho MILP "nhớ" lời giải cũ và tối ưu toàn cục có phạt đổi đường.
 
 - Giải MILP cho tất cả $K$ luồng, nhưng "thưởng" cho việc giữ đường cũ: nếu luồng $k$ chọn đúng đường cũ thì chi phí của lựa chọn đó giảm $\lambda$. Tương tự, luồng đã bị bỏ mà tiếp tục bị bỏ thì không tính là "đổi". Nhờ vậy mục tiêu của mô hình bằng đúng mục tiêu đánh giá, không cần thêm biến phụ.
-- Khi $\lambda = 0$ (Pha 1), chế độ này trùng hoàn toàn với MILP từ đầu ở mục 2; nó chỉ có ý nghĩa riêng ở Pha 2 ($\lambda > 0$).
+- Khi $\lambda = 0$ (Pha 1), B4 trùng hoàn toàn với MILP từ đầu ở mục 2; nó chỉ có ý nghĩa riêng ở Pha 2 ($\lambda > 0$).
 
 **Khởi động ấm (warm-start).** Thư viện hiện dùng không nạp được nghiệm xuất phát trực tiếp, nên làm cách khác: tính trước nghiệm B2, chạy MILP, rồi chọn nghiệm tốt hơn theo luật Deb trong hai nghiệm (MILP hoặc B2). Do đó B4 **không bao giờ tệ hơn B2**, kể cả khi MILP hết giờ.
 
-**Điểm mạnh.** Kỳ vọng cho mục tiêu (chi phí + churn) tốt nhất trong các baseline; kiểm soát churn tốt (số đo thử: `fix` rất ít, `churn` cân bằng). Chưa kiểm chứng bằng nhiều seed.
+**Điểm mạnh.** Kỳ vọng cho mục tiêu (chi phí + churn) tốt nhất trong các baseline; kiểm soát churn tốt nhờ phạt $\lambda \cdot$ churn ngay trong mô hình. Chưa kiểm chứng bằng nhiều seed.
 
-**Điểm yếu.** Chế độ `churn` chậm khi mạng suy yếu nặng (số đo thử tới khoảng 5 giây). Không có tính anytime.
+**Điểm yếu.** Chậm khi mạng suy yếu nặng (số đo thử tới khoảng 5 giây). Không có tính anytime.
 
 ---
 
@@ -172,13 +162,13 @@ Dùng đúng tập đường ứng viên và đúng ngân sách như WIR-GA. Ph�
 | Loại | Tối ưu nới lỏng (chia luồng) | Tối ưu chính xác | Heuristic | Heuristic sửa cục bộ | Tiến hóa | Tối ưu chính xác có nhớ | Heuristic cải thiện |
 | Là lời giải dùng được | Không | Có | Có | Có | Có | Có | Có |
 | Chất lượng mục tiêu | Sàn tuyệt đối | Rất cao | Thấp | Khá | Khá–Tốt | Kỳ vọng tốt nhất (chưa kiểm chứng) | Kỳ vọng khá–tốt |
-| Tốc độ (số đo thử, 1 seed) | ~0,3 s | 1–30 s | ≤ 0,02 s | ≤ 0,04 s | 5–30 s | `fix` nhanh, `churn` đến vài giây | Nhanh |
-| Churn | Không áp dụng | Rất cao | Cực cao | Thấp nhất | Rất cao | Rất thấp (`fix`) / thấp (`churn`) | Thấp |
+| Tốc độ (số đo thử, 1 seed) | ~0,3 s | 1–30 s | ≤ 0,02 s | ≤ 0,04 s | 5–30 s | Đến vài giây | Nhanh |
+| Churn | Không áp dụng | Rất cao | Cực cao | Thấp nhất | Rất cao | Thấp | Thấp |
 | Anytime | Không | Không | Không | Không | **Có** | Không | **Có** |
 | Dùng lời giải cũ | Không | Không | Không | Có (giữ đường sống) | Không | Có (giữ + phạt churn) | Có (xuất phát từ B2) |
 | Vai trò | Thước đo gap | Mốc trần tĩnh | Mốc tối thiểu, nền cho cái khác | Mốc bóc tách | Đối chứng tiến hóa từ đầu | Đối thủ mạnh nhất | Đối chứng "cải thiện không tiến hóa" |
 
-> **Bảng kết quả chính (D30, 2026-11-08):** B2, B3, MILP từ đầu, B4 `churn`, B5, WIR-GA. **Phụ lục:** B1 greedy. Cận dưới LP chỉ dùng để tính Gap. B4 `fix` không chạy.
+> **Bảng kết quả chính (D30, 2026-11-08):** B2, B3, MILP từ đầu, B4 `churn`, B5, WIR-GA. **Phụ lục:** B1 greedy. Cận dưới LP chỉ dùng để tính Gap.
 
 > Các con số trong bảng lấy từ số đo thử một seed trên vài mạng SNDlib (`DECISION_LOG.md` mục 4, 9, 10), chưa phải kết quả 20–30 seed. Các chữ "kỳ vọng", "dự kiến" cần được kiểm chứng ở giai đoạn thí nghiệm chính thức.
 

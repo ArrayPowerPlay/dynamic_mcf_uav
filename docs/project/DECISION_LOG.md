@@ -406,3 +406,14 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Đổi so với mục 12 (Chốt):** B2 không còn tự dựng tập đường chỉ cho luồng chưa có đường, vì lớp `Algorithm` dựng tập đường trước khi gọi `_solve`. B2 đặt `needs_full_candidates = False`, nên vẫn nhận tập con nếu được truyền vào (`route_unrouted` kiểm tra tập phủ đủ). Trong thí nghiệm bộ chạy luôn truyền tập đầy đủ dùng chung (D21) và thời gian dựng không tính vào `runtime` (D24), nên kết quả không đổi; test kiểm lời giải B2 với tập con và tập đầy đủ trùng nhau qua một chuỗi sự kiện abilene. Không sửa `base.py`.
 - **Config:** `configs/experiments.yaml` có `algorithms: [greedy, repair]`. `initial_algorithm` vẫn là `milp` (chưa cài lại), nên chạy thử phải dùng `--initial-algorithm greedy`.
 - **Chạy thử** (abilene, khởi đầu bằng greedy vì chưa có MILP; chỉ là kiểm tra chạy được, chưa phải kết quả): mức medium seed 0 thì B1 và B2 trùng nhau (lời giải đầu là greedy, sức chứa rộng, mọi churn là bắt buộc); mức heavy 3 seed: churn B2 256 so với B1 276 (churn tự nguyện 1 so với 28), tổng objective B2 cao hơn B1 khoảng 0,7%, không bỏ luồng, runtime dưới 1 ms. Thấy `path_set_time` của sự kiện `congestion` lớn bất thường (`TASKS.md` V15).
+## 33. Cập nhật 2026-11-09: chia máy theo seed, độ nhạy, scalability giữ 14.311 luồng, chia lại việc tuần 1
+
+- **Danh sách λ của độ nhạy (Chốt):** $\{0;\ 0{,}5;\ 1;\ 2\}$ lần $\bar c$ (bỏ $0{,}1$). Độ nhạy có 8 biến thể: gốc, $\rho \in \{0{,}6; 0{,}8\}$, $\lambda \in \{0; 0{,}5; 2\}$, `k_paths` $\in \{5, 20\}$.
+- **Độ nhạy chạy cho 5 thuật toán (Chốt):** WIR-GA, B3, B5, B2, B4 `churn`.
+- **Lưới GA 9 hay 27 cấu hình (D11, Chốt):** người code GA (P2) tự quyết.
+- **Scalability giữ 14.311 luồng (Chốt):** các mức $K \in \{1000, 2000, 4000, 8000, 14311\}$ như D23. Từng cân nhắc dừng ở 12.000 nhưng không có lý do kỹ thuật rõ hơn. Thời gian dựng tập đường không giới hạn nhưng phải báo cáo (D24 giữ nguyên). S₀ của từng mức tính một lần, lưu file (MILP với giới hạn thời gian rộng; nếu không ra lời giải khả thi thì dùng B1, và báo cáo ghi rõ mức nào dùng gì).
+- **Chia máy theo seed (Chốt, thay bảng "ai chạy" của `WORKS.md` mục 5 cũ):** máy $m$ chạy các seed của mình trên mọi mạng, mọi thuật toán của một kịch bản chạy cùng một máy (đúng D30). Xem lý do ở `WORKS.md` mục 5.
+- **Chia lại việc hạ tầng tuần 1:** I23 (cấu trúc output) và I19 sang P2; `--resume` sang P3; I22 sang P4 ở tuần 2.
+- **Bỏ bước 1 của D27 (Chốt):** $\rho = 0{,}4$ giữ nguyên, không kiểm tra lại trên tập chỉnh (tập chỉnh chưa có kịch bản $\rho = 0{,}6$ và $0{,}8$; $\rho$ đã có độ nhạy riêng). Ghi vào hạn chế của báo cáo. Pha tuning còn hai bước: (1) lưới GA, (2) tham số riêng của WIR-GA và B5.
+- **S₀ riêng cho từng `k_paths` (Chốt):** biến thể `k5`, `k20` có S₀ tính riêng ở k tương ứng (chỉ tập độ nhạy, thêm 22 lần giải MILP một lần).
+- **B4 `fix`:** đã xóa khỏi `BASELINE.md`. Code vẫn còn chế độ này (D30), chỉ không dùng trong thí nghiệm.

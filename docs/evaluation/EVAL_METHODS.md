@@ -157,15 +157,15 @@ Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evalu
 **Thiết kế thí nghiệm (D22, D23).** Thí nghiệm này tách riêng khỏi thí nghiệm chính:
 
 - **Chỉ dùng một mạng: `brain`** (SNDlib, 161 nút, 14.311 luồng gốc).
-- **Số luồng thay đổi qua 5 mức:** $K \in \{1000,\ 2000,\ 4000,\ 8000,\ 14311\}$. Mỗi mức là một tập con ngẫu nhiên (có seed) của mức lớn hơn, nên các mức **lồng nhau**: tập 1000 luồng nằm trong tập 2000 luồng, v.v.
-- **Mức sự kiện "vừa"**, 5–10 seed, chỉ các thuật toán chính (B2, GA, B4-fix, WIR-GA, có thể thêm MILP). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính.
+- **Số luồng thay đổi qua 5 mức:** $K \in \{1000,\ 2000,\ 4000,\ 8000,\ 14311\}$ (mức cuối là toàn bộ luồng của `brain`; đã chốt lại 2026-11-09 sau khi cân nhắc dừng ở 12.000). Mỗi mức là một tập con ngẫu nhiên (có seed) của mức lớn hơn, nên các mức **lồng nhau**: tập 1000 luồng nằm trong tập 2000 luồng, v.v.
+- **Mức sự kiện "vừa"**, 5–10 seed, cả 6 thuật toán của bảng chính (B2, B3, MILP, B4 `churn`, B5, WIR-GA). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính.
 
 **Vì sao chỉ dùng `brain` và vì sao đi lên tới 14.311 luồng?**
 
 1. **Chỉ `brain` mới đủ lớn.** Thí nghiệm chính chỉ dùng mạng có tối đa 2000 luồng (D22), vì 30 giây không đủ để làm gì có ích khi có hàng chục nghìn luồng. Trong SNDlib chỉ `brain` vượt ngưỡng đó, nên nó bị loại khỏi thí nghiệm chính và được dùng riêng ở đây để xem phần trên 2000 luồng.
 2. **Giữ nguyên bản đồ để chỉ có $K$ thay đổi.** Nếu so các mạng khác nhau (ví dụ `polska` với `ta2`) thì ngoài $K$, hình dạng mạng, số nút, dung lượng cũng khác, nên không biết thời gian tăng là do đâu. Cố định `brain` và chỉ thêm luồng thì mọi thay đổi trong kết quả đều quy được về $K$.
 3. **Các mức lồng nhau** để khi sang mức lớn hơn, chỉ có *thêm* luồng, không đổi luồng cũ. So sánh giữa các mức nhờ vậy công bằng.
-4. **Vì sao các mức gần gấp đôi nhau.** Mỗi mức gần gấp đôi mức trước nên dễ đọc "K gấp đôi thì thời gian tăng bao nhiêu lần". Năm mức là đủ thấy xu hướng. Mức cuối 14.311 là toàn bộ luồng gốc của `brain`, nên không phải tự đặt con số.
+4. **Vì sao các mức gần gấp đôi nhau.** Mỗi mức gần gấp đôi mức trước nên dễ đọc "K gấp đôi thì thời gian tăng bao nhiêu lần". Năm mức là đủ thấy xu hướng. Mức cuối 14.311 là toàn bộ luồng gốc của `brain`, nên không phải tự đặt con số (dừng ở 12.000 không có lý do kỹ thuật rõ hơn, nên không làm).
 
 Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận về scalability chỉ chắc cho hình dạng mạng `brain`, không tổng quát cho mọi topology. Số seed (5–10) cũng ít hơn thí nghiệm chính (20) vì tốn máy. Các mức $K$ không phải nhiều mạng độc lập, nên không dùng chúng làm block Friedman.
 
@@ -173,7 +173,9 @@ Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận v
 
 > Ví dụ: $K$ tăng gấp đôi mà $T$ tăng gấp 2 là tăng tuyến tính (tốt); $T$ tăng gấp 4 là tăng theo bình phương; $T$ tăng gấp 10 là xấu. Đọc cạnh độ phức tạp lý thuyết viết trong báo cáo xem có khớp không.
 
-Thời gian cập nhật tập đường Yen (`path_set_time`, D24) **không** nằm trong $T_{\text{feas}}$ mà được ghi thành cột riêng theo $K$, vì ở $K$ lớn riêng phần này đã vượt 30 giây.
+Thời gian cập nhật tập đường Yen (`path_set_time`, D24) **không** nằm trong $T_{\text{feas}}$ và **không bị giới hạn** (cho phép dài thoải mái, kể cả vượt 30 giây ở $K$ lớn), nhưng **phải báo cáo** thành cột riêng và bảng theo $K$.
+
+**Lời giải ban đầu S₀ ở $K$ lớn (đề xuất 2026-11-09).** S₀ chỉ tính một lần cho mỗi mức $K$ rồi lưu file, nên được phép tốn thời gian: chạy `milp` với giới hạn thời gian rộng (ví dụ 10 phút). Nếu MILP chưa ra lời giải khả thi trong giới hạn đó thì dùng B1 (greedy) làm S₀ cho mức $K$ ấy. Mọi thuật toán của mức $K$ đó xuất phát từ cùng S₀. Báo cáo ghi rõ mức nào dùng S₀ từ MILP, mức nào từ B1.
 
 Phải xem cùng FFR và `NR`: thuật toán chạy nhanh ở $K$ lớn nhưng thường không tìm được lời giải khả thi thì không được coi là mở rộng tốt. Chỉ tính tỉ lệ $T$ giữa hai mức mà thuật toán còn đạt phần lớn lượt đo ở cả hai, vì lượt `NR` bị chặn ở 30 giây làm thời gian trông tăng chậm giả.
 
