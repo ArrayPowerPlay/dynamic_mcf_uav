@@ -31,13 +31,12 @@ Kết quả có ý nghĩa thống kê về Gap chỉ hỗ trợ kết luận v�
 | B2 | Repair-only | Đã cài; kiểm tra phần tìm kiếm có đóng góp ngoài sửa cục bộ |
 | B3 | GA từ đầu | Đã cài; kiểm tra lợi ích của khởi tạo từ lời giải cũ |
 | MILP | MILP từ đầu | Đã cài; baseline tối ưu tổ hợp trong tập đường ứng viên |
-| B4-fix | Giữ phần lời giải cũ còn phù hợp, giải MILP cho phần còn lại | Đã cài; baseline mạnh cho sửa cục bộ |
-| B4-churn | MILP có phạt đổi đường | Đã cài; baseline cho đánh đổi cost–churn |
+| B4 `churn` | MILP có phạt đổi đường | Đã cài; baseline cho đánh đổi cost–churn |
 | B5 | Sửa rồi leo đồi | Đã đồng ý về hướng, chưa cài; đưa vào nếu hoàn tất trước khi khóa thiết kế |
 
 **LP chỉ là cận dưới, không phải một thuật toán định tuyến khả dụng để xếp hạng cùng các thuật toán unsplittable.** MILP bị giới hạn thời gian và tập đường ứng viên; không gọi mọi kết quả của nó là nghiệm tối ưu toàn cục. Lưu trạng thái solver và fallback.
 
-Bộ so sánh chính đề xuất gồm WIR-GA và sáu baseline đã cài: B1, B2, B3, MILP, B4-fix, B4-churn. Nếu thêm B5, phải thêm trước khi xem kết quả test, cập nhật số phép so sánh và chạy đủ dữ liệu cho nó.
+Bộ so sánh chính đề xuất gồm WIR-GA và năm baseline: B2, B3, MILP, B4 `churn`, B5 (B1 ở phụ lục).
 
 ## 3. Thiết kế thực nghiệm
 

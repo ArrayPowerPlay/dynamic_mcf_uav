@@ -6,8 +6,7 @@ representable and churn is measured on the same footing). Capacity is ignored he
 on (network, demands, old_solution), never on the algorithm.
 
 The paths of one demand do not depend on the other demands, so a set may be built for a `subset` of the
-demands only (the others get no candidate). Algorithms that route only some demands (repair-only B2, B4
-mode "fix") use this to skip the Yen work for demands they keep; their paths are identical to the ones a
+demands only (the others get no candidate). Algorithms that route only some demands (repair-only B2) use this to skip the Yen work for demands they keep; their paths are identical to the ones a
 full build would give. Algorithms that may route any demand must reject such a partial set (`covers`).
 
 Config: configs/candidates.yaml.

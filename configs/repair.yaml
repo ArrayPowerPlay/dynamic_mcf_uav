@@ -1,2 +1,2 @@
-# Repair-only baseline B2 (src/algorithms/repair.py); also used by B4 mode "fix" (src/algorithms/milp_old.py)
+# Repair-only baseline B2 (src/algorithms/repair.py)
 evict_rule: largest   # which flow leaves an overloaded edge: largest | smallest_sufficient | most_edges | most_edges_sufficient
