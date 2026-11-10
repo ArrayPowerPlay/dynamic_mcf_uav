@@ -100,8 +100,7 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 
 | Thuật toán | Tham số | Nghĩa | Giá trị | Cách chọn | Trạng thái |
 |---|---|---|---|---|---|
-| B2 repair (`repair.yaml`) | `evict_rule` | Luồng nào bị đuổi khỏi cạnh quá tải | `largest` | Bản so bốn luật chạy ở cấu hình sự kiện cũ nên đã xóa; cần đo lại (`TASKS.md` V12). B4 `fix` dùng cùng luật | Chờ đo lại |
-| B4 (`milp_old.yaml`) | `mode` | `fix`: giữ đường cũ hợp lệ, giải phần còn lại; `churn`: giải lại tất cả với $\lambda\cdot$churn | `fix` | Code giữ cả hai chế độ, nhưng thí nghiệm chỉ chạy `churn` (gọi `mode="churn"` rõ ràng; `fix` bỏ khỏi thí nghiệm, `DECISION_LOG.md` mục 30) | Đã chốt (2026-11-08) |
+| B2 repair (`repair.yaml`) | `evict_rule` | Luồng nào bị đuổi khỏi cạnh quá tải | `largest` | Đã chốt giữ `largest` (2026-11-09). Bản so bốn luật chạy ở cấu hình sự kiện cũ nên đã xóa; đo lại là việc tùy chọn (`TASKS.md` V12). | Đã chốt, đo lại tùy chọn |
 | MILP, B4 (`milp.yaml`) | `mip_rel_gap` | Khoảng cách tương đối để HiGHS dừng và coi là tối ưu | $10^{-4}$ | Cố định (mặc định của HiGHS). Chỉ MILP và B4 dùng, nên thuộc nhóm C. "Tối ưu" của MILP là tối ưu trong tập đường chung | Đã chốt |
 | B3 GA (`ga.yaml`) | `pop_size` | Kích thước quần thể | $50$ | **Chỉnh** | Đề xuất |
 | | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (xác suất mỗi gen $=$ giá trị này $/K$) | $2$ | **Chỉnh** | Đề xuất |
@@ -169,10 +168,10 @@ Chạy trên **tập độ nhạy** (11 mạng, mục 5.1; gộp chung với abl
 | Tham số | Các mức | Mặc định |
 |---|---|---|
 | $\rho$ | $0{,}4 / 0{,}6 / 0{,}8$ | $0{,}4$ |
-| $\lambda$ (Pha 2) | $0 / 0{,}1 / 0{,}5 / 1 / 2$ lần chi phí trung bình một luồng | $1$ lần |
+| $\lambda$ (Pha 2) | $0 / 0{,}5 / 1 / 2$ lần chi phí trung bình một luồng | $1$ lần |
 | `k_paths` | $5 / 10 / 20$ | $10$ |
 | $M$ | $10\times$ và $100\times$ (một lần kiểm tra) | $10\times$ |
 
 ## 7. Còn mở
 
-Các việc còn chờ về siêu tham số (ngân sách, danh sách tập chỉnh/test, các giá trị "Đề xuất", $\lambda$, kiểm tra $M$, đo lại `evict_rule`) nằm ở `docs/project/TASKS.md`.
+Các việc còn chờ về siêu tham số (ngân sách, danh sách tập chỉnh/test, các giá trị "Đề xuất", $\lambda$, kiểm tra $M$; đo lại `evict_rule` là tùy chọn) nằm ở `docs/project/TASKS.md`.
