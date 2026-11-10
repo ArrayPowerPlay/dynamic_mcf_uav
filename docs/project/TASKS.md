@@ -9,7 +9,7 @@ Khác nhau giữa hai file:
 | `docs/project/TASKS.md` (file này) | Việc đang chờ: cần chốt, cần đo, cần cài |
 | `docs/project/DECISION_LOG.md` | Quyết định đã đưa ra và những gì đã làm, kèm lý do |
 
-Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
+Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-11 (B1, B2 cài lại trên lớp `Algorithm`; sửa V12, I18; thêm V15; xem `DECISION_LOG.md` mục 33); trước đó 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
 
 ## 1. Cần bạn chốt
 
@@ -29,7 +29,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| V12 | **Đo lại luật đuổi của B2** (`evict_rule`) ở cấu hình sự kiện hiện tại | Bản so cũ chạy ở cấu hình sự kiện cũ nên đã xóa. Chạy lại bằng `scripts/compare_evict_rules.py` |
+| V12 | **Đo lại luật đuổi của B2** (`evict_rule`) ở cấu hình sự kiện hiện tại | Bản so cũ chạy ở cấu hình sự kiện cũ nên đã xóa. `scripts/compare_evict_rules.py` đã bị xóa (commit `6107c45`), cần viết lại trên lớp `Repair`: đổi luật bằng `get_algorithm("repair", config={"evict_rule": ...})` |
 | V13 | **Chạy thử 1 mạng, 1 seed** để đo thời gian thật trước khi chỉnh GA | Cần cho D9 |
 | V4 | Số sự kiện thực hiện được khi chỉ yêu cầu các đầu cuối liên thông | Đã đo số sự kiện thực tế của toàn bộ kịch bản hiện tại (`EVENTS_GENERATION.md` mục 7.2, chấp nhận ít sự kiện). Còn lại: chưa đo khi chỉ yêu cầu đầu cuối liên thông |
 | V5 | Số cầu và nút lá thay đổi thế nào sau khi bỏ nút (0, 0) | |
@@ -40,6 +40,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | V10 | Thí nghiệm riêng về "UAV tự ngắt" (nếu cần thêm bằng chứng) | Chỉ 5/26 mạng SNDlib và không mạng REPETITA nào có loại sự kiện này |
 | V11 | Vì sao `Roedunet#2` ghi 1560 luồng trong `configs/network_split.yaml` nhưng chỉ còn 1524 sau `build_instance` | Chưa tìm hiểu (hoãn 2026-11-05). Có thể do bước làm sạch bỏ luồng; kiểm tra xem các mạng khác có lệch số luồng không |
 | V14 | **Đo khi chạy 7 tiến trình mỗi máy (giả định 8 lõi):** (a) thời gian một kịch bản chạy một mình so với lúc đầy tải, có lệch không; (b) RAM trên mạng lớn ($K \ge 1000$). Số lõi thật của 5 máy khác nhau | Cần trước khi chạy full; kèm V13 |
+| V15 | **`path_set_time` của sự kiện `congestion` lớn bất thường** | Thấy khi chạy thử B1, B2 2026-11-11 (abilene, medium, seed 0): khoảng 3,6–4,7 s với `congestion` so với khoảng 0,015 s với `link_failure`. Cột này đo `update_candidates` trong `run.py`, không thuộc thuật toán. Chưa điều tra |
 
 ## 3. Cần cài đặt
 
@@ -53,7 +54,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |
-| I18 | Cài baseline B5 (sửa rồi leo đồi), mô tả ở `docs/methods/BASELINE.md` mục 7 | Bạn đồng ý 2026-11-05 (D17); cài ở phiên khác |
+| I18 | Cài baseline B5 (sửa rồi leo đồi), mô tả ở `docs/methods/BASELINE.md` mục 7 | Bạn đồng ý 2026-11-05 (D17); cài ở phiên khác. Điểm xuất phát (nghiệm B2) dựng bằng `repair.keep_old` + `repair.route_unrouted`; bước gỡ rồi đặt lại một luồng dùng `greedy.greedy_route(order=[k], base=...)` |
 | I20 | Chuyển MILP và B4 sang `highspy` để warm start thật (đưa lời giải greedy / B2 cho solver) | `highspy` đã thêm 2026-11-05 (D18); bạn để sau |
 | I21 | Tăng tốc dựng tập đường, dùng chung cho mọi thuật toán (D21): lưu tập đường ở mạng lúc đầu một lần cho mỗi instance; sau mỗi sự kiện chỉ tính lại Yen cho luồng có đường ứng viên đi qua cạnh/nút bị mất | Đã chốt 2026-11-05 (`DECISION_LOG.md` mục 22). **Đã cài 2026-11-07:** `update_candidates` + test khớp dựng lại, D24 trong `solve`, cột `path_set_time` trong bộ chạy. Còn lại: đo lợi ích trên mạng lớn (trên Abilene gần như không nhanh hơn). Yêu cầu gốc, cần test: kết quả giống hệt dựng lại từ đầu. Cách tính thời gian đã chốt (D24, mục 23): thời gian cập nhật tập đường ghi ở cột riêng, không trừ vào 30 s; cần thêm cột này vào CSV kết quả |
 | I8 | Viết các giả định và hạn chế vào báo cáo (U7) | Danh sách ở `docs/project/LIMITATIONS.md` và `docs/datasets/DATA_PREPARATION.md` mục 7 |
