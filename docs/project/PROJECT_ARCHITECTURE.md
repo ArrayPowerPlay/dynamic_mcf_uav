@@ -59,9 +59,9 @@ dynamic_mcf_uav/
 ├── src/
 │   ├── core/                 mô hình bài toán + chấm điểm (đã có): network, uav, paths, candidates, lp, evaluate, utils, loaders/
 │   ├── events/               sinh và áp dụng sự kiện (đã có): generator, store
-│   ├── algorithms/           baseline và thuật toán đề xuất: base.py (lớp Algorithm + registry, đã có); các baseline (milp, greedy, ga_scratch, repair, milp_old) và wir_ga.py do thành viên cài
+│   ├── algorithms/           baseline và thuật toán đề xuất: base.py (lớp Algorithm + registry), greedy.py (B1), repair.py (B2) đã có; các baseline còn lại (milp, ga_scratch, milp_old, B5) và wir_ga.py do thành viên cài
 │   └── experiments/          instances.py + run.py (đã có); thống kê, vẽ hình (chưa làm)
-├── tests/                    pytest: test_core.py, test_lp.py, test_events.py, test_candidates.py, test_algorithm_base.py, test_experiments.py, test_evaluate_reference.py (+ dummy_algo.py: thuật toán giả cho test)
+├── tests/                    pytest: test_core.py, test_lp.py, test_events.py, test_candidates.py, test_algorithm_base.py, test_algorithm_contract.py, test_experiments.py, test_evaluate_reference.py, test_greedy.py, test_repair.py (+ dummy_algo.py: thuật toán giả cho test)
 ├── results/                  kết quả thô CSV: results/<tên>_<giờ>/<dataset>/<instance>/<mức>_seed<k>.csv (mỗi kịch bản một file, không ghi đè)
 ├── figures/                  hình (thư mục rỗng)
 └── docs/                     tài liệu
@@ -120,8 +120,10 @@ Mọi thuật toán kế thừa lớp trừu tượng `Algorithm` (`base.py`) v�
 | `TracePoint(t, objective, feasible, n_dropped)` | Lời giải tốt nhất tại thời điểm `t` (giây kể từ lúc bắt đầu `_solve`). |
 | `@register("tên")`, `get_algorithm(tên, seed)`, `available_algorithms()` | Đăng ký và tạo thuật toán theo tên. Mọi module trong `src/algorithms/` được tự import nên không cần khai báo ở nơi khác. |
 | `example_cheapest_fit.py` | Thuật toán mẫu (đường rẻ nhất còn chỗ), dùng làm khuôn để copy. |
+| `greedy.py` (B1, tên `greedy`) | `greedy_route(network, demands, cands, fit_tol, order, base)`: xếp luồng theo $d_k$ giảm dần (hoặc theo `order`), mỗi luồng vào đường rẻ nhất mà mọi cạnh còn `load + d <= capacity·(1 − fit_tol)`, không có thì bỏ; `base` là các đường giữ cố định, chiếm sức chứa trước. Lớp `Greedy` gọi nó với `base=None` (giải từ đầu). Config `configs/greedy.yaml` (`fit_tol`). |
+| `repair.py` (B2, tên `repair`) | Hàm module dùng lại cho B4, B5: `keep_old(network, demands, old_solution, rule) -> (kept, stats)` (bước 1–2: giữ đường cũ còn hợp lệ, gọi `evict_overloaded` gỡ quá tải theo `evict_rule`; không sửa đầu vào), `unrouted(kept)` (chỉ số luồng chưa có đường), `route_unrouted(network, demands, kept, cands, fit_tol)` (bước 3: `greedy_route` với `base = kept`; báo lỗi nếu tập đường không phủ các luồng cần xếp). Lớp `Repair` đặt `needs_full_candidates = False`, đọc `fit_tol` từ `configs/greedy.yaml` một lần trong `__init__`. Config `configs/repair.yaml` (`evict_rule`). |
 
-**Trạng thái.** Các baseline (MILP, B1 greedy, B2 repair-only, B3 GA từ đầu, B4 MILP biết lời giải cũ, B5, WIR-GA) **chưa có trong code**: mã cũ dạng hàm `solve(...)` đã xóa và sẽ được cài lại trên lớp `Algorithm` (do thành viên nhóm). Thiết kế của chúng: `docs/methods/BASELINE.md`. Mã cũ còn trong lịch sử git (commit `0625300`). `configs/{milp,greedy,ga,repair,milp_old}.yaml` giữ nguyên để dùng lại.
+**Trạng thái (2026-11-11).** B1 greedy và B2 repair-only **đã cài lại** trên lớp `Algorithm` (`DECISION_LOG.md` mục 33). Các baseline còn lại (MILP, B3 GA từ đầu, B4 MILP biết lời giải cũ, B5, WIR-GA) **chưa có trong code**: mã cũ dạng hàm `solve(...)` đã xóa và sẽ được cài lại trên lớp `Algorithm` (do thành viên nhóm). Thiết kế của chúng: `docs/methods/BASELINE.md`. Mã cũ còn trong lịch sử git (commit `0625300`). `configs/{milp,greedy,ga,repair,milp_old}.yaml` giữ nguyên để dùng lại.
 
 ## 4. Sinh sự kiện (`src/events/`)
 
@@ -145,7 +147,7 @@ Chi tiết đầy đủ: `docs/events/EVENTS_GENERATION.md`; từng sự kiện 
 
 ## 6. Kiểm thử
 
-`tests/test_core.py` (pytest) kiểm tra: số nút/link/demand của abilene, tính tái lập của `build_instance`, các ca của `evaluate` (hợp lệ, quá tải, bỏ luồng, đường sai, churn, cạnh đã chết), Yen trả đúng thứ tự, `make_rng` và `EvalCounter`. `tests/test_lp.py` kiểm tra LP (giá trị, tách luồng, van xả, cận dưới). `tests/test_events.py` kiểm tra bộ sinh sự kiện và file kịch bản, kể cả thư mục `rho<rho>` (chi tiết ở `docs/events/EVENTS_GENERATION.md` mục 7). `tests/test_candidates.py`: thứ tự cost, chèn đường cũ, luồng không có đường, dựng theo tập con, cập nhật tăng dần. `tests/test_network_split.py`: chia mạng theo D31 và vị trí file kịch bản. `tests/test_evaluate_reference.py`: `evaluate` trùng từng bit với bản cũ. `tests/test_algorithm_base.py`: lớp `Algorithm` và registry (kết quả `solve()`, `params` bắt buộc, tên lạ, tên trùng, tập đường một phần) dùng thuật toán giả `tests/dummy_algo.py`. `tests/test_experiments.py`: runner trên một kịch bản nhỏ (số dòng, đủ cột, `forced_churn + voluntary_churn = churn`). Test của các baseline sẽ do người cài viết cùng thuật toán. Tổng 60 test.
+`tests/test_core.py` (pytest) kiểm tra: số nút/link/demand của abilene, tính tái lập của `build_instance`, các ca của `evaluate` (hợp lệ, quá tải, bỏ luồng, đường sai, churn, cạnh đã chết), Yen trả đúng thứ tự, `make_rng` và `EvalCounter`. `tests/test_lp.py` kiểm tra LP (giá trị, tách luồng, van xả, cận dưới). `tests/test_events.py` kiểm tra bộ sinh sự kiện và file kịch bản, kể cả thư mục `rho<rho>` (chi tiết ở `docs/events/EVENTS_GENERATION.md` mục 7). `tests/test_candidates.py`: thứ tự cost, chèn đường cũ, luồng không có đường, dựng theo tập con, cập nhật tăng dần. `tests/test_network_split.py`: chia mạng theo D31 và vị trí file kịch bản. `tests/test_evaluate_reference.py`: `evaluate` trùng từng bit với bản cũ. `tests/test_algorithm_base.py`: lớp `Algorithm` và registry (kết quả `solve()`, `params` bắt buộc, tên lạ, tên trùng, tập đường một phần) dùng thuật toán giả `tests/dummy_algo.py`. `tests/test_experiments.py`: runner trên một kịch bản nhỏ (số dòng, đủ cột, `forced_churn + voluntary_churn = churn`). `tests/test_algorithm_contract.py`: test hợp đồng tự chạy cho mọi thuật toán đã đăng ký (`docs/guide/ALGORITHM_GUIDE.md` mục 6.1). `tests/test_greedy.py`, `tests/test_repair.py`: B1, B2 và các hàm `greedy_route`, `keep_old`, `route_unrouted`, `evict_overloaded`. Test của các baseline khác sẽ do người cài viết cùng thuật toán. Tổng 126 test (2026-11-11).
 
 Chạy: `uv run pytest`.
 
@@ -155,7 +157,7 @@ Chạy: `uv run pytest`.
 |---|---|
 | Chọn mạng REPETITA | Loader đã viết; D20b đã chốt (25 / 30 / 10) và `select_repetita.py` đã chạy đầy đủ, ghi 65 mạng vào `SELECTION.json`. Đã dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
 | Kịch bản cho REPETITA | `SELECTION.json` đã có (65 mạng); chưa sinh file kịch bản (`make_scenarios.py --dataset topology_zoo --n-seeds 20`) |
-| Cài các baseline trên lớp `Algorithm` | MILP, B1 greedy, B2 repair-only, B3 GA từ đầu, B4 MILP biết lời giải cũ, B5, rồi thuật toán đề xuất WIR-GA. Thiết kế: `docs/methods/BASELINE.md`; `initial_algorithm` trong `configs/experiments.yaml` đang là `milp` nên cần MILP trước khi chạy lưới thật. |
+| Cài các baseline trên lớp `Algorithm` | B1 greedy, B2 repair-only đã xong (2026-11-11). Còn: MILP, B3 GA từ đầu, B4 MILP biết lời giải cũ, B5, rồi thuật toán đề xuất WIR-GA. B4 và B5 dùng lại `keep_old`, `route_unrouted` của `repair.py`. Thiết kế: `docs/methods/BASELINE.md`; `initial_algorithm` trong `configs/experiments.yaml` đang là `milp` nên cần MILP trước khi chạy lưới thật. |
 | Kịch bản ρ = 0,6 và 0,8 (tập độ nhạy), kịch bản scalability (các mức K lồng nhau của `brain`) | ρ = 0,6 / 0,8: có script `make_scenarios.py --rho`; scalability: chưa có code sinh |
 | Cấu hình output cho tuning / sensitivity / scalability | Đề xuất `results/<thí nghiệm>/<run>/<biến thể>/...` cùng cột `experiment`, `variant`, `variant_params`; chưa cài (chờ chốt). Thí nghiệm chính hiện ghi `results/<tên>_<giờ>/<dataset>/<instance>/<mức>_seed<k>.csv` |
 | Thống kê, vẽ hình (`src/experiments/`) | `instances.py` và `run.py` đã có; kiểm định thống kê, bảng tổng hợp và hình chưa làm |

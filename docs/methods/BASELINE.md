@@ -147,7 +147,7 @@ $$\mathrm{Gap}\,(\%) = 100 \cdot \frac{F - LB}{LB}$$
 2. Lặp: chọn một luồng (kể cả luồng đang bị bỏ), gỡ nó khỏi đường hiện tại, rồi đặt lại vào đường ứng viên tốt nhất còn đủ chỗ. Nếu mục tiêu không tệ hơn (có tính $\lambda \cdot$ churn) thì giữ thay đổi; ngược lại hoàn lại.
 3. Dừng khi một vòng không còn cải thiện, hoặc hết ngân sách (số lần chấm điểm hoặc thời gian).
 
-Dùng đúng tập đường ứng viên và đúng ngân sách như WIR-GA. Phần lớn có sẵn: `greedy_route(base=...)` và hàm `evaluate` chung.
+Dùng đúng tập đường ứng viên và đúng ngân sách như WIR-GA. Phần lớn có sẵn: `keep_old` và `route_unrouted` (bước sửa của B2), `greedy_route(order=..., base=...)` (đặt lại một luồng) và hàm `evaluate` chung.
 
 **Điểm mạnh (dự kiến).** Rất rẻ và đơn giản; luôn khả thi nếu chỉ chấp nhận thay đổi khả thi; có tính anytime; không thay đổi đường cho luồng mà việc đổi không có lợi.
 
