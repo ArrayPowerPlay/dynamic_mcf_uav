@@ -417,3 +417,10 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Bỏ bước 1 của D27 (Chốt):** $\rho = 0{,}4$ giữ nguyên, không kiểm tra lại trên tập chỉnh (tập chỉnh chưa có kịch bản $\rho = 0{,}6$ và $0{,}8$; $\rho$ đã có độ nhạy riêng). Ghi vào hạn chế của báo cáo. Pha tuning còn hai bước: (1) lưới GA, (2) tham số riêng của WIR-GA và B5.
 - **S₀ riêng cho từng `k_paths` (Chốt):** biến thể `k5`, `k20` có S₀ tính riêng ở k tương ứng (chỉ tập độ nhạy, thêm 22 lần giải MILP một lần).
 - **B4 `fix`:** đã xóa khỏi `BASELINE.md`. Code vẫn còn chế độ này (D30), chỉ không dùng trong thí nghiệm.
+
+## 34. Cập nhật 2026-11-13: MILP baseline cài lại trên lớp `Algorithm`
+
+- **Đã làm** (155 test qua, gồm 17 test MILP và contract test cho cả 4 thuật toán): `src/algorithms/milp.py` (tên `milp`). Kế thừa `Algorithm`, viết `_solve`, gọi `self.score` một lần, đọc `mip_rel_gap`, `time_limit`, `fit_tol` từ `self.config` (`configs/milp.yaml`), đọc `greedy_fit_tol` từ `Greedy.default_config()` một lần trong `__init__`.
+- **Hàm dùng chung (Chốt):** giữ `solve_model(...)` và `_enforce_capacity(...)` ở mức module để B4 (`milp_old.py`) tái sử dụng.
+- **MIP start emulation (D15 mục 8):** chạy `greedy_route` trước, tính thời gian còn lại cho HiGHS; nếu không có incumbent hoặc hết giờ thì fallback về greedy (`meta["fallback"] = "greedy"`); so sánh nghiệm MILP và greedy theo luật Deb (khả thi trước, rồi objective) để chọn nghiệm tốt hơn (`meta["picked"]` là `"milp"` hoặc `"greedy"`).
+- **Config:** `configs/experiments.yaml` thêm `milp` vào `algorithms: [greedy, repair, milp]`. `initial_algorithm: milp` hoạt động trực tiếp từ registry mà không cần ghi đè `--initial-algorithm greedy`.
