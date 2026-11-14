@@ -1,8 +1,8 @@
-# Biểu diễn đường đi (D2)
+# Biểu diễn đường đi (D2, D32)
 
-Tài liệu này mô tả chi tiết cách project biểu diễn đường đi của mỗi luồng. Quyết định chốt ngày 2026-10-27 (D2, xem `docs/project/DECISION_LOG.md`), bổ sung ngày 2026-11-04 về cách chạy chuỗi sự kiện (mục 7).
+Tài liệu này mô tả chi tiết cách project biểu diễn đường đi của mỗi luồng. Quyết định chốt ngày 2026-10-27 (D2, xem `docs/project/DECISION_LOG.md`), bổ sung ngày 2026-11-04 về cách chạy chuỗi sự kiện (mục 7). **Sửa ngày 2026-11-14 (D32):** đường cũ chỉ được chèn cho thuật toán *dùng* lời giải cũ (B2, B4, B5, WIR-GA); thuật toán giải từ đầu (B1, MILP từ đầu, B3) nhận danh sách Yen thuần.
 
-> **Điều cần nhớ nhất:** việc dựng danh sách đường **không phụ thuộc thuật toán**. Hàm dựng danh sách không biết thuật toán nào đang gọi; mọi thuật toán nhận danh sách từ cùng một hàm và chỉ được *chọn* trong danh sách đó, không được thêm hay bớt đường. Chi tiết ở mục 4.
+> **Điều cần nhớ nhất:** Mọi thuật toán chọn trong cùng một **nền Yen** (K=10 đường rẻ nhất, giống hệt nhau). Hàm dựng danh sách không biết tên thuật toán; nó chỉ nhận `old_solution` hay không. **Thuật toán dùng lời giải cũ** (B2, B4, B5, WIR-GA) nhận thêm đường cũ của chính mình; **thuật toán giải từ đầu** (B1, MILP từ đầu, B3) nhận danh sách Yen thuần, không thấy lời giải cũ. Chi tiết ở mục 4.
 
 Code liên quan: `src/core/paths.py` (Yen), `src/core/candidates.py` (dựng và chèn đường cũ), cấu hình `configs/candidates.yaml`.
 
@@ -22,13 +22,15 @@ Code liên quan: `src/core/paths.py` (Yen), `src/core/candidates.py` (dựng và
 
 Với luồng $k$ sau một sự kiện, $\Pi_k$ gồm hai phần xếp nối tiếp:
 
-1. **Phần Yen.** Tối đa `k_paths` (mặc định 10) đường đơn rẻ nhất từ $s_k$ tới $t_k$, xếp theo chi phí tăng dần. Tính bằng `networkx.shortest_simple_paths` (thuật toán Yen) trên đồ thị **còn dùng được** sau sự kiện, trọng số là chi phí cạnh. Một cạnh còn dùng được khi nó chưa bị xóa, hai đầu còn sống và dung lượng còn lớn hơn 0 (cạnh có dung lượng 0 coi như đã mất; `Network.usable_mask`). **Mức dung lượng so với tải không được xét** ở bước này (cạnh chỉ còn 40% dung lượng vẫn được giữ): một đường rẻ nhưng nghẽn vẫn có mặt trong danh sách; việc tránh nghẽn là việc của thuật toán chọn.
-2. **Đường cũ chèn thêm** (khi `inject_old_path: true`). Nếu lời giải cũ có đường cho luồng $k$, đường đó vẫn là đường đơn hợp lệ trên mạng mới, và Yen chưa liệt kê nó, thì nó được thêm vào **cuối** danh sách. Mục đích: lời giải cũ luôn biểu diễn được, nên thuật toán sửa lời giải cũ và số đo churn luôn có nghĩa.
+1. **Phần Yen.** `k_paths` (mặc định 10) đường đơn rẻ nhất từ $s_k$ tới $t_k$ (ít hơn nếu mạng không đủ đường), xếp theo chi phí tăng dần. **Hòa ở hạng cuối thì lấy hết (2026-11-13):** mọi đường có chi phí bằng đường hạng $k$ đều được giữ, nên phần Yen có thể dài hơn `k_paths`. Hai chi phí coi là hòa khi sai khác tương đối dưới $10^{-9}$. Nhờ vậy danh sách không phụ thuộc việc Yen tình cờ xếp đường nào trước trong nhóm hòa. Tính bằng `networkx.shortest_simple_paths` (thuật toán Yen) trên đồ thị **còn dùng được** sau sự kiện, trọng số là chi phí cạnh. Một cạnh còn dùng được khi nó chưa bị xóa, hai đầu còn sống và dung lượng còn lớn hơn 0 (cạnh có dung lượng 0 coi như đã mất; `Network.usable_mask`). **Mức dung lượng so với tải không được xét** ở bước này (cạnh chỉ còn 40% dung lượng vẫn được giữ): một đường rẻ nhưng nghẽn vẫn có mặt trong danh sách; việc tránh nghẽn là việc của thuật toán chọn.
+2. **Đường cũ chèn thêm** (khi `inject_old_path: true` **và** thuật toán dùng lời giải cũ, D32; thuật toán giải từ đầu không có phần này). Nếu lời giải cũ có đường cho luồng $k$, đường đó vẫn là đường đơn hợp lệ trên mạng mới, và Yen chưa liệt kê nó, thì nó được thêm vào **cuối** danh sách. Mục đích: lời giải cũ luôn biểu diễn được, nên thuật toán xuất phát từ lời giải cũ luôn giữ lại được đường cũ.
 
 Trường hợp đặc biệt:
 - Nguồn hoặc đích đã chết, hoặc không còn đường nối: $\Pi_k$ rỗng ($n_k = 0$). Luồng đó chỉ có thể bị bỏ.
 - Có `subset` (mục 5): luồng ngoài `subset` có danh sách rỗng nhưng điều này **không** có nghĩa là không tới được.
 - Đường cũ đã hỏng (đi qua cạnh chết) thì không được chèn.
+
+Ví dụ hòa: Nếu đường hạng 10 và hạng 11 cùng chi phí thì cả hai vào danh sách, phần Yen có 11 đường (nếu hạng 12 cũng hòa thì 12, và tiếp tục như vậy).
 
 Ví dụ: luồng $k$ có $s=A$, $t=D$; Yen cho 3 đường $P_1,P_2,P_3$ (rẻ → đắt). Đường cũ của nó là $P_7$, nằm ngoài top-10 nhưng vẫn hợp lệ. Khi đó $\Pi_k = (P_1,P_2,P_3,P_7)$ và $n_k = 4$. Nếu đường cũ chính là $P_2$ thì không chèn, $\Pi_k = (P_1,P_2,P_3)$.
 
@@ -38,46 +40,54 @@ Mọi thuật toán chỉ cần biết: luồng $k$ chọn chỉ số $i \in \{0
 
 | Thuật toán | Cách chọn trong $\Pi_k$ |
 |---|---|
-| MILP từ đầu, B4 | Biến nhị phân $x_{k,i}$: luồng $k$ dùng đường $i$. Ràng buộc: mỗi luồng chọn tối đa một đường; tải mỗi cạnh $\le u_e$ |
-| Greedy (B1) | Xếp luồng giảm dần theo $d_k$, lấy đường rẻ nhất còn đủ chỗ trên mọi cạnh |
+| MILP từ đầu (Yen thuần), B4 (Yen + đường cũ) | Biến nhị phân $x_{k,i}$: luồng $k$ dùng đường $i$. Ràng buộc: mỗi luồng chọn tối đa một đường; tải mỗi cạnh $\le u_e$ |
+| Greedy (B1, Yen thuần) | Xếp luồng giảm dần theo $d_k$, lấy đường rẻ nhất còn đủ chỗ trên mọi cạnh |
 | Repair (B2) | Giữ đường cũ còn hợp lệ, định tuyến lại luồng hỏng bằng luật greedy |
-| GA (B3) | Nhiễm sắc thể $\mathbf g=(g_1,\dots,g_K)$, $g_k\in\{0,\dots,n_k-1\}$ là chỉ số đường; $g_k\ge n_k$ nghĩa là bỏ luồng |
-| WIR-GA (đề xuất, chưa làm) | Cùng kiểu mã hóa GA, dự kiến |
+| GA từ đầu (B3, Yen thuần) | Nhiễm sắc thể $\mathbf g=(g_1,\dots,g_K)$, $g_k\in\{0,\dots,n_k-1\}$ là chỉ số đường; $g_k\ge n_k$ nghĩa là bỏ luồng |
+| WIR-GA (đề xuất, chưa làm; Yen + đường cũ) | Cùng kiểu mã hóa GA, dự kiến |
 
-Hai hàm đổi qua lại giữa nhiễm sắc thể và lời giải: `_decode` và `_encode` trong `src/algorithms/ga_scratch.py`. Vì đường cũ luôn có trong danh sách, `_encode` (đổi lời giải cũ thành nhiễm sắc thể) không bao giờ không tìm thấy đường.
+Thuật toán GA cần hai phép đổi qua lại giữa nhiễm sắc thể và lời giải; chi tiết cài đặt do người cài GA chốt. Thuật toán dùng lời giải cũ (WIR-GA) có đường cũ trong danh sách nên đổi lời giải cũ thành nhiễm sắc thể không bao giờ không tìm thấy đường. GA từ đầu không dùng lời giải cũ.
 
-## 4. Vì sao việc dựng danh sách các luồng không phụ thuộc thuật toán
+## 4. Quy tắc dựng danh sách: hàm không biết tên thuật toán, chỉ biết có đường cũ hay không
 
 Hàm `build_candidates(network, demands, k_paths, old_solution, inject_old_path, subset)` chỉ nhận **ba dữ kiện của bài toán** và hai tham số cấu hình dùng chung:
 
 - `network`: mạng sau sự kiện.
 - `demands`: danh sách luồng.
-- `old_solution`: lời giải ngay trước sự kiện.
+- `old_solution`: lời giải ngay trước sự kiện. Nơi gọi chỉ truyền nó cho thuật toán dùng lời giải cũ (`Algorithm.uses_old_solution = True`); thuật toán giải từ đầu gọi với `old_solution=None` (D32).
 - `k_paths`, `inject_old_path`: đọc từ `configs/candidates.yaml`, không có bản riêng cho từng thuật toán.
 
 Hàm **không nhận tên thuật toán, ngân sách, hạt giống ngẫu nhiên hay bất kỳ tham số nào của thuật toán**, và quy trình là tất định. Hệ quả:
 
 1. **Cùng đầu vào thì cùng đầu ra.** Hai thuật toán gọi hàm với cùng ba dữ kiện nhận về hai danh sách giống hệt nhau, từng đường, từng thứ tự.
-2. **Thuật toán không được sửa danh sách.** Thuật toán chỉ chọn chỉ số; không thêm đường (kể cả đường "tốt hơn" nó tự tìm ra), không bớt đường.
-3. **Thuật toán giải từ đầu cũng nhận đường cũ.** MILP và GA từ đầu cũng có đường cũ trong danh sách; chúng chỉ không *ưu tiên* nó. Nhờ vậy so sánh công bằng và churn đo trên cùng một tập.
-4. **Thời gian dựng danh sách tính riêng, không trừ vào `time_limit`** (D24, chốt 2026-11-05, áp cho mọi thí nghiệm; ghi ở cột riêng như `path_set_time`). Thuật toán nào cũng dùng chung danh sách nên chi phí dựng giống nhau. *Code đã theo (2026-11-07):* `solve` của mọi thuật toán không còn cộng `CandidateSet.build_time` vào `runtime` và `time_limit` (cả khi tập đường được truyền vào lẫn khi thuật toán tự dựng). Thời gian dựng vẫn có trong `meta["cand_time"]`; cột `path_set_time` trong CSV sẽ do `src/experiments/` ghi (chưa làm).
+2. **Thuật toán giải từ đầu không nhận đường cũ (D32, 2026-11-14).** B1, MILP từ đầu và B3 chỉ nhận danh sách Yen thuần, đúng nghĩa "giải lại từ đầu": không dùng lời giải cũ, kể cả gián tiếp qua danh sách. Thuật toán dùng lời giải cũ (B2, B4, B5, WIR-GA) nhận thêm đường cũ của chính mình, vì việc được dùng lời giải cũ chính là thứ ta kiểm chứng. "Công bằng" nghĩa là cùng nền Yen, cùng ngân sách, cùng hàm chấm điểm; không có nghĩa thông tin đầu vào giống hệt nhau. Hệ quả cho churn: nếu đường cũ của một luồng còn hợp lệ nhưng nằm ngoài top-10 Yen thì thuật toán giải từ đầu không chọn được nó, và việc đổi đường đó vẫn được tính vào churn (tự nguyện, vì đường cũ còn dùng được). Đây là hành vi thật của giải lại từ đầu.
+3. **Thời gian dựng danh sách tính riêng, không trừ vào `time_limit`** (D24, chốt 2026-11-05, áp cho mọi thí nghiệm; ghi ở cột riêng như `path_set_time`). Phần Yen dùng chung cho mọi thuật toán nên chi phí dựng giống nhau. *Code đã theo (2026-11-07):* `solve` của mọi thuật toán không còn cộng `CandidateSet.build_time` vào `runtime` và `time_limit` (cả khi tập đường được truyền vào lẫn khi thuật toán tự dựng). Thời gian dựng vẫn có trong `meta["cand_time"]`; cột `path_set_time` trong CSV sẽ do `src/experiments/` ghi (chưa làm).
 
 Hệ quả cho báo cáo: kết quả "tối ưu" của MILP là tối ưu **trong tập đường này** ($k$\_paths $=10$), không phải tối ưu thật của bài toán. Mạng đông có thể cần nhiều hơn 10 đường mỗi luồng. $K$ được quét ở thí nghiệm độ nhạy.
 
 ### Lưu ý: phụ thuộc gián tiếp qua `old_solution`
 
-Quy tắc "không phụ thuộc thuật toán" nói về **cách dựng**. Giá trị `old_solution` đưa vào lại do chuỗi chạy của từng thuật toán sinh ra (mục 7). Vì vậy ở sự kiện thứ hai trở đi:
+Phần Yen không phụ thuộc thuật toán. Phần đường cũ phụ thuộc hai điều: thuật toán có dùng lời giải cũ không (D32), và `old_solution` do chuỗi chạy riêng của từng thuật toán sinh ra (mục 7). Vì vậy:
 
-- **Phần Yen** (đến 10 đường): giống hệt nhau giữa mọi thuật toán, vì chỉ phụ thuộc mạng và luồng.
-- **Phần đường cũ chèn thêm**: có thể khác nhau, vì mỗi thuật toán có lời giải cũ riêng. Chỉ có tác dụng khi đường cũ nằm **ngoài** top-10 Yen; nếu nó đã nằm trong top-10 thì chèn không đổi gì.
+- **Phần Yen** (10 đường cộng các đường hòa ở hạng 10): giống hệt nhau giữa mọi thuật toán, vì chỉ phụ thuộc mạng và luồng.
+- **Phần đường cũ chèn thêm**: chỉ có ở thuật toán dùng lời giải cũ, và khác nhau giữa chúng từ sự kiện thứ hai trở đi vì mỗi thuật toán có lời giải cũ riêng. Chỉ có tác dụng khi đường cũ nằm **ngoài** top-10 Yen; nếu nó đã nằm trong top-10 thì chèn không đổi gì.
 
-Đây là độ lệch nhỏ và đã chấp nhận (mục 7); báo cáo cần ghi lại. Có thể đo độ lệch bằng `CandidateSet.n_injected` (số đường cũ phải chèn thêm).
+Đây là độ lệch có chủ ý (D32) và độ lệch nhỏ giữa các thuật toán dùng lời giải cũ (mục 7); báo cáo cần ghi lại. Có thể đo độ lệch bằng `CandidateSet.n_injected` (số đường cũ phải chèn thêm).
 
 ## 5. Danh sách cho một tập con luồng
 
-Đường Yen của một luồng không phụ thuộc luồng khác. Vì vậy `build_candidates(..., subset=...)` chỉ chạy Yen cho các luồng trong `subset`, và các đường nhận được **giống hệt** bản đầy đủ. Dùng cho thuật toán chỉ định tuyến một phần luồng (B2, B4 chế độ `fix`) để tiết kiệm thời gian.
+Hình dung mỗi luồng là một xe cần chọn đường đi. Mỗi xe có một danh sách đường ứng viên (mục 2), và mỗi đường chở được số xe có hạn.
 
-Quy tắc an toàn: thuật toán có thể định tuyến bất kỳ luồng nào (greedy, GA, MILP, B4 chế độ `churn`) phải từ chối tập con. Đó là việc của `require_full` trong `src/algorithms/base.py` và `CandidateSet.covers`. Điều này không phá quy tắc "mọi thuật toán chọn trong cùng một tập đường": tập con chỉ là bản cắt của tập đầy đủ.
+`subset` là tham số của `build_candidates`: danh sách chỉ số các xe (luồng) cần tính danh sách đường. Ví dụ `subset=[3, 17, 42]` thì chỉ tính cho luồng 3, 17, 42. Không truyền `subset` thì tính cho tất cả luồng. Mục đích là tiết kiệm thời gian khi chỉ vài luồng bị hỏng.
+
+**Ai dùng `subset`?**
+
+- **B2 dùng.** B2 cho xe đang đi đường ổn tiếp tục đi, chỉ đổi đường cho xe bị chặn. Nên B2 chỉ cần danh sách của các xe bị chặn.
+- **Greedy, GA, MILP, B4 không dùng.** Chúng xếp lại mọi xe từ đầu để tìm cách đi tốt nhất cho cả đội. Có thể xe A đang ổn, nhưng cho A đổi đường lại nhường chỗ được cho xe B và giảm tổng chi phí. Muốn thử vậy thì phải có danh sách đường của A, dù A không hỏng.
+
+**Vì sao phải báo lỗi?** Luồng ngoài `subset` có danh sách rỗng, nghĩa là "chưa tính", không phải "không có đường". Nếu Greedy/GA/MILP/B4 nhận danh sách rỗng, chúng hiểu nhầm là luồng đó không có đường và bỏ luồng oan, kết quả sai mà không báo lỗi. Nên chúng từ chối `subset` (`require_full` trong `src/algorithms/base.py`, `CandidateSet.covers`).
+
+Danh sách của luồng nằm trong `subset` **giống hệt** khi tính cho tất cả luồng, vì đường của luồng này không phụ thuộc luồng khác. Vì vậy dùng `subset` không làm B2 chọn trong tập đường khác với các thuật toán còn lại.
 
 ## 6. Khi nào sinh lại danh sách
 
@@ -98,11 +108,12 @@ Sự kiện 2:  B2 nhận S1(B2) → S2(B2)   GA nhận S1(GA) → S2(GA)
 
 Lý do chọn: câu hỏi của đề là sửa nhanh từ lời giải cũ có hơn giải lại từ đầu **trong một chuỗi liên tục** không. Chạy chuỗi riêng mô phỏng đúng hệ thống thật và cho thấy lỗi có tích lũy hay không. Cách còn lại (mọi thuật toán nhận chung một lời giải cũ ở mỗi bước) làm danh sách giống hệt nhau nhưng mất tính chuỗi, nên bị loại.
 
-Đánh đổi đã chấp nhận: phần đường cũ chèn thêm có thể khác nhau giữa các thuật toán (mục 4). Báo cáo cần ghi điều này. Lưu ý khi so sánh: ở sự kiện thứ hai trở đi, điểm xuất phát của mỗi thuật toán khác nhau, nên cần phân tích theo chuỗi (tích lũy qua 10 sự kiện) chứ không chỉ theo từng sự kiện rời.
+Đánh đổi đã chấp nhận: phần đường cũ chèn thêm có thể khác nhau giữa các thuật toán dùng lời giải cũ (mục 4). Báo cáo cần ghi điều này. Lưu ý khi so sánh: ở sự kiện thứ hai trở đi, điểm xuất phát của mỗi thuật toán khác nhau, nên cần phân tích theo chuỗi (tích lũy qua 10 sự kiện) chứ không chỉ theo từng sự kiện rời.
 
 ## 8. Hạn chế đã biết
 
 - $K$\_paths cố định làm kết quả MILP chỉ là tối ưu trong tập.
+- Lấy hết các đường hòa ở hạng $K$ làm danh sách có thể dài hơn $K$. Chi phí cạnh tỷ lệ với bình phương khoảng cách haversine nên hòa hiếm (đo trên abilene: 0 luồng có quá 10 đường). Nếu mạng có chi phí cạnh bằng nhau hàng loạt thì danh sách có thể phình to; khi đó cần xem lại (đo bằng `CandidateSet.counts()`).
 - Mạng rất đông luồng sinh danh sách chậm: `brain` (14.311 luồng) mất 92 s mỗi lần (đo 2026-11-04). Không dùng `brain` (D8, `DECISION_LOG.md` mục 19).
 - Cập nhật tăng dần (D21) đã cài ở `update_candidates` nhưng chưa được nối vào chương trình chạy thí nghiệm (chưa có), và chưa đo lợi ích trên mạng lớn.
 - Danh sách đầy đủ các hạn chế: `docs/project/LIMITATIONS.md` mục 4.
