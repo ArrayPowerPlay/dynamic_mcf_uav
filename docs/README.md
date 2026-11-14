@@ -6,7 +6,7 @@
 | | `DECISION_LOG.md` | Quyết định đã đưa ra và việc đã làm, kèm lý do |
 | | `TASKS.md` | Việc còn chờ: cần chốt, cần đo, cần cài |
 | | `LIMITATIONS.md` | Giả định và hạn chế |
-| `methods/` | `PATH_REPRESENTATION.md` | Biểu diễn đường đi (tập Yen K=10 + đường cũ) |
+| `methods/` | `PATH_REPRESENTATION.md` | Biểu diễn đường đi (nền Yen K=10; + đường cũ cho thuật toán dùng lời giải cũ, D32) |
 | | `BASELINE.md` | Các baseline (LP, MILP, B1–B5) |
 | | `HYPERPARAMETERS.md` | Siêu tham số nhóm A/B/C, quy trình chỉnh, tập chỉnh/test |
 | | `ALGORITHM_COMPARISON.md` | Cách so sánh thuật toán công bằng, số seed, chi phí chạy, khác biệt so với đề xuất của nhóm |

@@ -63,7 +63,7 @@ Trong đó:
 - $\mathrm{churn}(S_t,S_{t-1})$ = số luồng $k$ có $P_k^{t} \ne P_k^{t-1}$, tức là số luồng bị đổi đường; $\lambda \ge 0$ (với Pha 1, $\lambda = 0$).
 - $\mathrm{Drop}(S_t)$ là tập luồng bị bỏ, $M$ là hệ số phạt rất lớn cho mỗi đơn vị lưu lượng bị bỏ. $M'$ là hệ số phạt cho mỗi đơn vị vượt dung lượng (`drop_penalty` và `overload_penalty` trong code, hiện bằng nhau). Cả hai đủ lớn để lời giải cuối cùng vẫn phải hợp lệ ($\mathrm{overload}=0$) bất cứ khi nào có thể. Sự kiện không bao giờ làm chết nguồn hoặc đích và không làm mất liên thông một cặp nút còn liên thông, nên mọi luồng luôn còn ít nhất một đường; việc bỏ luồng chỉ là lối thoát khi thuật toán không tìm được lời giải thỏa dung lượng.
 - $S_t$ **hợp lệ** (feasible) khi mọi $P_k$ là đường đơn chỉ đi qua cạnh còn dùng được và $\mathrm{overload}=0$.
-- Biểu thức trên chính là `objective` do hàm `evaluate` tính, **càng nhỏ càng tốt**. Các thuật toán di truyền (nếu có) dùng nó làm fitness và ưu tiên các cá thể có fitness càng thấp càng tốt (với DEAP: khai báo trọng số `-1.0`). Cận dưới LP cũng là cận dưới của giá trị này.
+- Biểu thức trên chính là `objective` do hàm `evaluate` tính, **càng nhỏ càng tốt**. Các thuật toán di truyền (nếu có) dùng nó làm fitness. Cận dưới LP cũng là cận dưới của giá trị này.
 
 ## 3. Chuyển dataset thành mạng UAV
 
@@ -75,7 +75,7 @@ Cách chuyển dataset thành mô hình uav và các giả định: `docs/datase
 
 Chi tiết siêu tham số: `docs/methods/HYPERPARAMETERS.md`.
 
-> **Baseline.** Mọi thuật toán kế thừa lớp `Algorithm` (`src/algorithms/base.py`) và chọn đường trong một tập đường chung (Yen $K=10$ cộng đường cũ, quyết định D2). Đã cài lại trên lớp này: greedy (B1) và repair-only (B2) (2026-11-11). Chưa cài lại: MILP, GA từ đầu (B3), MILP biết lời giải cũ (B4), B5 và thuật toán đề xuất (WIR-GA); bản cũ dạng hàm còn trong git (commit `0625300`). Chi tiết: `docs/project/PROJECT_ARCHITECTURE.md` mục 3, `docs/project/DECISION_LOG.md` mục 32, 33.
+> **Baseline.** Mọi thuật toán kế thừa lớp `Algorithm` (`src/algorithms/base.py`) và chọn đường trong một tập đường chung (nền Yen $K=10$ giống nhau; thuật toán dùng lời giải cũ nhận thêm đường cũ, thuật toán giải từ đầu thì không; quyết định D2, D32). Đã cài lại trên lớp này: greedy (B1) và repair-only (B2) (2026-11-11). Chưa cài lại: MILP, GA từ đầu (B3), MILP biết lời giải cũ (B4), B5 và thuật toán đề xuất (WIR-GA); bản cũ dạng hàm còn trong git (commit `0625300`). Chi tiết: `docs/project/PROJECT_ARCHITECTURE.md` mục 3, `docs/project/DECISION_LOG.md` mục 32, 34.
 >
 > **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA (`src/core/loaders/repetita.py`) và script chọn mạng (`scripts/select_repetita.py`) đã cài; hiệu chuẩn $\rho$ dùng chung code với SNDlib. Số mạng REPETITA mỗi cỡ đã chốt (25 / 30 / 10, D20b) và `SELECTION.json` đã có 65 mạng. Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu code với thiết kế ở `docs/project/PROJECT_ARCHITECTURE.md` mục 3 và 7.
 
@@ -92,7 +92,7 @@ Chi tiết siêu tham số: `docs/methods/HYPERPARAMETERS.md`.
 ## 4. Cấu trúc
 
 ```
-configs/        uav.yaml, events.yaml, candidates.yaml, milp.yaml, greedy.yaml, ga.yaml, repair.yaml, milp_old.yaml
+configs/        uav.yaml, events.yaml, candidates.yaml, milp.yaml, greedy.yaml, repair.yaml, milp_old.yaml
 scripts/        download_data.py, describe_data.py, make_scenarios.py, measure_rho_events.py, run_experiment.py, scenario_stats.py, select_repetita.py
 data/raw/       dataset gốc (MANIFEST.json có sha256)    data/DATASETS.md
 docs/           project/, methods/, evaluation/, datasets/, events/, references/ (mục lục: docs/README.md)
