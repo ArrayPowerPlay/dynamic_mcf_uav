@@ -102,6 +102,7 @@ results/
     <dataset>/
       <instance>/
         <mức>_seed<k>.csv                  # một kịch bản: mọi sự kiện × mọi thuật toán
+        <mức>_seed<k>_trace.csv            # trace anytime đầy đủ của kịch bản đó (xem B.2b)
 ```
 
 Ví dụ: `results/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
@@ -118,6 +119,10 @@ Ví dụ: `results/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
 - Hiện cấu trúc này (không có tầng `main/` và biến thể) là bản đang chạy. Cấu trúc đã chốt cho main, tuning, sensitivity và scalability nằm ở mục B.5 và sẽ được cài.
 - Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
+
+### B.2b File trace anytime (2026-11-14)
+
+Mỗi kịch bản có thêm file `<mức>_seed<k>_trace.csv`: một dòng cho mỗi lần lời giải tốt nhất của một lần giải được cải thiện. Cột: `dataset`, `instance`, `severity`, `seed`, `t` (sự kiện), `algorithm`, `time` (giây từ lúc bắt đầu `_solve`), `objective`, `feasible`, `n_dropped`. Từ đây đọc được kết quả ở mốc thời gian bất kỳ (1 s, 5 s, 30 s, ...) mà không phải chốt mốc trước; `t_feas` và `t_1pct` ở file chính được tính từ cùng dữ liệu này.
 
 ### B.2 Một dòng là gì
 
