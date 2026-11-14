@@ -1,6 +1,6 @@
 # Kế hoạch kiểm định thống kê cho thuật toán định tuyến động UAV
 
-> **Cập nhật 2026-11-08 (`DECISION_LOG.md` mục 30):** bộ so sánh chính nay là WIR-GA với **5** baseline: B2, B3, MILP từ đầu, B4 `churn`, B5 (nên $m=5$ phép Holm). B1 chỉ ở phụ lục; B4 `fix` không chạy. Các chỗ trong file này còn ghi "sáu baseline", $m=6$, $m=7$ hoặc B4-fix là bản cũ, chưa sửa hết; đọc theo ghi chú này. Phạm vi chạy: 78 mạng × 20 seed × 3 mức.
+> **Cập nhật 2026-11-08 (`DECISION_LOG.md` mục 30):** bộ so sánh chính nay là WIR-GA với **5** baseline: B2, B3, MILP từ đầu, B4, B5 (nên $m=5$ phép Holm). B1 chỉ ở phụ lục. Phạm vi chạy: 68 mạng test × 20 seed × 3 mức (D31).
 
 Ngày soạn: 2026-11-05.
 
@@ -31,12 +31,12 @@ Kết quả có ý nghĩa thống kê về Gap chỉ hỗ trợ kết luận v�
 | B2 | Repair-only | Đã cài; kiểm tra phần tìm kiếm có đóng góp ngoài sửa cục bộ |
 | B3 | GA từ đầu | Đã cài; kiểm tra lợi ích của khởi tạo từ lời giải cũ |
 | MILP | MILP từ đầu | Đã cài; baseline tối ưu tổ hợp trong tập đường ứng viên |
-| B4 `churn` | MILP có phạt đổi đường | Đã cài; baseline cho đánh đổi cost–churn |
+| B4 | MILP có phạt đổi đường | Đã cài; baseline cho đánh đổi cost–churn |
 | B5 | Sửa rồi leo đồi | Đã đồng ý về hướng, chưa cài; đưa vào nếu hoàn tất trước khi khóa thiết kế |
 
 **LP chỉ là cận dưới, không phải một thuật toán định tuyến khả dụng để xếp hạng cùng các thuật toán unsplittable.** MILP bị giới hạn thời gian và tập đường ứng viên; không gọi mọi kết quả của nó là nghiệm tối ưu toàn cục. Lưu trạng thái solver và fallback.
 
-Bộ so sánh chính đề xuất gồm WIR-GA và năm baseline: B2, B3, MILP, B4 `churn`, B5 (B1 ở phụ lục).
+Bộ so sánh chính đề xuất gồm WIR-GA và năm baseline: B2, B3, MILP, B4, B5 (B1 ở phụ lục).
 
 ## 3. Thiết kế thực nghiệm
 
@@ -76,14 +76,14 @@ Thuật toán deterministic vẫn phải chạy trên tất cả kịch bản; k
 
 - Trong cùng một kịch bản, các thuật toán bắt đầu từ cùng lời giải `S0`, được lưu hoặc tái lập bằng một quy trình cố định.
 - Sau sự kiện t, lời giải trả về của mỗi thuật toán trở thành `old_solution` của chính nó ở t+1. Không cấp lại một lời giải cũ chung tại mọi bước.
-- Phần Yen được xây dựng theo cùng quy tắc cho tất cả thuật toán. Phần đường cũ chèn thêm có thể khác vì lịch sử lời giải khác; ghi `n_injected` và nêu giới hạn này trong báo cáo.
+- Phần Yen được xây dựng theo cùng quy tắc cho tất cả thuật toán. Đường cũ chỉ chèn cho thuật toán dùng lời giải cũ (B2, B4, B5, WIR-GA; D32), thuật toán giải từ đầu nhận Yen thuần; phần chèn khác nhau giữa các thuật toán vì lịch sử lời giải khác. Ghi `n_injected` và nêu điều này trong báo cáo.
 - Hệ số phạt được tính trên mạng ban đầu và giữ cố định suốt kịch bản, cùng với hệ số dùng để tính LP bound.
 - Pha 1 dùng `lambda = 0`. Pha 2 theo D12 dùng `lambda = c_bar`, trong đó `c_bar = cost(S0) / số luồng được chở ở S0`, chung cho các thuật toán trong cùng kịch bản. Nếu S0 không chở được luồng nào, phải giải quyết quy tắc khởi tạo/lambda trước khi chạy, không chia cho 0 hay chọn lambda riêng cho từng thuật toán.
 - Không trộn kết quả Pha 1 và Pha 2 thành một bảng kiểm định duy nhất.
 
 ### 3.4. Ngân sách và đo thời gian
 
-D22–D24 dùng mốc 30 giây mỗi sự kiện và tách thời gian cập nhật tập đường. `TASKS.md` D9 và một số tài liệu/code cũ chưa đồng bộ; cần khóa cấu hình thực thi trước khi thu dữ liệu chính.
+D22–D24 dùng mốc 30 giây mỗi sự kiện và tách thời gian cập nhật tập đường. D9 đã chốt (`DECISION_LOG.md` mục 39); một số tài liệu/code cũ có thể chưa đồng bộ; cần khóa cấu hình thực thi trước khi thu dữ liệu chính.
 
 Quy ước của kế hoạch:
 
@@ -91,7 +91,7 @@ Quy ước của kế hoạch:
 - `algorithm_time`: thời gian thuật toán, gồm chuẩn bị riêng, khởi tạo heuristic, dựng mô hình và tìm kiếm; ngân sách 30 giây áp cho phần này.
 - `response_time = path_set_time + algorithm_time`: thời gian phản hồi từ đầu đến cuối, báo cáo thêm để phản ánh độ trễ thực tế.
 - Thời gian giải LP tham chiếu và sinh kịch bản offline không tính vào phản hồi online.
-- Với bảng so sánh chính theo thời gian, đề xuất không dùng thêm trần `max_evals = 5000` chỉ cho GA. Nếu giữ trần, phải ghi rõ đây là hai điều kiện dừng và áp nhất quán giữa B3/WIR-GA. Thí nghiệm cùng số lần fitness là phân tích riêng giữa các phương pháp tìm kiếm tương thích.
+- Ngân sách chỉ là thời gian (`time_limit`); không có trần số lần gọi fitness. `n_evals` được ghi lại và thống kê (ví dụ so tốc độ chấm điểm giữa B3 và WIR-GA), không dùng để dừng.
 - Dùng cùng máy và cấu hình luồng solver; tránh chạy các thuật toán cạnh tranh CPU trong phép đo runtime. Xáo trộn thứ tự chạy thuật toán bằng seed đã ghi để giảm ảnh hưởng thứ tự.
 
 Code hiện vẫn cộng thời gian dựng tập đường vào ngân sách của GA/MILP. Chỉ diễn giải kết quả theo D24 sau khi phần thực thi được cập nhật và kiểm tra.
@@ -191,7 +191,7 @@ Không gọi objective có lambda là cùng metric với Gap không chứa churn
 
 Mức ý nghĩa alpha = 0.05, kiểm định hai phía. Trong mỗi pha, nhóm xác nhận chính gồm các so sánh **WIR-GA với từng baseline đã đăng ký**, trên Y[b,a] của Mean Gap gộp đều ba severity.
 
-Với sáu baseline, có m=6 so sánh. Không kiểm định mọi cặp baseline nếu không có câu hỏi nghiên cứu tương ứng. Bảng rank vẫn chứa tất cả thuật toán đã đăng ký.
+Với năm baseline, có m=5 so sánh. Không kiểm định mọi cặp baseline nếu không có câu hỏi nghiên cứu tương ứng. Bảng rank vẫn chứa tất cả thuật toán đã đăng ký.
 
 Nếu báo cáo hai pha như hai mục tiêu xác nhận riêng, công bố rõ hai nhóm giả thuyết; mức kiểm soát 0.05 áp trong từng nhóm, không phải toàn bộ bài. Nếu muốn một bảo đảm chung cho cả hai pha, gộp các p-value của hai pha vào một họ Holm ngay từ thiết kế.
 

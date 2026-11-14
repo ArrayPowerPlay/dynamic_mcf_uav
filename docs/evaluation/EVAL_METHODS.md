@@ -12,7 +12,7 @@ Mọi đại lượng gốc (cost, overload, số luồng bị bỏ, churn, feas
 - Một **kịch bản** gồm mạng ban đầu $G_0$ và tối đa 10 sự kiện; sau sự kiện $t$ ta có mạng $G_t$.
 - Sau mỗi sự kiện, thuật toán được gọi một lần và trả về lời giải $S_t$ (mỗi luồng một đường, hoặc bị bỏ). Đây là **một lượt đo**.
 - $K$ là số luồng của mạng đó, tức số cặp nguồn–đích cần chuyền dữ liệu cùng lúc (không nhầm với `k_paths` = 10, số đường ứng viên cho mỗi luồng).
-- Mỗi kịch bản chạy với 20–30 seed khác nhau. Mọi thuật toán chạy trên **cùng** các kịch bản và cùng ngân sách (thời gian hoặc số lần gọi fitness).
+- Mỗi kịch bản chạy với 20–30 seed khác nhau. Mọi thuật toán chạy trên **cùng** các kịch bản và cùng ngân sách thời gian (`time_limit`); số lần gọi fitness chỉ được ghi lại để thống kê.
 
 Cách gộp: tính độ đo ở từng sự kiện, lấy trung bình trên các sự kiện của một kịch bản, rồi tổng hợp qua các seed.
 
@@ -108,6 +108,8 @@ $\text{churn}_t$ là số luồng có đường khác lời giải trước (kh�
 - churn **bắt buộc** = số luồng có đường cũ (của chính thuật toán đó) không còn hợp lệ sau sự kiện;
 - churn **tự nguyện** = churn − churn bắt buộc. Phần này mới phân biệt được các thuật toán.
 
+Lưu ý (D32): thuật toán giải từ đầu không có đường cũ trong tập đường của mình, nên nếu đường cũ còn hợp lệ nhưng nằm ngoài top-10 Yen thì nó không chọn lại được, và luồng đó tính vào churn tự nguyện. Đây là hành vi thật của giải lại từ đầu, không phải lỗi đo.
+
 > Ví dụ (giả sử cả ba có cùng lời giải cũ): $K = 100$ luồng, sự kiện làm hỏng đường của 10 luồng.
 >
 > | Thuật toán | Luồng đổi đường | Churn rate | Bắt buộc | Tự nguyện |
@@ -158,7 +160,7 @@ Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evalu
 
 - **Chỉ dùng một mạng: `brain`** (SNDlib, 161 nút, 14.311 luồng gốc).
 - **Số luồng thay đổi qua 5 mức:** $K \in \{1000,\ 2000,\ 4000,\ 8000,\ 14311\}$ (mức cuối là toàn bộ luồng của `brain`; đã chốt lại 2026-11-09 sau khi cân nhắc dừng ở 12.000). Mỗi mức là một tập con ngẫu nhiên (có seed) của mức lớn hơn, nên các mức **lồng nhau**: tập 1000 luồng nằm trong tập 2000 luồng, v.v.
-- **Mức sự kiện "vừa"**, 5–10 seed, cả 6 thuật toán của bảng chính (B2, B3, MILP, B4 `churn`, B5, WIR-GA). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính.
+- **Mức sự kiện "vừa"**, 5–10 seed, cả 6 thuật toán của bảng chính (B2, B3, MILP, B4, B5, WIR-GA). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính.
 
 **Vì sao chỉ dùng `brain` và vì sao đi lên tới 14.311 luồng?**
 
