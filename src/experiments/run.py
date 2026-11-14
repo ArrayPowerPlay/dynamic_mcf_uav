@@ -5,10 +5,13 @@ checked against the config snapshot saved in the scenario file), a starting solu
 instance on G_0 by the algorithm `initial_algorithm`, and then, for each event t:
 - the Yen candidate set is updated incrementally (core/candidates.update_candidates, D21), once per event
   and shared by all algorithms (D2); its time is logged in `path_set_time`, NOT in `runtime` (D24);
-- each algorithm gets the set with its own old path injected (add_old_paths), solves, and its result becomes
+- a warm-start algorithm (`uses_old_solution`) gets that set with its own old paths added (add_old_paths);
+  a from-scratch algorithm gets the plain Yen set (D32). Each solves, and its result becomes
   its old solution for event t+1 (decision "one chain per algorithm", PATH_REPRESENTATION.md section 7).
 Every solve is scored by the one shared evaluate() with the scenario's penalties. The algorithm seed equals
-the scenario seed index (DECISION_LOG section 25). Each scenario gets its own CSV in a new run folder (never overwritten).
+the scenario seed index (DECISION_LOG section 25). Each scenario gets its own CSV in a new run folder (never overwritten),
+plus a sidecar `<severity>_seed<N>_trace.csv` with the full anytime trace of every solve (TRACE_FIELDS), so any
+time milestone (1 s, 5 s, full budget, ...) can be read afterwards instead of being fixed in advance.
 
 Config: configs/experiments.yaml. CLI: scripts/run_experiment.py.
 """
@@ -34,6 +37,9 @@ FIELDS = ["dataset", "instance", "severity", "seed", "t", "event_kind", "algorit
           "feasible", "runtime", "path_set_time", "t_feas", "t_1pct", "status", "n_evals", "n_flows", "n_nodes",
           "n_edges"]
 
+TRACE_FIELDS = ["dataset", "instance", "severity", "seed", "t", "algorithm", "time", "objective", "feasible",
+                "n_dropped"]  # one row per best-so-far improvement; `time` = seconds since _solve started
+
 GAP_1PCT = 1.01  # t_1pct: first full-feasible solution with objective <= 1.01 * lp_bound
 
 
@@ -49,10 +55,11 @@ def build_scenario_instance(dataset: str, instance: str, uav_cfg: dict, instance
 
 
 def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dict, ev_cfg: dict,
-                 initial: dict[str, Solution], cache: dict) -> list[dict]:
+                 initial: dict[str, Solution], cache: dict, trace_rows: list[dict] | None = None) -> list[dict]:
     """Run all configured algorithms on one stored scenario; return one row per (event, algorithm).
 
     `cache` holds the rebuilt (network, demands) per instance; `initial` the starting solution per instance.
+    If `trace_rows` is given, one TRACE_FIELDS row per anytime trace point of every solve is appended to it.
     """
     uav_cfg = load_config("configs/uav.yaml")
     if "rho" in cfg:  # sensitivity runs: another load level (reads scenarios of that rho)
@@ -75,7 +82,7 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
     for t, (net_t, ev) in enumerate(zip(replay(net0, sc.events), sc.events), 1):
         yen = update_candidates(yen, prev, net_t, dem)
         for algo, alg in solvers.items():
-            cands = add_old_paths(net_t, dem, yen, olds[algo])
+            cands = add_old_paths(net_t, dem, yen, olds[algo]) if alg.uses_old_solution else yen
             res = alg.solve(net_t, dem, olds[algo], cfg["time_limit"], params, cands)
             e = evaluate(net_t, dem, res.solution, olds[algo], params)
             lb = sc.lp_bounds[t]
@@ -93,6 +100,10 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
                          "t_1pct": first_time(res.trace, lambda pt: full(pt) and pt.objective <= GAP_1PCT * lb),
                          "status": res.status, "n_evals": res.n_evals, "n_flows": len(dem),
                          "n_nodes": int(net_t.node_alive.sum()), "n_edges": int(net_t.usable_mask().sum())})
+            if trace_rows is not None:
+                trace_rows.extend({"dataset": dataset, "instance": instance, "severity": severity, "seed": seed,
+                                   "t": t, "algorithm": algo, "time": pt.t, "objective": pt.objective,
+                                   "feasible": pt.feasible, "n_dropped": pt.n_dropped} for pt in res.trace)
             olds[algo] = res.solution
         prev = net_t
     return rows
@@ -115,12 +126,15 @@ def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[
     for inst in instances:
         for sev in severities:
             for s in seeds:
-                rows = run_scenario(dataset, inst, sev, s, cfg, ev_cfg, initial, cache)
+                trace_rows: list[dict] = []
+                rows = run_scenario(dataset, inst, sev, s, cfg, ev_cfg, initial, cache, trace_rows)
                 out = run_dir / dataset / inst / f"{sev}_seed{s}.csv"
                 out.parent.mkdir(parents=True, exist_ok=True)
-                with out.open("x", newline="") as f:
-                    w = csv.DictWriter(f, fieldnames=FIELDS)
-                    w.writeheader()
-                    w.writerows(rows)
+                for path, fields, data in ((out, FIELDS, rows), (out.with_name(f"{out.stem}_trace.csv"),
+                                                                 TRACE_FIELDS, trace_rows)):
+                    with path.open("x", newline="") as f:
+                        w = csv.DictWriter(f, fieldnames=fields)
+                        w.writeheader()
+                        w.writerows(data)
                 print(f"{inst} {sev} seed{s}: {len(rows)} rows", flush=True)
     return run_dir
