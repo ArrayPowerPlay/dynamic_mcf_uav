@@ -424,3 +424,14 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Hàm dùng chung (Chốt):** giữ `solve_model(...)` và `_enforce_capacity(...)` ở mức module để B4 (`milp_old.py`) tái sử dụng.
 - **MIP start emulation (D15 mục 8):** chạy `greedy_route` trước, tính thời gian còn lại cho HiGHS; nếu không có incumbent hoặc hết giờ thì fallback về greedy (`meta["fallback"] = "greedy"`); so sánh nghiệm MILP và greedy theo luật Deb (khả thi trước, rồi objective) để chọn nghiệm tốt hơn (`meta["picked"]` là `"milp"` hoặc `"greedy"`).
 - **Config:** `configs/experiments.yaml` thêm `milp` vào `algorithms: [greedy, repair, milp]`. `initial_algorithm: milp` hoạt động trực tiếp từ registry mà không cần ghi đè `--initial-algorithm greedy`.
+
+## 35. Cập nhật 2026-11-14: Quản lý và lưu trữ lời giải ban đầu S₀ (data/initial/)
+
+- **Đã làm** (163 test qua): Module [src/experiments/initial.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/src/experiments/initial.py), script [scripts/make_initial_solutions.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/scripts/make_initial_solutions.py), bộ test [tests/test_initial.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/tests/test_initial.py), và cập nhật runner [src/experiments/run.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/src/experiments/run.py).
+- **Quy cách file (DATA_LAYOUT.md mục B.6):** Đường dẫn `data/initial/rho<rho>[_k<k>]/<dataset>/<instance>.json`. JSON gồm `paths` và `meta`. Không chứa timestamp/runtime để đảm bảo tính tất định tuyệt đối. Ghi file atomic thông qua file `.tmp` và `os.replace`.
+- **Cơ chế runner:** `run_scenario` nạp $S_0$ từ file nếu đã tồn tại, kiểm tra chặt chẽ `rho`, `k_paths` và số luồng `demands` (báo `ValueError` nếu sai lệch); nếu chưa có file thì giải bằng `initial_algorithm` (mặc định MILP), ghi ra đĩa rồi tái sử dụng cho toàn bộ các thuật toán trong kịch bản.
+- **Dữ liệu hoàn thành:** Đã sinh toàn bộ **113 file $S_0$**:
+  - `data/initial/rho0.4/`: 91 file (26 SNDlib + 65 Topology Zoo)
+  - `data/initial/rho0.6/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
+  - `data/initial/rho0.8/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
+- **Kiểm chứng tính tất định:** Thử nghiệm chạy lại với `--force` trên các mẫu mạng thuộc các rho và dataset khác nhau; mã băm SHA-256 hoàn toàn trùng khớp từng byte (byte-for-byte identical).
