@@ -20,7 +20,7 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
       |                          ghi ra data/scenarios/ (events/store.py); mọi thuật toán đọc cùng file
       v
   G_1 ... G_T          mạng sau mỗi sự kiện
-      |  core/candidates.py      tập đường ứng viên dùng chung (Yen K=10 + đường cũ)
+      |  core/candidates.py      tập đường ứng viên (nền Yen K=10 chung; + đường cũ cho thuật toán dùng lời giải cũ, D32)
       |  algorithms/   lớp trừu tượng Algorithm (base.py): thuật toán chỉ viết _solve(...), solve() chung trả SolveResult
       |                (baseline do thành viên cài; đăng ký bằng @register, khai tên trong configs/experiments.yaml)
       v
@@ -44,7 +44,7 @@ dynamic_mcf_uav/
 │   ├── events.yaml           tham số bộ sinh sự kiện
 │   ├── candidates.yaml       tập đường ứng viên dùng chung (k_paths, inject_old_path)
 │   ├── experiments.yaml      danh sách thuật toán, initial_algorithm, ngân sách, thư mục kết quả
-│   ├── milp.yaml, greedy.yaml, ga.yaml, repair.yaml, milp_old.yaml   tham số từng thuật toán (configs/<tên>.yaml tự được nạp vào self.config)
+│   ├── milp.yaml, greedy.yaml, repair.yaml, milp_old.yaml   tham số từng thuật toán (configs/<tên>.yaml tự được nạp vào self.config)
 ├── scripts/
 │   ├── download_data.py      tải dataset (ghim commit, ghi sha256)
 │   ├── describe_data.py      sinh data/DATASETS.md
@@ -84,10 +84,10 @@ dynamic_mcf_uav/
 | `loaders/repetita.py`, `loaders/repetita_select.py`, `scripts/select_repetita.py`, `configs/repetita.yaml` | **Đã cài (2026-11-05).** `repetita.py` đọc `.graph` và `.demands` của REPETITA (bộ `inverseCapacity`), bỏ nút ở tọa độ (0, 0), gộp hai cạnh có hướng thành một link vô hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh không nối nhau, đặt tên instance `<mạng>#<ma trận>`. `repetita_select.py` (không đọc file) lọc mạng rỗng, không luồng, quá 2000 luồng, bản chụp trùng, rồi bốc mạng theo cỡ và một ma trận mỗi mạng, và thay mạng có từ 25% link gần miễn phí (D25); `select_repetita.py` tải file và ghi `SELECTION.json` (`DATA_PREPARATION.md` mục 4). `make_scenarios.py --dataset topology_zoo` đọc `SELECTION.json`. |
 | `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: độ dài link = haversine, thu để hai nút xa nhất cách 10 km (`link_lengths_km`), cost = độ dài bình phương, capacity = module 1 (gộp link song song), hiệu chuẩn mức tải $\rho$ bằng LP (`calibrate_demands`: nhân lưu lượng với $\rho / z^\star_0$), tùy chọn lấy mẫu K demand. Dùng cho cả hai dataset. |
 | `paths.py` | Yen k đường rẻ nhất (`candidate_paths`), định tuyến đường rẻ nhất (`cheapest_path_solution`), cost một đường, đổi đường cạnh sang dãy nút. |
-| `candidates.py` | `build_candidates(network, demands, k_paths, old_solution)` → `CandidateSet` (đường, cost đơn vị, thời gian dựng). **Quyết định D2:** mọi thuật toán chọn đường trong cùng một tập: Yen $K=10$ trên mạng còn dùng được, cộng thêm đường cũ của luồng nếu nó còn hợp lệ mà Yen chưa liệt kê (nối vào cuối danh sách, nên danh sách có thể dài $K+1$). Tập chỉ phụ thuộc `(network, demands, old_solution)`, không phụ thuộc thuật toán. Config `configs/candidates.yaml`. `add_old_paths(network, demands, cset, old_solution)` là bước chèn đường cũ tách riêng: tính Yen một lần rồi chèn các lời giải cũ khác nhau (dùng trong `scripts/compare_evict_rules.py`). **Tập con (2026-10-28):** `build_candidates(..., subset=...)` chỉ chạy Yen cho các luồng trong `subset` (luồng khác có danh sách rỗng, không có nghĩa là không có đường); đường của mỗi luồng không phụ thuộc luồng khác nên giống hệt bản đầy đủ. `CandidateSet.subset` ghi lại tập con, `covers(ids)` kiểm tra tập có đủ cho các luồng cần định tuyến không. |
+| `candidates.py` | `build_candidates(network, demands, k_paths, old_solution)` → `CandidateSet` (đường, cost đơn vị, thời gian dựng). **Quyết định D2, D32:** mọi thuật toán chọn đường trong cùng nền Yen: Yen $K=10$ trên mạng còn dùng được (đường hòa chi phí với đường hạng $K$ được giữ hết, `candidate_paths(..., include_ties=True)`; mặc định `False` cho các chỗ cần đúng $k$ đường như đường rẻ nhất), cộng thêm (chỉ khi nơi gọi truyền `old_solution`, tức thuật toán dùng lời giải cũ) đường cũ của luồng nếu nó còn hợp lệ mà Yen chưa liệt kê (nối vào cuối danh sách, nên danh sách có thể dài hơn $K$). Tập chỉ phụ thuộc `(network, demands, old_solution)`, không phụ thuộc tên thuật toán. Config `configs/candidates.yaml`. `add_old_paths(network, demands, cset, old_solution)` là bước chèn đường cũ tách riêng: tính Yen một lần rồi chèn các lời giải cũ khác nhau (dùng trong `scripts/compare_evict_rules.py`). **Tập con (2026-10-28):** `build_candidates(..., subset=...)` chỉ chạy Yen cho các luồng trong `subset` (luồng khác có danh sách rỗng, không có nghĩa là không có đường); đường của mỗi luồng không phụ thuộc luồng khác nên giống hệt bản đầy đủ. `CandidateSet.subset` ghi lại tập con, `covers(ids)` kiểm tra tập có đủ cho các luồng cần định tuyến không. |
 | `lp.py` | `solve_lp_bound(network, demands, params)`: LP cho phép tách luồng, viết theo từng cạnh, có hai van xả (bỏ luồng, quá tải) với hệ số phạt của `evaluate`. Cho cận dưới và tải từng cạnh, từng nút; bộ sinh sự kiện dùng tải này. `min_max_utilization(network, demands)`: mức đầy nhỏ nhất $z^\star$ của link đông nhất khi chở hết lưu lượng (cho tách luồng); dùng để hiệu chuẩn $\rho$ và để đo. |
 | `evaluate.py` | `evaluate(...) -> EvalResult`, `default_params(...)` và `is_valid_path(...)` (kiểm tra một đường là đường đơn nguồn→đích qua cạnh còn dùng được; `candidates.py` dùng lại để không tự viết lại logic). Định nghĩa chính xác từng đại lượng nằm trong docstring đầu file. Bản 2026-10-27 chạy trên list Python và cộng tải bằng một lần `np.add.at`: nhanh hơn khoảng 3–4 lần, kết quả **trùng từng bit** với bản cũ (`tests/test_evaluate_reference.py` giữ bản cũ để so). Có thêm `path_validity(network, demands, paths)`: danh sách đúng/sai theo từng luồng (cùng phép kiểm với `is_valid_path`, đổi mảng một lần cho cả danh sách); `repair.py` dùng. `load_in_demand_order(demands, ids)`: tải một cạnh cộng đúng như `evaluate` (theo thứ tự luồng, cộng tuần tự); B2 và MILP dùng để kiểm tra lại cạnh sau khi bỏ luồng, thay cho trừ dần (trừ dần có thể làm tròn xuống dưới tổng của `evaluate`). |
-| `utils.py` | `load_config`, `make_rng(seed, *stream)`, `EvalCounter` (đếm số lần gọi fitness để so sánh cùng ngân sách). |
+| `utils.py` | `load_config`, `make_rng(seed, *stream)`, `EvalCounter` (đếm số lần gọi fitness để thống kê). |
 
 ### Quy ước biểu diễn
 - Nút là số nguyên 0..n-1, cạnh là số nguyên 0..m-1. Cạnh vô hướng, dung lượng dùng chung hai chiều, không có cạnh song song.
@@ -108,7 +108,7 @@ Mọi thuật toán kế thừa lớp trừu tượng `Algorithm` (`base.py`) v�
 
 `Algorithm.solve(network, demands, old_solution, time_limit, params, candidates) -> SolveResult` là hàm chung cho mọi thuật toán. Nó:
 - yêu cầu `params` (hệ số phạt của kịch bản, tính trên $G_0$, cố định cả kịch bản; không tính lại trên mạng hiện tại);
-- dựng tập đường nếu chưa được truyền (`build_candidates`); thời gian dựng **không** tính vào `runtime` (D24), ghi ở `meta["cand_time"]`;
+- dựng tập đường nếu chưa được truyền (`build_candidates`; chỉ truyền `old_solution` nếu lớp con đặt `uses_old_solution = True`, mặc định `False` cho thuật toán giải từ đầu, D32); thời gian dựng **không** tính vào `runtime` (D24), ghi ở `meta["cand_time"]`;
 - từ chối tập đường chỉ dựng cho một tập con, trừ khi lớp con đặt `needs_full_candidates = False`;
 - đo `runtime` quanh `_solve`, đếm lần gọi fitness (`n_evals`) và ghi `trace`, qua `self.score(sol)`.
 
@@ -123,7 +123,7 @@ Mọi thuật toán kế thừa lớp trừu tượng `Algorithm` (`base.py`) v�
 | `greedy.py` (B1, tên `greedy`) | `greedy_route(network, demands, cands, fit_tol, order, base)`: xếp luồng theo $d_k$ giảm dần (hoặc theo `order`), mỗi luồng vào đường rẻ nhất mà mọi cạnh còn `load + d <= capacity·(1 − fit_tol)`, không có thì bỏ; `base` là các đường giữ cố định, chiếm sức chứa trước. Lớp `Greedy` gọi nó với `base=None` (giải từ đầu). Config `configs/greedy.yaml` (`fit_tol`). |
 | `repair.py` (B2, tên `repair`) | Hàm module dùng lại cho B4, B5: `keep_old(network, demands, old_solution, rule) -> (kept, stats)` (bước 1–2: giữ đường cũ còn hợp lệ, gọi `evict_overloaded` gỡ quá tải theo `evict_rule`; không sửa đầu vào), `unrouted(kept)` (chỉ số luồng chưa có đường), `route_unrouted(network, demands, kept, cands, fit_tol)` (bước 3: `greedy_route` với `base = kept`; báo lỗi nếu tập đường không phủ các luồng cần xếp). Lớp `Repair` đặt `needs_full_candidates = False`, đọc `fit_tol` từ `configs/greedy.yaml` một lần trong `__init__`. Config `configs/repair.yaml` (`evict_rule`). |
 
-**Trạng thái (2026-11-11).** B1 greedy và B2 repair-only **đã cài lại** trên lớp `Algorithm` (`DECISION_LOG.md` mục 33). Các baseline còn lại (MILP, B3 GA từ đầu, B4 MILP biết lời giải cũ, B5, WIR-GA) **chưa có trong code**: mã cũ dạng hàm `solve(...)` đã xóa và sẽ được cài lại trên lớp `Algorithm` (do thành viên nhóm). Thiết kế của chúng: `docs/methods/BASELINE.md`. Mã cũ còn trong lịch sử git (commit `0625300`). `configs/{milp,greedy,ga,repair,milp_old}.yaml` giữ nguyên để dùng lại.
+**Trạng thái (2026-11-11).** B1 greedy và B2 repair-only **đã cài lại** trên lớp `Algorithm` (`DECISION_LOG.md` mục 34). Các baseline còn lại (MILP, B3 GA từ đầu, B4 MILP biết lời giải cũ, B5, WIR-GA) **chưa có trong code**: mã cũ dạng hàm `solve(...)` đã xóa và sẽ được cài lại trên lớp `Algorithm` (do thành viên nhóm). Thiết kế của chúng: `docs/methods/BASELINE.md`. Mã cũ còn trong lịch sử git (commit `0625300`). `configs/{milp,greedy,ga,repair,milp_old}.yaml` giữ nguyên để dùng lại.
 
 ## 4. Sinh sự kiện (`src/events/`)
 
