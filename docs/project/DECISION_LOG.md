@@ -449,3 +449,20 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Quyết định (Chốt, theo yêu cầu của bạn):** chi tiết GA (kích thước quần thể, chọn cha mẹ, lai ghép, đột biến, giữ tinh hoa, quần thể đầu, các con số) do **người cài đặt GA tự chốt**, không ghi sẵn trong repo. Mục 5 của `BASELINE.md` viết lại chung chung; `HYPERPARAMETERS.md`, `TASKS.md`, `LIMITATIONS.md`, `WORKS.md` bỏ các giá trị GA cụ thể; xóa `configs/ga.yaml` (chưa có code nào đọc nó; người cài đặt tự tạo lại). Các mục 5, 6, 7, 9–10, 30 phía trên còn mô tả GA cũ, chỉ giữ làm lịch sử.
 - **Nhắc việc:** thêm mục 8 vào `docs/guide/ALGORITHM_GUIDE.md`: sau khi chốt chi tiết và con số thì sửa docs liên quan.
 - **D32 cho B3:** `BASELINE.md` mục 5.2 sửa lại cho khớp (B3 chỉ nhận danh sách Yen thuần).
+
+- **Danh sách λ của độ nhạy (Chốt):** $\{0;\ 0{,}5;\ 1;\ 2\}$ lần $\bar c$ (bỏ $0{,}1$). Độ nhạy có 8 biến thể: gốc, $\rho \in \{0{,}6; 0{,}8\}$, $\lambda \in \{0; 0{,}5; 2\}$, `k_paths` $\in \{5, 20\}$.
+- **Độ nhạy chạy cho 5 thuật toán (Chốt):** WIR-GA, B3, B5, B2, B4 `churn`.
+- **Lưới GA 9 hay 27 cấu hình (D11, Chốt):** người code GA (P2) tự quyết.
+- **Scalability giữ 14.311 luồng (Chốt):** các mức $K \in \{1000, 2000, 4000, 8000, 14311\}$ như D23. Từng cân nhắc dừng ở 12.000 nhưng không có lý do kỹ thuật rõ hơn. Thời gian dựng tập đường không giới hạn nhưng phải báo cáo (D24 giữ nguyên). S₀ của từng mức tính một lần, lưu file (MILP với giới hạn thời gian rộng; nếu không ra lời giải khả thi thì dùng B1, và báo cáo ghi rõ mức nào dùng gì).
+- **Chia máy theo seed (Chốt, thay bảng "ai chạy" của `WORKS.md` mục 5 cũ):** máy $m$ chạy các seed của mình trên mọi mạng, mọi thuật toán của một kịch bản chạy cùng một máy (đúng D30). Xem lý do ở `WORKS.md` mục 5.
+- **Chia lại việc hạ tầng tuần 1:** I23 (cấu trúc output) và I19 sang P2; `--resume` sang P3; I22 sang P4 ở tuần 2.
+- **Bỏ bước 1 của D27 (Chốt):** $\rho = 0{,}4$ giữ nguyên, không kiểm tra lại trên tập chỉnh (tập chỉnh chưa có kịch bản $\rho = 0{,}6$ và $0{,}8$; $\rho$ đã có độ nhạy riêng). Ghi vào hạn chế của báo cáo. Pha tuning còn hai bước: (1) lưới GA, (2) tham số riêng của WIR-GA và B5.
+- **S₀ riêng cho từng `k_paths` (Chốt):** biến thể `k5`, `k20` có S₀ tính riêng ở k tương ứng (chỉ tập độ nhạy, thêm 22 lần giải MILP một lần).
+- **B4 `fix`:** đã xóa khỏi `BASELINE.md`. Code vẫn còn chế độ này (D30), chỉ không dùng trong thí nghiệm.
+
+## 41. Cập nhật 2026-11-13: MILP baseline cài lại trên lớp `Algorithm`
+
+- **Đã làm** (155 test qua, gồm 17 test MILP và contract test cho cả 4 thuật toán): `src/algorithms/milp.py` (tên `milp`). Kế thừa `Algorithm`, viết `_solve`, gọi `self.score` một lần, đọc `mip_rel_gap`, `time_limit`, `fit_tol` từ `self.config` (`configs/milp.yaml`), đọc `greedy_fit_tol` từ `Greedy.default_config()` một lần trong `__init__`.
+- **Hàm dùng chung (Chốt):** giữ `solve_model(...)` và `_enforce_capacity(...)` ở mức module để B4 (`milp_old.py`) tái sử dụng.
+- **MIP start emulation (D15 mục 6):** chạy `greedy_route` trước, tính thời gian còn lại cho HiGHS; nếu không có incumbent hoặc hết giờ thì fallback về greedy (`meta["fallback"] = "greedy"`); so sánh nghiệm MILP và greedy theo luật Deb (khả thi trước, rồi objective) để chọn nghiệm tốt hơn (`meta["picked"]` là `"milp"` hoặc `"greedy"`).
+- **Config:** `configs/experiments.yaml` thêm `milp` vào `algorithms: [greedy, repair, milp]`. `initial_algorithm: milp` hoạt động trực tiếp từ registry mà không cần ghi đè `--initial-algorithm greedy`.
