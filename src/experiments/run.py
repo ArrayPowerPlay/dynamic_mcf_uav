@@ -30,6 +30,7 @@ from ..core.uav import UavConfig, build_instance
 from ..core.utils import ROOT, load_config
 from ..events.generator import replay
 from ..events.store import load_scenario, scenario_path
+from .initial import compute_initial, initial_path, load_initial, save_initial
 from .instances import list_instances
 
 FIELDS = ["dataset", "instance", "severity", "seed", "t", "event_kind", "algorithm", "objective", "lp_bound",
@@ -68,13 +69,32 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
     if sc.meta.get("uav_config") != uav_cfg or sc.meta.get("events_config") != ev_cfg:
         raise ValueError(f"scenario {instance} {severity} seed{seed} was made with other configs: regenerate")
     if instance not in cache:
-        net0, dem = build_scenario_instance(dataset, instance, uav_cfg, sc.meta["instance_seed"])
-        params0 = EvalParams(cfg["lam"], sc.drop_penalty, sc.overload_penalty)
-        cache[instance] = (net0, dem)
-        init_algo = get_algorithm(cfg["initial_algorithm"], seed=sc.meta["instance_seed"])
-        initial[instance] = init_algo.solve(net0, dem, None, cfg["initial_time_limit"], params0).solution
+        cache[instance] = build_scenario_instance(dataset, instance, uav_cfg, sc.meta["instance_seed"])
     net0, dem = cache[instance]
     params = EvalParams(cfg["lam"], sc.drop_penalty, sc.overload_penalty)
+    if instance not in initial:
+        rho = float(uav_cfg["rho"])
+        k_paths = int(cfg.get("k_paths", 10))
+        s0_path = initial_path(dataset, instance, rho, k_paths=k_paths, initial_dir=cfg.get("initial_dir"))
+        if s0_path.exists():
+            sol, _ = load_initial(s0_path, expected_demands=len(dem), expected_rho=rho, expected_k_paths=k_paths)
+            initial[instance] = sol
+        else:
+            init_algo = cfg.get("initial_algorithm", "milp")
+            time_limit = cfg.get("initial_time_limit", 60.0)
+            sol, meta = compute_initial(
+                net0, dem,
+                initial_algo=init_algo,
+                time_limit=time_limit,
+                params=params,
+                k_paths=k_paths,
+                seed=sc.meta["instance_seed"],
+                dataset=dataset,
+                instance=instance,
+                rho=rho,
+            )
+            save_initial(sol, s0_path, meta)
+            initial[instance] = sol
     solvers = {a: get_algorithm(a, seed=seed) for a in cfg["algorithms"]}  # algorithm seed = scenario seed
     olds = {a: initial[instance] for a in solvers}
     yen = build_candidates(net0, dem, inject_old_path=False)  # not timed: the chain's t = 0 state
