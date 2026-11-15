@@ -519,7 +519,7 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
   2. CLI ghi nhãn biến thể (`--variant-params`) mà không áp tham số: bỏ hai cờ này; tuning chạy bằng `tune_ga.py`, sensitivity cần runner riêng (I25).
   3. Kiểm tra biến thể lỏng: tên biến thể phải là một tên thư mục (chặn `../`), bắt buộc `variant_params`, thí nghiệm lạ luôn bị chặn, thêm biến thể vào run có sẵn phải cùng thí nghiệm.
   4. `--score` đọc config hiện tại: nay đọc lưới và `ga.yaml` đã lưu trong `run_meta.yaml` của lần chạy.
-  5. Không có kịch bản đủ thì vẫn chọn "tốt nhất" (hạng NaN): nay báo lỗi; kịch bản có biến thể ít sự kiện hơn (CSV dở) bị loại; đếm cả kịch bản không có file.
+  5. Không có kịch bản đủ thì vẫn chọn "tốt nhất" (hạng NaN): nay báo lỗi; kịch bản chỉ được tính khi mọi biến thể có đủ một dòng cho mỗi sự kiện của file kịch bản (CSV dở bị loại, kể cả khi mọi biến thể dở như nhau: lỗ này do vòng kiểm tra lại của Codex chỉ ra); đếm cả kịch bản không có file.
   6. `OMP_NUM_THREADS` dùng `setdefault` nên không ép một luồng (D38): nay ép cho OMP, OpenBLAS, MKL.
   7. `-dirty` bỏ qua file chưa track: nay tính cả file chưa track trong `src/`, `scripts/`, `configs/`, `tests/`.
   8. "Trường hợp xấu nhất 4,8 giờ" chỉ là ngân sách giờ GA: đổi lời, nêu rõ phần chưa tính.

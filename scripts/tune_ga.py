@@ -79,7 +79,7 @@ def score(run_dir: Path) -> list[dict]:
         print(f"{r['variant']:<16}{r['mean_rank']:>10.3f}{r['mean_gap_pct']:>12.3f}")
     r0 = rows[0]
     print(f"{r0['n_scenarios']} of {len(expected)} scenarios ranked; {r0['n_incomplete']} incomplete "
-          f"(a variant missing or with fewer events), {r0['n_missing']} with no CSV at all")
+          f"(a variant missing or without a row for every event), {r0['n_missing']} with no CSV at all")
     print("best:", r0["variant"], {k: r0[k] for k in tcfg["grid"]}, "-> copy into configs/ga.yaml by hand")
     print("wrote", out)
     return rows
