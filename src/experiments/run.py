@@ -24,7 +24,7 @@ from pathlib import Path
 
 from ..algorithms.base import get_algorithm
 from ..core.candidates import CandidateSet, add_old_paths, build_candidates, update_candidates
-from ..core.evaluate import EvalParams, evaluate, path_validity
+from ..core.evaluate import EvalParams, evaluate
 from ..core.network import Demand, Network, Solution
 from ..core.uav import UavConfig, build_instance
 from ..core.utils import ROOT, load_config
@@ -33,7 +33,7 @@ from ..events.store import load_scenario, scenario_path
 from .instances import list_instances
 
 FIELDS = ["dataset", "instance", "severity", "seed", "t", "event_kind", "algorithm", "objective", "lp_bound",
-          "ratio", "cost", "overload", "n_dropped", "n_invalid", "churn", "forced_churn", "voluntary_churn",
+          "ratio", "cost", "overload", "n_dropped", "n_invalid", "churn",
           "feasible", "runtime", "path_set_time", "t_feas", "t_1pct", "status", "n_evals", "n_flows", "n_nodes",
           "n_edges"]
 
@@ -86,15 +86,12 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
             res = alg.solve(net_t, dem, olds[algo], cfg["time_limit"], params, cands)
             e = evaluate(net_t, dem, res.solution, olds[algo], params)
             lb = sc.lp_bounds[t]
-            old_ok = path_validity(net_t, dem, olds[algo].paths)  # forced churn: old path broke on G_t
-            forced = sum(1 for k, p in enumerate(olds[algo].paths)
-                         if p is not None and not old_ok[k] and res.solution.paths[k] != p)
             full = lambda pt: pt.feasible and pt.n_dropped == 0  # noqa: E731  (full feasibility, EVAL_METHODS s.4)
             rows.append({"dataset": dataset, "instance": instance, "severity": severity, "seed": seed, "t": t,
                          "event_kind": ev.kind, "algorithm": algo, "objective": e.objective, "lp_bound": lb,
                          "ratio": e.objective / lb if lb > 0 else float("nan"), "cost": e.cost,
                          "overload": e.overload, "n_dropped": e.n_dropped, "n_invalid": e.n_invalid,
-                         "churn": e.churn, "forced_churn": forced, "voluntary_churn": e.churn - forced,
+                         "churn": e.churn,
                          "feasible": e.feasible, "runtime": res.runtime, "path_set_time": yen.build_time,
                          "t_feas": first_time(res.trace, full),
                          "t_1pct": first_time(res.trace, lambda pt: full(pt) and pt.objective <= GAP_1PCT * lb),
