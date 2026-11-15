@@ -152,6 +152,26 @@ def test_run_experiment_checks_variant_and_old_lam_key(tmp_path):
         _small_run(tmp_path, overrides={"lam": 0.0})
 
 
+def test_check_variant_rejects_unsafe_or_unlabelled_variants():
+    """Variant = one folder name inside the run; variant experiments must say what they swept."""
+    from src.experiments.run import check_variant
+    check_variant("tuning", "pop20_mut1", {"pop_size": 20})
+    check_variant("main", None, None)
+    for bad in ("../main", "/abs", "a/b", "..", ".hidden", ""):
+        with pytest.raises(ValueError):
+            check_variant("tuning", bad, {"pop_size": 20})
+    with pytest.raises(ValueError, match="needs variant_params"):
+        check_variant("sensitivity", "rho0.6", None)
+    with pytest.raises(ValueError, match="must be one of"):
+        check_variant("bogus", None, None)
+
+
+def test_existing_run_dir_must_be_the_same_experiment(tmp_path):
+    run = _small_run(tmp_path, experiment="tuning", variant="pop20", variant_params={"pop_size": 20})
+    with pytest.raises(ValueError, match="is a 'tuning' run"):
+        _small_run(tmp_path, experiment="scalability", run_dir=run)
+
+
 def test_k_paths_reaches_s0_and_every_candidate_set(tmp_path, monkeypatch):
     """A k_paths override must change the Yen sets the algorithms search, not only the S_0 file name."""
     import src.experiments.run as run_mod

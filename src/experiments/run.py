@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import subprocess
 import sys
 import time
@@ -59,6 +60,8 @@ TRACE_FIELDS = ["experiment", "variant", "dataset", "instance", "severity", "see
 
 EXPERIMENTS = ("main", "tuning", "sensitivity", "scalability")  # DATA_LAYOUT.md B.5
 WITH_VARIANT = ("tuning", "sensitivity")  # experiments that have a <variant> folder level
+VARIANT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")  # one folder name: no '/', no '..'
+CODE_PATHS = ("src", "scripts", "configs", "tests", "pyproject.toml", "uv.lock")  # untracked files here -> dirty
 
 GAP_1PCT = 1.01  # t_1pct: first full-feasible solution with objective <= 1.01 * lp_bound
 
@@ -179,12 +182,16 @@ def new_run_dir(experiment: str, name: str, results_dir: str | Path | None = Non
 
 
 def git_commit() -> str:
-    """Current git commit, with '-dirty' if the working tree has uncommitted changes ('' outside git)."""
+    """Current git commit, '-dirty' if a tracked file changed or a code path has untracked files ('' outside git).
+
+    Untracked files elsewhere (results/, figures/, data/) do not count: they are outputs, not code.
+    """
     def git(*args: str) -> str:
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     try:
         commit = git("rev-parse", "HEAD")
-        return commit + ("-dirty" if commit and git("status", "--porcelain", "--untracked-files=no") else "")
+        dirty = git("status", "--porcelain", "--untracked-files=no") or git("status", "--porcelain", "--", *CODE_PATHS)
+        return commit + ("-dirty" if commit and dirty else "")
     except OSError:
         return ""
 
@@ -202,6 +209,22 @@ def write_run_meta(run_dir: Path, experiment: str, cfg: dict, extra: dict | None
     return path
 
 
+def check_variant(experiment: str, variant: str | None, variant_params: dict | None) -> None:
+    """Tuning and sensitivity runs need a variant (one safe folder name) and its swept parameters; others take none."""
+    if experiment not in EXPERIMENTS:
+        raise ValueError(f"experiment must be one of {EXPERIMENTS}, got {experiment!r}")
+    if experiment not in WITH_VARIANT:
+        if variant or variant_params:
+            raise ValueError(f"experiment '{experiment}' takes no variant")
+        return
+    if not variant:
+        raise ValueError(f"experiment '{experiment}' needs variant")
+    if not VARIANT_NAME.fullmatch(variant):
+        raise ValueError(f"variant must be one folder name (letters, digits, . _ + -), got {variant!r}")
+    if not variant_params:
+        raise ValueError(f"experiment '{experiment}' needs variant_params (every swept value of the variant)")
+
+
 def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[str], seeds: Iterable[int],
                    name: str = "main", overrides: dict | None = None, experiment: str = "main",
                    variant: str | None = None, variant_params: dict | None = None,
@@ -213,14 +236,18 @@ def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[
     exclusive mode, so nothing is ever overwritten; finished scenarios stay on disk if a later one fails.
     `overrides` replaces keys of configs/experiments.yaml. Returns the run folder.
     """
-    if (experiment in WITH_VARIANT) != bool(variant):
-        raise ValueError(f"experiment '{experiment}' {'needs' if experiment in WITH_VARIANT else 'takes no'} variant")
+    check_variant(experiment, variant, variant_params)
     cfg, ev_cfg = load_config("configs/experiments.yaml"), load_config("configs/events.yaml")
     cfg.update(overrides or {})
     cfg.update(experiment=experiment, variant=variant, variant_params=variant_params)
     if run_dir is None:
         run_dir = new_run_dir(experiment, name, cfg["results_dir"])
         write_run_meta(run_dir, experiment, cfg)
+    else:
+        with (run_dir / "run_meta.yaml").open() as f:
+            run_experiment_name = yaml.safe_load(f)["experiment"]
+        if run_experiment_name != experiment:
+            raise ValueError(f"{run_dir} is a '{run_experiment_name}' run, not '{experiment}'")
     out_root = run_dir / variant if variant else run_dir
     initial: dict[str, Solution] = {}
     cache: dict = {}
