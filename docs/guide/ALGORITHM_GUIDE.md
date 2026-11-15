@@ -205,7 +205,7 @@ Ví dụ: `results/thu_ten_thuat_toan_20261109_120000/sndlib/abilene/medium_seed
 | `n_dropped` | số luồng bị bỏ |
 | `n_invalid` | số luồng có đường sai |
 | `feasible` | không đường sai và không quá tải |
-| `churn`, `forced_churn`, `voluntary_churn` | số luồng đổi đường; buộc phải đổi (đường cũ hỏng); tự đổi |
+| `churn` | số luồng đổi đường so với lời giải trước |
 | `runtime` | giây của `_solve` (không gồm dựng tập đường) |
 | `t_feas`, `t_1pct` | giây đến lời giải khả thi đầu tiên, và đến khi gap ≤ 1% (trống nếu không đạt) |
 | `n_evals`, `status` | số lần gọi `self.score`, trạng thái thuật toán tự đặt |

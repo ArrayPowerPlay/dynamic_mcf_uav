@@ -69,9 +69,9 @@ Cột "Đề xuất của nhóm" ghi lại ý kiến ban đầu của nhóm; "C�
 ## 5. Ngân sách, cách dừng và log
 
 - Mỗi lần gọi `solve` có giới hạn thời gian (hiện `time_limit: 30` s, `configs/experiments.yaml`), áp cho phần tìm lời giải; thời gian cập nhật tập đường tính riêng (D24).
-- **Ghi log theo thời gian (anytime):** mỗi lần lời giải tốt nhất thay đổi, ghi (thời gian, objective, khả thi). Vì đã ghi hết, từ một lần chạy đọc ra được kết quả ở **bất kỳ** mốc thời gian nào (ví dụ 1 s, 5 s, 30 s; chọn mốc lúc phân tích, không cần chốt trước) cùng $T_{\text{full}}$ (thời gian đến lời giải khả thi đầy đủ đầu tiên) và thời gian đến gap $\le 1\%$, định nghĩa ở `STATISTICAL_TESTING_PLAN.md` mục 4.5. Trạng thái: **đã cài ở lớp `Algorithm`** (2026-11-14): `self.score` ghi `trace` mỗi khi lời giải tốt nhất cải thiện; runner lưu toàn bộ trace ra file kèm `<mức>_seed<k>_trace.csv` và tính `t_feas`, `t_1pct`. Thuật toán không gọi `self.score` trong vòng tìm kiếm (greedy, repair, MILP) chỉ có một điểm cuối. MILP muốn có trace thật thì cần callback của HiGHS (`highspy`) hoặc chạy riêng cho từng mốc; chưa làm.
+- **Ghi log theo thời gian (anytime):** mỗi lần lời giải tốt nhất thay đổi, ghi (thời gian, objective, khả thi). Vì đã ghi hết, từ một lần chạy đọc ra được kết quả ở **bất kỳ** mốc thời gian nào (ví dụ 1 s, 5 s, 30 s; chọn mốc lúc phân tích, không cần chốt trước) cùng $T_{\text{feas}}$ (thời gian đến lời giải khả thi đầy đủ đầu tiên) và thời gian đến gap $\le 1\%$, định nghĩa ở `EVAL_METHODS.md` mục 2. Trạng thái: **đã cài ở lớp `Algorithm`** (2026-11-14): `self.score` ghi `trace` mỗi khi lời giải tốt nhất cải thiện; runner lưu toàn bộ trace ra file kèm `<mức>_seed<k>_trace.csv` và tính `t_feas`, `t_1pct`. Thuật toán không gọi `self.score` trong vòng tìm kiếm (greedy, repair, MILP) chỉ có một điểm cuối. MILP muốn có trace thật thì cần callback của HiGHS (`highspy`) hoặc chạy riêng cho từng mốc; chưa làm.
 - Thuật toán xong sớm (greedy, repair, MILP chứng minh tối ưu) thì dừng và ghi giờ thật; GA chạy đến hết ngân sách thời gian.
-- Hết ngân sách mà chưa khả thi: lời giải dự phòng giữ đường cũ cho luồng còn đi được, bỏ luồng hỏng (chịu phạt $M$), ghi `NR`. `NR` vẫn nằm trong mẫu số tỉ lệ đạt; không đổi `NR` thành 30 s (`STATISTICAL_TESTING_PLAN.md` mục 4.5 và 7).
+- Hết ngân sách mà chưa khả thi: lời giải dự phòng giữ đường cũ cho luồng còn đi được, bỏ luồng hỏng (chịu phạt $M$), ghi `NR`. `NR` vẫn nằm trong mẫu số tỉ lệ đạt và giữ nguyên là `NR` (trống) trong dữ liệu thô. Riêng chỉ số kiểm định thời gian là một metric định nghĩa riêng, "$T_{\text{feas}}$ chặn ở 30 s", trong đó lượt `NR` được gán 30 s (`STATISTICAL_TESTING_PLAN.md` mục 1).
 
 ## 6. Thống kê
 
@@ -80,13 +80,12 @@ Chi tiết đầy đủ ở `docs/evaluation/STATISTICAL_TESTING_PLAN.md`. Tóm 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
 | Đơn vị thống kê | Một **block** = một mạng. 20 seed của cùng một mạng **không** là 20 mẫu độc lập | Đã chốt |
-| Metric chính | Mean Gap so với $LB_t$ (không tính churn): trung bình qua sự kiện, seed, ba mức, cho ra bảng block × thuật toán | Đã đề xuất trong kế hoạch |
-| Kiểm định chính | **Friedman** trên bảng block × thuật toán, $p$ bằng hoán vị; $\alpha=0{,}05$ | Đề xuất (đã duyệt hướng) |
-| So cặp | Nếu Friedman có ý nghĩa: **Wilcoxon** ghép cặp trên các block, WIR-GA với từng baseline, hiệu chỉnh **Holm** cho $m=5$ so sánh (B2, B3, MILP, B4, B5) | Đề xuất |
-| Mức độ khác biệt | Kèm effect size A12 và khoảng tin cậy bootstrap theo block | Đề xuất |
-| Phân tích phụ | Wilcoxon ghép cặp **trong từng mạng** trên 20 seed, mỗi mạng một họ Holm riêng; chỉ để **mô tả** ("WIR-GA thắng ở bao nhiêu mạng"), không dùng làm kết luận chung | Đề xuất |
+| Chỉ số kiểm định | **Ba chỉ số, mỗi chỉ số một nhóm Holm riêng** (D34): Mean Gap so với $LB_t$ (không tính churn); churn rate (churn tổng); $T_{\text{feas}}$ chặn ở 30 s (lượt `NR` tính 30 s). Mỗi chỉ số: trung bình qua sự kiện, seed, ba mức, cho ra bảng block × thuật toán | Đã chốt (D34) |
+| Kiểm định chính | **Friedman** trên bảng block × thuật toán của từng chỉ số, $p$ bằng hoán vị; $\alpha=0{,}05$ | Đề xuất (đã duyệt hướng) |
+| So cặp | Nếu Friedman có ý nghĩa: **Wilcoxon** ghép cặp trên các block, WIR-GA với từng baseline, hiệu chỉnh **Holm** cho $m=5$ so sánh (B2, B3, MILP, B4, B5), riêng trong từng chỉ số | Đề xuất |
+| Mức độ khác biệt | Kèm median chênh lệch (điểm % Gap, điểm % churn, giây), rank-biserial và khoảng tin cậy bootstrap theo block (chi tiết ở `STATISTICAL_TESTING_PLAN.md` mục 4.5) | Đề xuất |
 
-Đề xuất của nhóm dùng Holm cho 5 phép so sánh và coi mỗi seed là một mẫu. Repo có 5 baseline nên $m=5$, và đơn vị là mạng. Với 68 block, kiểm định chính có đủ sức mạnh cho khác biệt vừa; trong từng mạng, 20 seed ở $\alpha=0{,}01$ chỉ phát hiện được khác biệt lớn (theo bảng mô phỏng của nhóm, khác biệt vừa chỉ đạt khoảng 27%), vì vậy phân tích phụ không được dùng để bác bỏ hay xác nhận.
+Đề xuất của nhóm dùng Holm cho 5 phép so sánh và coi mỗi seed là một mẫu. Repo có 5 baseline nên $m=5$, và đơn vị là mạng. Với 68 block, kiểm định chính có đủ sức mạnh cho khác biệt vừa; trong từng mạng, 20 seed ở $\alpha=0{,}01$ chỉ phát hiện được khác biệt lớn (theo bảng mô phỏng của nhóm, khác biệt vừa chỉ đạt khoảng 27%), vì vậy repo không làm kiểm định riêng trong từng mạng; chỉ báo cáo W/T/L theo mạng để mô tả.
 
 Báo cáo kèm: không kết luận "tương đương" khi $p$ lớn, chỉ nói chưa đủ bằng chứng.
 

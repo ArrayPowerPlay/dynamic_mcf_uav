@@ -59,6 +59,8 @@ Phải báo cáo **hai** con số vì một con số dễ gây hiểu lầm:
 
 Dùng trung vị thay cho trung bình vì một vài lượt rất chậm sẽ kéo trung bình lệch đi.
 
+**Chỉ số dùng cho kiểm định thống kê.** Hai con số trên chỉ để mô tả. Bước kiểm định dùng một chỉ số riêng, **$T_{\text{feas}}$ chặn ở $T_{\max}$**: lượt `NR` được gán đúng $T_{\max} = 30$ s, rồi lấy trung bình để gộp lên block (`STATISTICAL_TESTING_PLAN.md` mục 1). Đây là một metric được định nghĩa riêng chứ không phải thời gian thật của lượt `NR`; dữ liệu thô vẫn để trống.
+
 Thời gian tính cả phần chuẩn bị riêng của thuật toán sau sự kiện (ví dụ dựng mô hình MILP). **Không** tính thời gian cập nhật tập đường Yen (dùng chung cho mọi thuật toán, D21) và không tính thời gian giải LP cận dưới (đã có sẵn trong file kịch bản). Thời gian cập nhật tập đường được ghi riêng ở cột `path_set_time` (D24).
 
 ## 3. Robustness: độ bền vững
@@ -103,22 +105,17 @@ $\text{churn}_t$ là số luồng có đường khác lời giải trước (kh�
 
 **Vì sao đo.** Mỗi luồng đổi đường nghĩa là dữ liệu phải chuyển sang chuỗi UAV khác: có thể mất gói tin, phải cấu hình lại relay, tốn năng lượng. Đây cũng là câu hỏi nghiên cứu của dự án: sửa lời giải cũ có ít xáo trộn hơn giải lại từ đầu không? (Ở Pha 1, $\lambda = 0$ nên thuật toán không bị phạt vì churn, nhưng ta vẫn đo để so sánh.)
 
-**Ghi kèm hai phần của churn.** Luồng nào có đường cũ bị sự kiện làm hỏng (link đứt, UAV tắt) thì thuật toán nào cũng **phải** đổi. Phần còn lại là luồng lẽ ra vẫn đi được mà thuật toán vẫn đổi. Ta ghi cả hai để biết thuật toán xáo trộn thừa bao nhiêu:
+Lưu ý (D32): thuật toán giải từ đầu không có đường cũ trong tập đường của mình, nên nếu đường cũ còn hợp lệ nhưng nằm ngoài top-10 Yen thì nó không chọn lại được, và việc đổi đường đó vẫn tính vào churn. Đây là hành vi thật của giải lại từ đầu, không phải lỗi đo.
 
-- churn **bắt buộc** = số luồng có đường cũ (của chính thuật toán đó) không còn hợp lệ sau sự kiện;
-- churn **tự nguyện** = churn − churn bắt buộc. Phần này mới phân biệt được các thuật toán.
-
-Lưu ý (D32): thuật toán giải từ đầu không có đường cũ trong tập đường của mình, nên nếu đường cũ còn hợp lệ nhưng nằm ngoài top-10 Yen thì nó không chọn lại được, và luồng đó tính vào churn tự nguyện. Đây là hành vi thật của giải lại từ đầu, không phải lỗi đo.
-
-> Ví dụ (giả sử cả ba có cùng lời giải cũ): $K = 100$ luồng, sự kiện làm hỏng đường của 10 luồng.
+> Ví dụ (giả sử cả ba có cùng lời giải cũ): $K = 100$ luồng, sự kiện làm hỏng đường của 10 luồng (luồng nào cũng buộc phải đổi).
 >
-> | Thuật toán | Luồng đổi đường | Churn rate | Bắt buộc | Tự nguyện |
-> |---|---|---|---|---|
-> | Sửa cục bộ | 10 | 10% | 10 | 0 |
-> | Sửa rồi GA cải thiện | 18 | 18% | 10 | 8 |
-> | Giải lại từ đầu | 70 | 70% | 10 | 60 |
+> | Thuật toán | Luồng đổi đường | Churn rate |
+> |---|---|---|
+> | Sửa cục bộ | 10 | 10% |
+> | Sửa rồi GA cải thiện | 18 | 18% |
+> | Giải lại từ đầu | 70 | 70% |
 >
-> Giải lại từ đầu xáo trộn 60 luồng đang chạy tốt. Sửa cục bộ ít đổi nhất nhưng có thể có Gap cao hơn. Vì vậy churn luôn phải đọc **cùng với Gap**: đổi thêm một chút để Gap giảm có thể đáng, đổi nhiều mà Gap không giảm thì không.
+> Giải lại từ đầu xáo trộn thêm 60 luồng đang chạy tốt. Sửa cục bộ ít đổi nhất nhưng có thể có Gap cao hơn. Vì vậy churn luôn phải đọc **cùng với Gap**: đổi thêm một chút để Gap giảm có thể đáng, đổi nhiều mà Gap không giảm thì không.
 
 ### Cách báo cáo
 
@@ -231,7 +228,7 @@ Trong đó `Gap_new` là Mean Gap (mục 1) ở mức tham số mới, `Gap_main
 2. Lặp lại 10.000 lần, được 10.000 trung bình.
 3. Sắp xếp, lấy giá trị thứ 2,5% và 97,5%. Đoạn giữa hai giá trị đó là khoảng tin cậy 95%, vẽ thành thanh sai số.
 
-**Bootstrap chỉ dùng ở đâu, và vì sao 10.000.** Bootstrap không phải một độ đo; nó chỉ là cách tính thanh sai số cho một con số trung bình khi mẫu nhỏ. Sáu độ đo ở mục 7 đều tính thẳng từ dữ liệu, không cần bootstrap. Trong tài liệu này chỉ mục 6 dùng nó (trung bình qua 11 mạng). Phép so sánh cặp thuật toán ở thí nghiệm chính có bootstrap riêng, xem `STATISTICAL_TESTING_PLAN.md` mục 6. Số 10.000 không có ý nghĩa đặc biệt: ta lấy mốc 2,5% và 97,5%, nên với 1.000 lần mỗi đuôi chỉ dựa trên 25 giá trị và mốc nhảy khác nhau giữa các lần chạy; với 10.000 lần là 250 giá trị, đủ ổn định. Bốc lại 11 con số rất rẻ nên không cần tiết kiệm; hơn 10.000 thì cải thiện thêm rất ít. Cố định seed để tái lập.
+**Bootstrap chỉ dùng ở đâu, và vì sao 10.000.** Bootstrap không phải một độ đo; nó chỉ là cách tính thanh sai số cho một con số trung bình khi mẫu nhỏ. Sáu độ đo ở mục 7 đều tính thẳng từ dữ liệu, không cần bootstrap. Trong tài liệu này chỉ mục 6 dùng nó (trung bình qua 11 mạng). Phép so sánh cặp thuật toán ở thí nghiệm chính có bootstrap riêng, xem `STATISTICAL_TESTING_PLAN.md` mục 4.5. Số 10.000 không có ý nghĩa đặc biệt: ta lấy mốc 2,5% và 97,5%, nên với 1.000 lần mỗi đuôi chỉ dựa trên 25 giá trị và mốc nhảy khác nhau giữa các lần chạy; với 10.000 lần là 250 giá trị, đủ ổn định. Bốc lại 11 con số rất rẻ nên không cần tiết kiệm; hơn 10.000 thì cải thiện thêm rất ít. Cố định seed để tái lập.
 
 > Ví dụ: Gap của 11 mạng là 1, 1, 2, 2, 2, 3, 3, 3, 4, 5, 9; trung bình 3,2. Mạng có Gap 9 làm kết quả "dao động" mạnh: những lần bốc có mạng đó thì trung bình cao, những lần không có thì thấp. Chạy thử 10.000 lần bốc lại cho khoảng tin cậy xấp xỉ [2,1; 4,6]. Thanh dài nghĩa là kết quả còn bất định, thanh ngắn nghĩa là khá chắc.
 

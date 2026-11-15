@@ -466,3 +466,19 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Hàm dùng chung (Chốt):** giữ `solve_model(...)` và `_enforce_capacity(...)` ở mức module để B4 (`milp_old.py`) tái sử dụng.
 - **MIP start emulation (D15 mục 6):** chạy `greedy_route` trước, tính thời gian còn lại cho HiGHS; nếu không có incumbent hoặc hết giờ thì fallback về greedy (`meta["fallback"] = "greedy"`); so sánh nghiệm MILP và greedy theo luật Deb (khả thi trước, rồi objective) để chọn nghiệm tốt hơn (`meta["picked"]` là `"milp"` hoặc `"greedy"`).
 - **Config:** `configs/experiments.yaml` thêm `milp` vào `algorithms: [greedy, repair, milp]`. `initial_algorithm: milp` hoạt động trực tiếp từ registry mà không cần ghi đè `--initial-algorithm greedy`.
+
+## 42. Cập nhật 2026-11-15: D33, B4 giữ B2 làm nghiệm xuất phát
+
+- **Chốt:** nghiệm xuất phát (MIP start) của B4 là **B2**, như mục 10. Đã cân nhắc greedy B1 (giống MILP từ đầu) rồi bỏ.
+- **Lý do:** B5 và WIR-GA cũng xuất phát từ B2; B1 không biết lời giải cũ nên khi MILP hết giờ B4 sẽ trả nghiệm churn cao, thành đối thủ yếu giả tạo.
+- **Hệ quả:** B4 không bao giờ tệ hơn B2, kể cả khi MILP hết giờ.
+- Nghiệm xuất phát khác lời giải cũ: lời giải cũ dùng để tính churn, nghiệm xuất phát chỉ là lời giải khả thi đưa cho bộ giải. Đã ghi rõ ở `BASELINE.md` mục 6.
+
+## 43. Cập nhật 2026-11-15: D34, kiểm định ba chỉ số, mỗi chỉ số một nhóm Holm
+
+- **Chốt:** kiểm định thống kê chạy cho **ba chỉ số**: Mean Gap, churn rate (churn tổng), và $T_{\text{feas}}$ chặn ở 30 s (lượt `NR` tính 30 s). Mỗi chỉ số một nhóm giả thuyết Holm riêng, $m=5$ (WIR-GA với B2, B3, MILP, B4, B5); mỗi pha có bộ ba nhóm riêng.
+- **Lý do:** câu hỏi nghiên cứu là "nhanh hơn, ít churn hơn, gap nhỏ"; chỉ kiểm định Gap thì thiếu bằng chứng cho hai ý đầu. Gộp 15 so sánh vào một họ Holm làm giảm sức mạnh; ba chỉ số trả lời ba câu hỏi khác nhau nên tách nhóm.
+- **Churn:** chỉ đo churn tổng. **Bỏ hẳn** việc tách churn bắt buộc/tự nguyện: xóa hai cột `forced_churn`, `voluntary_churn` khỏi `src/experiments/run.py`, test và docs. Các mục cũ ở trên (mục 28, 34, 36) giữ nguyên làm lịch sử; phần tách churn trong đó không còn hiệu lực.
+- **Thời gian:** không dùng "thời gian đến nghiệm tối ưu" (không biết nghiệm tối ưu; MILP và B2 không có trace). Dùng $T_{\text{feas}}$ vì thời điểm kết thúc của thuật toán một lần cũng chính là lúc nhận được lời giải. Không so riêng trên các lượt thành công vì mỗi thuật toán thành công trên tập sự kiện khác nhau; tỉ lệ đạt và median trên lượt đạt chỉ để mô tả.
+- **Câu kết luận chung** ("tốt hơn ở cả ba mặt") chỉ viết khi cả ba nhóm đều có $p$ hiệu chỉnh < 0,05.
+- **Chi tiết:** `STATISTICAL_TESTING_PLAN.md` (viết lại gọn, chỉ phần kiểm định và giải thích phương pháp); `EVAL_METHODS.md` mục 2–3; `ALGORITHM_COMPARISON.md` mục 6.
