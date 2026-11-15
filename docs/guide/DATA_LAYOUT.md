@@ -94,18 +94,19 @@ Thông thường bạn **không cần** làm việc này; runner lo. Chỉ dùng
 
 ### B.1 Cây thư mục
 
-Mỗi lần chạy `scripts/run_experiment.py` tạo **một thư mục mới**, bên trong mỗi kịch bản có **một file CSV**:
+Mỗi lần chạy `scripts/run_experiment.py` tạo **một thư mục mới** dưới `results/<thí nghiệm>/` (cài 2026-11-15, mục B.5), bên trong mỗi kịch bản có **một file CSV**:
 
 ```
 results/
-  <name>_<timestamp>/                      # một lần chạy, ví dụ main_20261109_120000
+  main/<name>_<timestamp>/                 # một lần chạy, ví dụ main/main_20261109_120000 (tuning, sensitivity: thêm tầng <biến thể>/)
+    run_meta.yaml                          # lệnh chạy, commit git, lam_mult, bản chụp mọi file configs/*.yaml
     <dataset>/
       <instance>/
         <mức>_seed<k>.csv                  # một kịch bản: mọi sự kiện × mọi thuật toán
         <mức>_seed<k>_trace.csv            # trace anytime đầy đủ của kịch bản đó (xem B.2b)
 ```
 
-Ví dụ: `results/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
+Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 
 | Thành phần | Ý nghĩa |
 |---|---|
@@ -117,7 +118,7 @@ Ví dụ: `results/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 - Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ.
 - Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn.
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
-- Hiện cấu trúc này (không có tầng `main/` và biến thể) là bản đang chạy. Cấu trúc đã chốt cho main, tuning, sensitivity và scalability nằm ở mục B.5 và sẽ được cài.
+- Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15, trừ `--resume`).
 - Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
 
 ### B.2b File trace anytime (2026-11-14)
@@ -211,9 +212,9 @@ Khi tổng hợp, nhớ các điểm sau (chi tiết trong `docs/evaluation/EVAL
 - `t_feas` trống thì **giữ** dòng đó và tính là NR trong tỉ lệ đạt; đừng bỏ dòng.
 - Kịch bản có thể có ít hơn 10 sự kiện (thậm chí 0 ở mức nặng với ρ = 0,8); đừng giả định đủ 10.
 
-### B.5 Cấu trúc đã chốt cho các thí nghiệm (2026-11-09, **chưa cài**; P4 cài, xem `WORKS.md` mục 6)
+### B.5 Cấu trúc cho các thí nghiệm (chốt 2026-11-09; **đã cài 2026-11-15** trừ `--resume`, `DECISION_LOG.md` mục 45)
 
-Các mục B.1–B.4 mô tả cấu trúc **đang chạy**. Cấu trúc dưới đây là bản đã chốt sẽ thay thế; trước khi nó được cài thì cứ dùng B.1.
+Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và các cờ `--experiment`, `--variant`, `--variant-params` của `scripts/run_experiment.py`. Tuning và sensitivity bắt buộc có biến thể, main và scalability không được có. Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. **Chưa cài:** `--resume` và ghi file qua tên tạm (việc của P3).
 
 ```
 results/
@@ -233,7 +234,7 @@ results/
 - **Chạy tiếp được:** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
 - Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
 
-### B.6 Lời giải ban đầu S₀ (`data/initial/`) (2026-11-09, **chưa cài**; đề xuất, P2 và P4 chốt định dạng chi tiết)
+### B.6 Lời giải ban đầu S₀ (`data/initial/`) (chốt 2026-11-09; đã cài trong `src/experiments/initial.py`)
 
 S₀ là lời giải tính trên mạng $G_0$ trước khi có sự kiện nào. Mọi thuật toán phải xuất phát từ **cùng một S₀**, nên S₀ được tính **một lần** rồi lưu ra file, các lần chạy sau chỉ đọc lại.
 
@@ -254,13 +255,13 @@ data/initial/
 - **Quy tắc:** không ghi đè S₀ đã có (muốn đổi thì xóa tay có chủ ý, vì mọi kết quả đã chạy phụ thuộc vào nó). Ghi ra tên tạm rồi đổi tên khi xong, để chạy trên nhiều máy không đọc phải file dở.
 - S₀ cũng là đầu vào tính $\bar c$ (chi phí trung bình một luồng) để đặt $\lambda = m \times \bar c$ (I19; $m$ là hệ số nhân, cách lưu xem B.7).
 
-### B.7 Hệ số phạt đổi đường λ (2026-11-09, **chưa cài**; I19, P2 làm)
+### B.7 Hệ số phạt đổi đường λ (chốt 2026-11-09; **đã cài 2026-11-15**: `src/experiments/lam.py`, `compute_lambda`)
 
 λ **không lưu thành một con số riêng**. Mỗi mạng có $\bar c$ khác nhau nên λ khác nhau; độ nhạy lại quét hệ số nhân (0; 0,5; 1; 2). Vì vậy λ được **tính lại từ S₀ mỗi lần chạy**:
 
 $$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số luồng S}_0 \text{ chở được}}, \qquad \lambda = m \times \bar c$$
 
-- **Cấu hình:** `configs/experiments.yaml` đổi `lam: 0.0` thành `lam_mult: 0.0` ($m$; Pha 1 là 0, Pha 2 là 1). Tên khớp với `lam1` trong tên biến thể (mục B.5): đó là hệ số nhân, không phải λ thật.
+- **Cấu hình:** `configs/experiments.yaml` đổi `lam: 0.0` thành `lam_mult` ($m$; Pha 1 là 0, Pha 2 là 1; hiện đặt `1.0` theo phân công tuần 8; ghi đè bằng cờ `--lam-mult`). Bộ chạy báo lỗi nếu config còn khóa `lam` cũ. Tên khớp với `lam1` trong tên biến thể (mục B.5): đó là hệ số nhân, không phải λ thật.
 - **Một hàm duy nhất** tính $\bar c$ và λ (ví dụ `compute_lambda(s0, ..., mult)`). Chi phí lấy từ hàm `evaluate` chung, chỉ tính phần chi phí đường đi (không tính phạt). Mẫu số chỉ đếm luồng được chở nên luồng bị bỏ không kéo $\bar c$ xuống. Mọi thuật toán nhận λ qua `EvalParams`, không ai tự tính.
 - **Runner** gọi hàm này một lần cho mỗi kịch bản, sau khi đọc S₀. S₀ không cần λ (chưa có lời giải cũ nên churn bằng 0) nên không có vòng phụ thuộc.
 - **Ghi vết:** CSV kết quả thêm cột `lam` và `cbar`; `run_meta.yaml` ghi `lam_mult`. Đọc CSV là biết kịch bản dùng λ nào.
