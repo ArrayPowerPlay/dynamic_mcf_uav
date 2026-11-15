@@ -192,10 +192,10 @@ Giải thích các cờ:
 Lệnh in ra `wrote <đường dẫn>`. Mỗi lần chạy tạo một thư mục **mới** (không ghi đè), mỗi kịch bản một file CSV:
 
 ```
-results/<name>_<timestamp>/<dataset>/<instance>/<mức>_seed<k>.csv
+results/main/<name>_<timestamp>/<dataset>/<instance>/<mức>_seed<k>.csv
 ```
 
-Ví dụ: `results/thu_ten_thuat_toan_20261109_120000/sndlib/abilene/medium_seed0.csv`. Bên cạnh còn có `medium_seed0_trace.csv` (log anytime, mục 5b). Mỗi dòng là một cặp (sự kiện, thuật toán). Các cột chính:
+Ví dụ: `results/main/thu_ten_thuat_toan_20261109_120000/sndlib/abilene/medium_seed0.csv` (cờ `--experiment` đổi tầng `main/`; tuning và sensitivity có thêm tầng biến thể, `DATA_LAYOUT.md` mục B.5). Bên cạnh còn có `medium_seed0_trace.csv` (log anytime, mục 5b). Mỗi dòng là một cặp (sự kiện, thuật toán). Các cột chính:
 
 | Cột | Ý nghĩa |
 |---|---|
