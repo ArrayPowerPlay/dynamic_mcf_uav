@@ -3,9 +3,10 @@
 Usage: python scripts/run_experiment.py --dataset sndlib --instances abilene --severities light medium heavy
        --n-seeds 20 [--first-seed 0] [--name main]
        (or --split tuning|sensitivity|test instead of --instances, see configs/network_split.yaml)
-       [--experiment main|tuning|sensitivity|scalability] [--variant NAME --variant-params JSON] [--lam-mult M]
-       Tuning and sensitivity runs need --variant (DATA_LAYOUT.md B.5); the GA tuning grid has its own script,
-       scripts/tune_ga.py.
+       [--experiment main|scalability] [--lam-mult M]
+       Tuning runs use scripts/tune_ga.py (each grid point is a variant, DATA_LAYOUT.md B.5). Sensitivity runs
+       (rho, lam_mult, k_paths) need a runner that applies every swept value; not written yet, so this script
+       does not take a variant: a variant label that does not match the effective settings would be wrong.
 
 Scenarios must exist (scripts/make_scenarios.py). Algorithms and budgets: configs/experiments.yaml.
 Try a small run first (one instance, 1-2 seeds, small time_limit) before the full grid.
@@ -13,7 +14,6 @@ Try a small run first (one instance, 1-2 seeds, small time_limit) before the ful
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -38,9 +38,8 @@ def main() -> None:
     ap.add_argument("--time-limit", type=float, help="override time_limit (trial runs)")
     ap.add_argument("--algorithms", nargs="*", help="override the algorithm list (trial runs)")
     ap.add_argument("--initial-algorithm", help="override initial_algorithm (builds the starting solution on G_0)")
-    ap.add_argument("--experiment", default="main", choices=["main", "tuning", "sensitivity", "scalability"])
-    ap.add_argument("--variant", help="variant folder name (tuning and sensitivity only), listing every swept value")
-    ap.add_argument("--variant-params", type=json.loads, help='JSON of every swept parameter, e.g. \'{"rho": 0.6}\'')
+    ap.add_argument("--experiment", default="main", choices=["main", "scalability"],
+                    help="tuning: scripts/tune_ga.py; sensitivity: runner not written yet")
     ap.add_argument("--lam-mult", type=float, help="override lam_mult (lambda = lam_mult * cbar of S_0)")
     args = ap.parse_args()
     overrides = {k: v for k, v in (("time_limit", args.time_limit), ("algorithms", args.algorithms),
@@ -55,7 +54,7 @@ def main() -> None:
     severities = args.severities or list(load_config("configs/events.yaml")["severities"])
     seeds = range(args.first_seed, args.first_seed + args.n_seeds)
     print("wrote", run_experiment(args.dataset, instances, severities, seeds, args.name, overrides,
-                                  args.experiment, args.variant, args.variant_params))
+                                  args.experiment))
 
 
 if __name__ == "__main__":
