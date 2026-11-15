@@ -505,7 +505,28 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
   - abilene: cả ba thuật toán gap 0%. geant (20 sự kiện): greedy gap 163,6% (bỏ 1194 luồng-sự kiện); GA 29,7%, 20/20 khả thi, bỏ 4, hết giờ ở 19/20 sự kiện; MILP 0,5%, bỏ 4. Trước khi thêm bước sửa: GA 33,7%, 5/20 quá tải, bỏ 332.
 - **Chưa làm:** chỉnh tham số GA (I12, D11); WIR-GA (I14) sẽ kế thừa `GeneticAlgorithm`.
 
-## 35. Cập nhật 2026-11-14: Quản lý và lưu trữ lời giải ban đầu S₀ (data/initial/)
+## 45. Cập nhật 2026-11-15: λ theo S₀ (I19), cấu trúc output (I23), script tuning GA (I12, D11)
+
+Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 (`feat/milp-on-algorithm`) và đã gộp nhánh GA (`feat/ga-framework-b3`), vì cần cả S₀ lẫn B3. 208 test qua; test qua ở từng commit.
+
+- **λ (I19, Chốt theo B.7):** `src/experiments/lam.py`, một hàm `compute_lambda(network, demands, s0, lam_mult) -> (lam, cbar)`; $\bar c$ = chi phí đường đi của S₀ (từ `evaluate`) chia số luồng S₀ chở hợp lệ (luồng bỏ hoặc sai không vào mẫu số). Bộ chạy gọi một lần mỗi kịch bản sau khi có S₀; S₀ được tính với λ = 0. `configs/experiments.yaml`: `lam` đổi thành `lam_mult`, đặt **1,0** theo phân công tuần 8 (λ = 1 × c̄); cờ `--lam-mult`; config còn khóa `lam` cũ thì báo lỗi. CSV thêm cột `lam`, `cbar`.
+- **Cấu trúc output (I23, theo B.5):** `results/<thí nghiệm>/<name>_<giờ>/[<biến thể>/]<dataset>/<instance>/<mức>_seed<k>.csv`; `run_meta.yaml` (lệnh, commit git kèm `-dirty`, `lam_mult`, bản chụp mọi `configs/*.yaml`); cột `experiment`, `variant`, `variant_params` (JSON) trong file chính, `experiment`, `variant` trong file trace. Tuning và sensitivity bắt buộc có biến thể. `run_experiment(..., run_dir=...)` cho nhiều biến thể ghi chung một run. Ghi đè tham số thuật toán qua `algorithm_configs` (tên tham số sai thì báo lỗi). **Chưa làm:** `--resume`, ghi qua tên tạm (P3).
+- **Tuning GA (I12; D11 Chốt bởi người code GA):** lưới `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4} (`configs/tuning.yaml`), mức vừa, 5 seed, λ = 1 × c̄, 11 mạng tập chỉnh. `src/experiments/tuning.py`: tên biến thể (`pop50_mut2`), hạng trung bình (hòa thì chia đều hạng; chỉ tính kịch bản mọi biến thể đều chạy xong), hòa hạng thì chọn cấu hình gần `configs/ga.yaml` hiện tại hơn (tổng |log tỉ số|). `scripts/tune_ga.py`: `--dry-run`, `--workers`, `--score`; tính S₀ của mọi mạng trước khi chạy song song để hai tiến trình không ghi cùng một file S₀.
+- **Chạy thử** (polska, geant, 1 seed, 3 s, 2 tiến trình, chỉ kiểm tra chạy được): 18 job xong trong khoảng 3 phút 48 giây; bảng hạng ghi ra `summary/`. Với 2 kịch bản thứ hạng còn nhiễu (nhiều cấu hình hòa), đúng như dự kiến.
+- **Lưu ý cho nhóm:** với λ = 1 × c̄, phần λ·churn chiếm phần lớn `objective` của thuật toán giải từ đầu (geant sự kiện 1: B3 đổi 246 luồng, `ratio` 1,51 dù chi phí đường đi gần bằng cận LP). Cận LP không có phần churn, nên "gap" ở Pha 2 gộp cả churn; nên báo cáo tách riêng `cost / lp_bound` và churn.
+- **Review độc lập bằng Codex (vòng 3, cả nhánh GA và nhánh này), kết luận FAIL; đã kiểm chứng rồi sửa:**
+  1. `k_paths` chỉ đổi tên file S₀, tập đường Yen của các sự kiện vẫn đọc `candidates.yaml`: nay một giá trị `k_paths` dùng cho cả S₀ và mọi tập đường (có test).
+  2. CLI ghi nhãn biến thể (`--variant-params`) mà không áp tham số: bỏ hai cờ này; tuning chạy bằng `tune_ga.py`, sensitivity cần runner riêng (I25).
+  3. Kiểm tra biến thể lỏng: tên biến thể phải là một tên thư mục (chặn `../`), bắt buộc `variant_params`, thí nghiệm lạ luôn bị chặn, thêm biến thể vào run có sẵn phải cùng thí nghiệm.
+  4. `--score` đọc config hiện tại: nay đọc lưới và `ga.yaml` đã lưu trong `run_meta.yaml` của lần chạy.
+  5. Không có kịch bản đủ thì vẫn chọn "tốt nhất" (hạng NaN): nay báo lỗi; kịch bản có biến thể ít sự kiện hơn (CSV dở) bị loại; đếm cả kịch bản không có file.
+  6. `OMP_NUM_THREADS` dùng `setdefault` nên không ép một luồng (D38): nay ép cho OMP, OpenBLAS, MKL.
+  7. `-dirty` bỏ qua file chưa track: nay tính cả file chưa track trong `src/`, `scripts/`, `configs/`, `tests/`.
+  8. "Trường hợp xấu nhất 4,8 giờ" chỉ là ngân sách giờ GA: đổi lời, nêu rõ phần chưa tính.
+  9. Docs: `PROJECT_ARCHITECTURE.md` còn nhắc cột `forced_churn` đã bỏ (D34); mục S₀ của P4 trùng số 35, đánh lại thành mục 46.
+- **Chưa sửa, ghi lại:** S₀ chỉ kiểm tra số luồng, chưa kiểm tra `instance_seed` (chỉ lệch khi đặt `num_demands`; mặc định `null` nên không ảnh hưởng; I26, phần S₀ của P4). Khung GA có thể lố hạn nhỏ khi tạo cả quần thể ngẫu nhiên với K rất lớn (thao tác vector hóa, nhanh; chấp nhận như quy tắc ân hạn). D35 vẫn chờ nhóm xác nhận.
+
+## 46. Cập nhật 2026-11-14 (P4, đánh số lại từ "35" bị trùng với mục 35 ở trên): Quản lý và lưu trữ lời giải ban đầu S₀ (data/initial/)
 
 - **Đã làm** (163 test qua): Module [src/experiments/initial.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/src/experiments/initial.py), script [scripts/make_initial_solutions.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/scripts/make_initial_solutions.py), bộ test [tests/test_initial.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/tests/test_initial.py), và cập nhật runner [src/experiments/run.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/src/experiments/run.py).
 - **Quy cách file (DATA_LAYOUT.md mục B.6):** Đường dẫn `data/initial/rho<rho>[_k<k>]/<dataset>/<instance>.json`. JSON gồm `paths` và `meta`. Không chứa timestamp/runtime để đảm bảo tính tất định tuyệt đối. Ghi file atomic thông qua file `.tmp` và `os.replace`.
@@ -515,13 +536,3 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
   - `data/initial/rho0.6/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
   - `data/initial/rho0.8/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
 - **Kiểm chứng tính tất định:** Thử nghiệm chạy lại với `--force` trên các mẫu mạng thuộc các rho và dataset khác nhau; mã băm SHA-256 hoàn toàn trùng khớp từng byte (byte-for-byte identical).
-
-## 45. Cập nhật 2026-11-15: λ theo S₀ (I19), cấu trúc output (I23), script tuning GA (I12, D11)
-
-Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 (`feat/milp-on-algorithm`) và đã gộp nhánh GA (`feat/ga-framework-b3`), vì cần cả S₀ lẫn B3. 203 test qua.
-
-- **λ (I19, Chốt theo B.7):** `src/experiments/lam.py`, một hàm `compute_lambda(network, demands, s0, lam_mult) -> (lam, cbar)`; $\bar c$ = chi phí đường đi của S₀ (từ `evaluate`) chia số luồng S₀ chở hợp lệ (luồng bỏ hoặc sai không vào mẫu số). Bộ chạy gọi một lần mỗi kịch bản sau khi có S₀; S₀ được tính với λ = 0. `configs/experiments.yaml`: `lam` đổi thành `lam_mult`, đặt **1,0** theo phân công tuần 8 (λ = 1 × c̄); cờ `--lam-mult`; config còn khóa `lam` cũ thì báo lỗi. CSV thêm cột `lam`, `cbar`.
-- **Cấu trúc output (I23, theo B.5):** `results/<thí nghiệm>/<name>_<giờ>/[<biến thể>/]<dataset>/<instance>/<mức>_seed<k>.csv`; `run_meta.yaml` (lệnh, commit git kèm `-dirty`, `lam_mult`, bản chụp mọi `configs/*.yaml`); cột `experiment`, `variant`, `variant_params` (JSON) trong file chính, `experiment`, `variant` trong file trace. Tuning và sensitivity bắt buộc có biến thể. `run_experiment(..., run_dir=...)` cho nhiều biến thể ghi chung một run. Ghi đè tham số thuật toán qua `algorithm_configs` (tên tham số sai thì báo lỗi). **Chưa làm:** `--resume`, ghi qua tên tạm (P3).
-- **Tuning GA (I12; D11 Chốt bởi người code GA):** lưới `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4} (`configs/tuning.yaml`), mức vừa, 5 seed, λ = 1 × c̄, 11 mạng tập chỉnh. `src/experiments/tuning.py`: tên biến thể (`pop50_mut2`), hạng trung bình (hòa thì chia đều hạng; chỉ tính kịch bản mọi biến thể đều chạy xong), hòa hạng thì chọn cấu hình gần `configs/ga.yaml` hiện tại hơn (tổng |log tỉ số|). `scripts/tune_ga.py`: `--dry-run`, `--workers`, `--score`; tính S₀ của mọi mạng trước khi chạy song song để hai tiến trình không ghi cùng một file S₀.
-- **Chạy thử** (polska, geant, 1 seed, 3 s, 2 tiến trình, chỉ kiểm tra chạy được): 18 job xong trong khoảng 3 phút 48 giây; bảng hạng ghi ra `summary/`. Với 2 kịch bản thứ hạng còn nhiễu (nhiều cấu hình hòa), đúng như dự kiến.
-- **Lưu ý cho nhóm:** với λ = 1 × c̄, phần λ·churn chiếm phần lớn `objective` của thuật toán giải từ đầu (geant sự kiện 1: B3 đổi 246 luồng, `ratio` 1,51 dù chi phí đường đi gần bằng cận LP). Cận LP không có phần churn, nên "gap" ở Pha 2 gộp cả churn; nên báo cáo tách riêng `cost / lp_bound` và churn.

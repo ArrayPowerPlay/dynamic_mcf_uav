@@ -214,7 +214,7 @@ Khi tổng hợp, nhớ các điểm sau (chi tiết trong `docs/evaluation/EVAL
 
 ### B.5 Cấu trúc cho các thí nghiệm (chốt 2026-11-09; **đã cài 2026-11-15** trừ `--resume`, `DECISION_LOG.md` mục 45)
 
-Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và các cờ `--experiment`, `--variant`, `--variant-params` của `scripts/run_experiment.py`. Tuning và sensitivity bắt buộc có biến thể, main và scalability không được có. Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. **Chưa cài:** `--resume` và ghi file qua tên tạm (việc của P3).
+Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và cờ `--experiment main|scalability` của `scripts/run_experiment.py`; tuning chạy bằng `scripts/tune_ga.py`. Tuning và sensitivity bắt buộc có biến thể kèm `variant_params`; tên biến thể phải là một tên thư mục (chữ, số, `. _ + -`), main và scalability không được có. Thêm biến thể vào một lần chạy có sẵn thì thí nghiệm phải trùng với `run_meta.yaml`. `k_paths` (nếu ghi đè) dùng chung cho S₀ và tập đường Yen của mọi sự kiện. **Sensitivity chưa có runner:** CLI chưa nhận biến thể, vì nhãn biến thể phải khớp đúng tham số thật đã chạy (ρ, `lam_mult`, `k_paths`). Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. **Chưa cài:** `--resume` và ghi file qua tên tạm (việc của P3).
 
 ```
 results/
