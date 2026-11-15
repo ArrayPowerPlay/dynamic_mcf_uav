@@ -1,8 +1,11 @@
-"""Run the main experiment on stored scenarios and write results/<name>_<timestamp>/<dataset>/<instance>/<severity>_seed<N>.csv.
+"""Run an experiment on stored scenarios; write results/<experiment>/<name>_<timestamp>/[<variant>/]<dataset>/<instance>/<severity>_seed<N>.csv.
 
 Usage: python scripts/run_experiment.py --dataset sndlib --instances abilene --severities light medium heavy
        --n-seeds 20 [--first-seed 0] [--name main]
        (or --split tuning|sensitivity|test instead of --instances, see configs/network_split.yaml)
+       [--experiment main|tuning|sensitivity|scalability] [--variant NAME --variant-params JSON] [--lam-mult M]
+       Tuning and sensitivity runs need --variant (DATA_LAYOUT.md B.5); the GA tuning grid has its own script,
+       scripts/tune_ga.py.
 
 Scenarios must exist (scripts/make_scenarios.py). Algorithms and budgets: configs/experiments.yaml.
 Try a small run first (one instance, 1-2 seeds, small time_limit) before the full grid.
@@ -10,6 +13,7 @@ Try a small run first (one instance, 1-2 seeds, small time_limit) before the ful
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -34,9 +38,14 @@ def main() -> None:
     ap.add_argument("--time-limit", type=float, help="override time_limit (trial runs)")
     ap.add_argument("--algorithms", nargs="*", help="override the algorithm list (trial runs)")
     ap.add_argument("--initial-algorithm", help="override initial_algorithm (builds the starting solution on G_0)")
+    ap.add_argument("--experiment", default="main", choices=["main", "tuning", "sensitivity", "scalability"])
+    ap.add_argument("--variant", help="variant folder name (tuning and sensitivity only), listing every swept value")
+    ap.add_argument("--variant-params", type=json.loads, help='JSON of every swept parameter, e.g. \'{"rho": 0.6}\'')
+    ap.add_argument("--lam-mult", type=float, help="override lam_mult (lambda = lam_mult * cbar of S_0)")
     args = ap.parse_args()
     overrides = {k: v for k, v in (("time_limit", args.time_limit), ("algorithms", args.algorithms),
-                                   ("initial_algorithm", args.initial_algorithm)) if v}
+                                   ("initial_algorithm", args.initial_algorithm), ("lam_mult", args.lam_mult))
+                 if v is not None}
     if args.instances and args.split:
         ap.error("--instances and --split are mutually exclusive")
     if args.split:
@@ -45,7 +54,8 @@ def main() -> None:
         instances = args.instances or list(list_instances(args.dataset))
     severities = args.severities or list(load_config("configs/events.yaml")["severities"])
     seeds = range(args.first_seed, args.first_seed + args.n_seeds)
-    print("wrote", run_experiment(args.dataset, instances, severities, seeds, args.name, overrides))
+    print("wrote", run_experiment(args.dataset, instances, severities, seeds, args.name, overrides,
+                                  args.experiment, args.variant, args.variant_params))
 
 
 if __name__ == "__main__":

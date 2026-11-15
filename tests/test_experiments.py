@@ -97,3 +97,66 @@ def test_run_scenario_initial_solution_validation_error(tmp_path):
 
     with pytest.raises(ValueError, match="expected .* demands, but file has 1"):
         run_scenario("sndlib", "abilene", "light", 0, cfg, ev_cfg, {}, {})
+
+
+def _small_run(tmp_path, **kwargs):
+    """run_experiment on one stored abilene scenario with the fast test algorithm; results and S_0 in tmp_path."""
+    from src.experiments.run import run_experiment
+    overrides = {"algorithms": ["_test_cheapest"], "initial_algorithm": "_test_cheapest", "time_limit": 2.0,
+                 "initial_time_limit": 5.0, "results_dir": str(tmp_path / "results"),
+                 "initial_dir": str(tmp_path / "initial"), **kwargs.pop("overrides", {})}
+    return run_experiment("sndlib", ["abilene"], ["medium"], [0], name="t", overrides=overrides, **kwargs)
+
+
+def _rows(path):
+    import csv
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_run_experiment_main_layout_meta_and_lambda(tmp_path):
+    """results/main/<run>/<dataset>/<instance>/... (no variant level), run_meta.yaml, lam = lam_mult * cbar."""
+    import yaml
+    run = _small_run(tmp_path, overrides={"lam_mult": 2.0})
+    assert run.parent == tmp_path / "results" / "main" and run.name.startswith("t_")
+    rows = _rows(run / "sndlib" / "abilene" / "medium_seed0.csv")
+    trace = _rows(run / "sndlib" / "abilene" / "medium_seed0_trace.csv")
+    assert rows and set(rows[0]) == set(FIELDS) and trace and set(trace[0]) == set(TRACE_FIELDS)
+    assert all(r["experiment"] == "main" and r["variant"] == "" and r["variant_params"] == "" for r in rows)
+    assert all(float(r["cbar"]) > 0 and float(r["lam"]) == pytest.approx(2.0 * float(r["cbar"])) for r in rows)
+    meta = yaml.safe_load((run / "run_meta.yaml").read_text())
+    assert meta["experiment"] == "main" and meta["lam_mult"] == 2.0 and "git_commit" in meta
+    assert "experiments.yaml" in meta["configs"] and meta["experiments_config"]["algorithms"] == ["_test_cheapest"]
+
+
+def test_run_experiment_variants_share_one_run(tmp_path):
+    """Tuning: a variant level under one run folder, swept parameters as JSON in every row."""
+    import json
+    run = _small_run(tmp_path, experiment="tuning", variant="pop20", variant_params={"pop_size": 20})
+    again = _small_run(tmp_path, experiment="tuning", variant="pop50", variant_params={"pop_size": 50}, run_dir=run)
+    assert again == run and run.parent == tmp_path / "results" / "tuning"
+    for v, size in (("pop20", 20), ("pop50", 50)):
+        rows = _rows(run / v / "sndlib" / "abilene" / "medium_seed0.csv")
+        assert all(r["experiment"] == "tuning" and r["variant"] == v for r in rows)
+        assert json.loads(rows[0]["variant_params"]) == {"pop_size": size}
+    with pytest.raises(FileExistsError):  # never overwrite a finished scenario
+        _small_run(tmp_path, experiment="tuning", variant="pop20", variant_params={"pop_size": 20}, run_dir=run)
+
+
+def test_run_experiment_checks_variant_and_old_lam_key(tmp_path):
+    with pytest.raises(ValueError, match="needs variant"):
+        _small_run(tmp_path, experiment="tuning")
+    with pytest.raises(ValueError, match="takes no variant"):
+        _small_run(tmp_path, experiment="main", variant="x")
+    with pytest.raises(ValueError, match="lam_mult"):
+        _small_run(tmp_path, overrides={"lam": 0.0})
+
+
+def test_algorithm_config_overrides_are_merged_and_checked():
+    from src.algorithms.ga_scratch import GAScratch
+    from src.experiments.run import algorithm_config
+    assert algorithm_config("ga_scratch", {}) is None
+    merged = algorithm_config("ga_scratch", {"algorithm_configs": {"ga_scratch": {"pop_size": 20}}})
+    assert merged == {**GAScratch.default_config(), "pop_size": 20}
+    with pytest.raises(KeyError, match="unknown parameter"):
+        algorithm_config("ga_scratch", {"algorithm_configs": {"ga_scratch": {"pop": 20}}})
