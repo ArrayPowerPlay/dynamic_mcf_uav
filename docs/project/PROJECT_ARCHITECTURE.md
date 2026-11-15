@@ -159,7 +159,7 @@ Chạy: `uv run pytest`.
 | Kịch bản cho REPETITA | `SELECTION.json` đã có (65 mạng); chưa sinh file kịch bản (`make_scenarios.py --dataset topology_zoo --n-seeds 20`) |
 | Cài các baseline trên lớp `Algorithm` | B1 greedy, B2 repair-only (2026-11-11), MILP từ đầu (2026-11-13) và B3 GA từ đầu (2026-11-15) đã xong. Còn: B4 MILP biết lời giải cũ, B5, rồi thuật toán đề xuất WIR-GA (kế thừa `GeneticAlgorithm` trong `ga_base.py`, chỉ viết `initial_population`). B4 và B5 dùng lại `keep_old`, `route_unrouted` của `repair.py`. Thiết kế: `docs/methods/BASELINE.md`; `initial_algorithm` trong `configs/experiments.yaml` là `milp`, đã có. |
 | Kịch bản ρ = 0,6 và 0,8 (tập độ nhạy), kịch bản scalability (các mức K lồng nhau của `brain`) | ρ = 0,6 / 0,8: có script `make_scenarios.py --rho`; scalability: chưa có code sinh |
-| Cấu hình output cho tuning / sensitivity / scalability | Đề xuất `results/<thí nghiệm>/<run>/<biến thể>/...` cùng cột `experiment`, `variant`, `variant_params`; chưa cài (chờ chốt). Thí nghiệm chính hiện ghi `results/<tên>_<giờ>/<dataset>/<instance>/<mức>_seed<k>.csv` |
+| Cấu hình output cho tuning / sensitivity / scalability | **Đã cài 2026-11-15** (`DATA_LAYOUT.md` B.5): `results/<thí nghiệm>/<run>/[<biến thể>/]<dataset>/<instance>/<mức>_seed<k>.csv`, `run_meta.yaml`, cột `experiment`, `variant`, `variant_params`, `lam`, `cbar`. Còn `--resume` (P3). Tuning GA: `scripts/tune_ga.py` + `src/experiments/tuning.py` + `configs/tuning.yaml` |
 | Thống kê, vẽ hình (`src/experiments/`) | `instances.py` và `run.py` đã có; kiểm định thống kê, bảng tổng hợp và hình chưa làm |
 
 ## 8. Cách thêm thành phần mới
