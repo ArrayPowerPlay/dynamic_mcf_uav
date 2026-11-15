@@ -5,8 +5,8 @@ import math
 import pytest
 
 from src.experiments.run import FIELDS
-from src.experiments.tuning import (_average_ranks, distance_to_current, grid_variants, mean_ranks, rank_table,
-                                    variant_name)
+from src.experiments.tuning import (_average_ranks, distance_to_current, grid_variants, load_tuning_meta, mean_ranks,
+                                    rank_table, variant_name)
 
 
 def test_variant_names_list_every_swept_value():
@@ -57,3 +57,31 @@ def test_rank_table_reads_run_folder(tmp_path):
     assert [r["variant"] for r in table] == ["pop50", "pop20"]  # seed 0: pop50 better; seed 1: tie
     assert table[0]["mean_rank"] == pytest.approx(1.25) and table[1]["mean_rank"] == pytest.approx(1.75)
     assert table[1]["mean_gap_pct"] == pytest.approx((20.0 + 0.0) / 2) and table[0]["n_scenarios"] == 2
+
+
+def test_rank_table_skips_short_scenarios_and_refuses_empty_runs(tmp_path):
+    """A variant with fewer events (CSV cut short) makes the scenario incomplete; no complete scenario is an error."""
+    grid = {"pop_size": [20, 50]}
+    base = {"dataset": "sndlib", "instance": "polska", "severity": "medium", "algorithm": "ga_scratch"}
+    for v, by_seed in {"pop20": {0: [1.1, 1.2], 1: [1.0]}, "pop50": {0: [1.2, 1.2], 1: [1.0, 1.0]}}.items():
+        for seed, rs in by_seed.items():
+            _write(tmp_path / v / "sndlib" / "polska" / f"medium_seed{seed}.csv",
+                   [{**base, "seed": seed, "t": t, "ratio": r} for t, r in enumerate(rs, 1)])
+    expected = {("sndlib", "polska", "medium", s) for s in range(3)}
+    table = rank_table(tmp_path, grid, "ga_scratch", {"pop_size": 50}, expected)
+    assert table[0]["variant"] == "pop20" and table[0]["n_scenarios"] == 1
+    assert table[0]["n_incomplete"] == 1 and table[0]["n_missing"] == 1  # seed 1 short, seed 2 never ran
+    with pytest.raises(ValueError, match="nothing to rank"):
+        rank_table(tmp_path / "empty", grid, "ga_scratch", {"pop_size": 50})
+
+
+def test_load_tuning_meta_uses_the_run_snapshot(tmp_path):
+    """Re-scoring reads the grid and ga.yaml saved with the run, not today's config files."""
+    import yaml
+    tcfg = {"algorithm": "ga_scratch", "grid": {"pop_size": [7, 9]}, "severity": "medium", "n_seeds": 2,
+            "first_seed": 3, "lam_mult": 1.0}
+    meta = {"tuning_config": tcfg, "configs": {"ga.yaml": {"pop_size": 9}}, "networks": {"sndlib": ["polska"]}}
+    (tmp_path / "run_meta.yaml").write_text(yaml.safe_dump(meta))
+    got_t, got_ga, expected = load_tuning_meta(tmp_path)
+    assert got_t == tcfg and got_ga == {"pop_size": 9}
+    assert expected == {("sndlib", "polska", "medium", 3), ("sndlib", "polska", "medium", 4)}

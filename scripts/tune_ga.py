@@ -1,7 +1,7 @@
 """Tune the GA on the tuning networks and rank the grid points by mean rank (HYPERPARAMETERS.md 5.2, I12, D11).
 
 Usage:
-  python scripts/tune_ga.py --dry-run                       # plan and worst-case machine hours, runs nothing
+  python scripts/tune_ga.py --dry-run                       # plan and GA time budget, runs nothing
   python scripts/tune_ga.py --workers 7 [--name tune_ga]    # run the grid of configs/tuning.yaml, then score it
   python scripts/tune_ga.py --score results/tuning/<run>    # score an existing tuning run again
 Trial first: --instances polska --n-seeds 1 --time-limit 5.
@@ -22,7 +22,8 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-os.environ.setdefault("OMP_NUM_THREADS", "1")  # one thread per process (D38); inherited by worker processes
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # one thread per process (D38),
+    os.environ[_var] = "1"  # forced (not setdefault), set before numpy loads; inherited by worker processes
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -31,7 +32,7 @@ from src.events.store import load_scenario, scenario_path  # noqa: E402
 from src.experiments.initial import get_or_compute_initial  # noqa: E402
 from src.experiments.instances import split_instance_names  # noqa: E402
 from src.experiments.run import new_run_dir, run_experiment, write_run_meta  # noqa: E402
-from src.experiments.tuning import grid_variants, rank_table  # noqa: E402
+from src.experiments.tuning import grid_variants, load_tuning_meta, rank_table  # noqa: E402
 
 DATASETS = ("sndlib", "topology_zoo")
 
@@ -46,7 +47,7 @@ def job(run_dir: Path, dataset: str, instance: str, variant: str, params: dict, 
 
 
 def plan(instances: dict[str, list[str]], tcfg: dict, time_limit: float, workers: int) -> None:
-    """Print the grid, the networks and the worst-case machine time (every solve uses the full time limit)."""
+    """Print the grid, the networks and the GA time budget (every solve uses the full time limit)."""
     ev_cfg, rho = load_config("configs/events.yaml"), load_config("configs/uav.yaml")["rho"]
     n_events = sum(len(load_scenario(scenario_path(ev_cfg, ds, inst, tcfg["severity"], s, rho)).events)
                    for ds, names in instances.items() for inst in names
@@ -58,14 +59,15 @@ def plan(instances: dict[str, list[str]], tcfg: dict, time_limit: float, workers
         print(f"{ds}: {len(names)} networks: {', '.join(names)}")
     print(f"{tcfg['n_seeds']} seeds, severity {tcfg['severity']}, {n_events} events per configuration, "
           f"time limit {time_limit:g} s")
-    print(f"worst case: {hours:.1f} CPU hours = {hours / workers:.1f} h with {workers} workers "
-          "(the GA stops early on easy networks, so the real time is lower)")
+    print(f"GA time budget: {hours:.1f} CPU hours = {hours / workers:.1f} h with {workers} workers if perfectly "
+          "balanced. Not included: building S_0 and candidate paths, I/O, uneven jobs. The GA stops early on easy "
+          "networks, so the solve time itself is usually lower")
 
 
-def score(run_dir: Path, tcfg: dict) -> list[dict]:
-    """Rank the variants of `run_dir`, print the table and save it to <run>/summary/ (never overwritten)."""
-    current = load_config("configs/ga.yaml")
-    rows = rank_table(run_dir, tcfg["grid"], tcfg["algorithm"], current)
+def score(run_dir: Path) -> list[dict]:
+    """Rank the variants of `run_dir` with the configs saved in its run_meta.yaml; print and save to <run>/summary/."""
+    tcfg, ga_cfg, expected = load_tuning_meta(run_dir)
+    rows = rank_table(run_dir, tcfg["grid"], tcfg["algorithm"], ga_cfg, expected)
     out = run_dir / "summary" / f"tuning_ranks_{time.strftime('%Y%m%d_%H%M%S')}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("x", newline="") as f:
@@ -75,9 +77,10 @@ def score(run_dir: Path, tcfg: dict) -> list[dict]:
     print(f"{'variant':<16}{'mean rank':>10}{'mean gap %':>12}")
     for r in rows:
         print(f"{r['variant']:<16}{r['mean_rank']:>10.3f}{r['mean_gap_pct']:>12.3f}")
-    print(f"{rows[0]['n_scenarios']} scenarios ranked, {rows[0]['n_incomplete']} skipped (some variant missing)")
-    best = rows[0]
-    print("best:", best["variant"], {k: best[k] for k in tcfg["grid"]}, "-> copy into configs/ga.yaml by hand")
+    r0 = rows[0]
+    print(f"{r0['n_scenarios']} of {len(expected)} scenarios ranked; {r0['n_incomplete']} incomplete "
+          f"(a variant missing or with fewer events), {r0['n_missing']} with no CSV at all")
+    print("best:", r0["variant"], {k: r0[k] for k in tcfg["grid"]}, "-> copy into configs/ga.yaml by hand")
     print("wrote", out)
     return rows
 
@@ -85,8 +88,8 @@ def score(run_dir: Path, tcfg: dict) -> list[dict]:
 def main() -> None:
     """Parse arguments; plan, run or score the tuning grid."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--dry-run", action="store_true", help="print the plan and worst-case hours, run nothing")
-    ap.add_argument("--score", type=Path, help="only score this existing tuning run folder")
+    ap.add_argument("--dry-run", action="store_true", help="print the plan and the GA time budget, run nothing")
+    ap.add_argument("--score", type=Path, help="only score this existing tuning run folder (with its saved configs)")
     ap.add_argument("--workers", type=int, default=1, help="parallel processes (one CPU thread each)")
     ap.add_argument("--name", default="tune_ga", help="prefix of the run folder name")
     ap.add_argument("--instances", nargs="*", help="restrict to these tuning networks (trial runs)")
@@ -94,12 +97,12 @@ def main() -> None:
     ap.add_argument("--time-limit", type=float, help="override time_limit (trial runs)")
     args = ap.parse_args()
 
+    if args.score:
+        score(args.score)
+        return
     tcfg = load_config("configs/tuning.yaml")
     if args.n_seeds is not None:
         tcfg["n_seeds"] = args.n_seeds
-    if args.score:
-        score(args.score, tcfg)
-        return
     instances = {ds: [n for n in split_instance_names(ds, "tuning") if not args.instances or n in args.instances]
                  for ds in DATASETS}
     instances = {ds: names for ds, names in instances.items() if names}
@@ -128,7 +131,7 @@ def main() -> None:
         futures = [pool.submit(job, *j) for j in jobs]
         for i, fut in enumerate(as_completed(futures), 1):
             print(f"[{i}/{len(jobs)}] done {fut.result()}", flush=True)
-    score(run_dir, tcfg)
+    score(run_dir)
 
 
 if __name__ == "__main__":
