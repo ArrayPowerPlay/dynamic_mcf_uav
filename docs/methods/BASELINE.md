@@ -119,16 +119,26 @@ Mỗi luồng $k$ đã có sẵn một danh sách $n_k$ đường ứng viên (Y
 ### 5.2 Chấm điểm (fitness)
 
 - **Fitness** của một cá thể = `objective` do hàm `evaluate` chung trả về (chi phí các đường + $M \times$ dữ liệu bị bỏ + phạt quá tải + $\lambda \times$ churn). Càng nhỏ càng tốt. Chỉ có một hàm tính, không tính ở chỗ khác.
-- Cách so sánh cá thể khả thi với cá thể quá tải, và cách xử lý cá thể quá tải, do người cài đặt chốt.
+- **Sửa khả thi trước khi chấm (Đề xuất 2026-11-15, D35, chờ xác nhận).** Trước khi chấm, mỗi cá thể được sửa bằng đúng các bước của B2: đuổi luồng khỏi cạnh quá tải (`evict_overloaded`, luật `evict_rule` của `configs/repair.yaml`), rồi xếp các luồng chưa có đường (bị đuổi hoặc gen "bỏ luồng") vào đường ứng viên rẻ nhất còn chỗ, không có thì bỏ (`greedy_route`). Gen của cá thể được thay bằng gen đã sửa (kiểu Lamarck). Vì vậy **mọi cá thể được chấm đều không quá tải**, và GA không bao giờ trả lời giải quá tải.
+- **Lý do:** phạt quá tải và phạt bỏ luồng bằng nhau trên mỗi đơn vị, nên nếu chỉ phạt thì GA thích quá tải nhẹ hơn bỏ một luồng (lỗi R1, `DECISION_LOG.md` mục 7). Bản GA cũ sửa R1 bằng luật Deb (khả thi trước), nhưng luật Deb xung đột với log anytime và test hợp đồng của lớp `Algorithm` (cả hai coi "tốt nhất" là `objective` nhỏ nhất). Khi mọi cá thể đã khả thi thì xếp theo `objective` cũng chính là luật Deb. Chạy thử geant mức nặng 2 seed: không sửa thì 5/20 sự kiện quá tải và bỏ 332 luồng-sự kiện (gap 33,7%); có sửa thì 20/20 khả thi, bỏ 4 (bằng MILP), gap 29,7%.
+- Cá thể được xếp hạng theo `objective` của lời giải đã sửa. Chromosome đã gặp được lưu vào bộ nhớ đệm (khóa là gen trước khi sửa); gặp lại thì không sửa và không chấm lại (không tốn `self.score`).
 - B3 **không đọc lời giải cũ** và cũng **không nhận đường cũ** trong danh sách ứng viên: B3 chỉ nhận danh sách Yen thuần (D32, xem `PATH_REPRESENTATION.md`).
 
 ### 5.3 Quần thể đầu
 
-Quần thể đầu gồm **1 cá thể từ B1 (tham lam)** và các cá thể ngẫu nhiên, và vì kết quả trả về là cá thể tốt nhất đã gặp nên B3 không tệ hơn B1. Các cá thể ngẫu nhiên nên thiên về đường rẻ (đường rẻ thường là đường đúng; rút đều thì cá thể rất tệ). Kích thước quần thể và cách rút ngẫu nhiên là siêu tham số do người cài đặt chọn (xem `HYPERPARAMETERS.md`).
+Quần thể đầu gồm **1 cá thể từ B1 (tham lam)** và 49 cá thể ngẫu nhiên (`pop_size` = 50), và vì kết quả trả về là cá thể tốt nhất đã gặp nên B3 không tệ hơn B1. Mỗi gen ngẫu nhiên rút một **thứ hạng chi phí** theo phân phối hình học (`cheap_bias` = 0,5): đường rẻ nhất có xác suất 1/2, đường rẻ thứ hai 1/4, ...; thứ hạng vượt danh sách thì lấy đường đắt nhất. Rút theo thứ hạng chứ không theo vị trí trong danh sách, vì với WIR-GA đường cũ được chèn ở cuối danh sách dù rẻ hay đắt (với B3 danh sách Yen đã xếp từ rẻ đến đắt nên hai cách như nhau). Lý do: đường rẻ thường là đường đúng; rút đều thì cá thể rất tệ.
 
 ### 5.4 Vòng lặp tiến hóa
 
-Lặp đến khi hết ngân sách: chọn cha mẹ, lai ghép, đột biến, chấm điểm con, chọn lọc ra quần thể mới (có giữ lại cá thể tốt). Các toán tử cụ thể (cách chọn cha mẹ, lai ghép, đột biến, giữ tinh hoa) và tham số của chúng do người cài đặt chốt; mục này sẽ được cập nhật chi tiết khi code GA được merge. B3 không có bước "sửa" riêng: cá thể quá tải chỉ bị phạt trong fitness.
+Mỗi thế hệ (code: `src/algorithms/ga_base.py`, tham số: `configs/ga.yaml`):
+
+1. **Giữ tinh hoa:** 2 cá thể có `objective` nhỏ nhất được chép nguyên sang thế hệ sau (`n_elite` = 2).
+2. **Chọn cha mẹ (tournament):** với mỗi con, bốc ngẫu nhiên 3 cá thể, lấy cá thể tốt nhất làm cha; làm lại lần nữa để có mẹ (`tournament` = 3).
+3. **Lai đều (uniform crossover):** với xác suất 0,9, mỗi gen của con lấy ngẫu nhiên từ cha hoặc mẹ; ngược lại con chép cha (`crossover_prob` = 0,9). Lai đều hợp với bài này vì gen của các luồng gần như độc lập.
+4. **Đột biến:** mỗi gen đổi với xác suất `mutation_genes / K` (trung bình 2 gen mỗi con), giá trị mới rút thiên về đường rẻ như quần thể đầu, hoặc bỏ luồng với xác suất 0,02 (`mutation_drop_prob`).
+5. **Sửa rồi chấm điểm** các con chưa gặp (tối đa 48) qua `self.score` (mục 5.2); con đã gặp lấy điểm từ bộ nhớ đệm, con chưa kịp chấm khi hết giờ bị coi là tệ nhất. Quần thể mới = 2 tinh hoa + 48 con.
+
+**Điều kiện dừng** (cái nào đến trước): hết `time_limit` (trạng thái `time_limit`); 100 thế hệ liền không có `objective` tốt hơn (`stall_generations` = 100, trạng thái `stalled`); hoặc một thế hệ không sinh được chromosome nào mới (`no_new_offspring`). Hai điều kiện sau giúp mạng dễ xong sớm (D39). Chạy lại cùng seed cho cùng kết quả khi GA dừng trước hạn giờ; lần chạy bị cắt theo giờ thì số thế hệ phụ thuộc tốc độ máy nên kết quả có thể khác nhau. **Quy tắc ân hạn:** cá thể đầu tiên (cá thể greedy) luôn được dựng, sửa và chấm dù việc đó tốn hơn `time_limit`, để lúc nào cũng có một lời giải trả về (giống MILP luôn chạy greedy trước); hết giờ sau bước này thì không sinh thêm cá thể nào. Bước này chỉ mất vài chục ms, nhỏ so với ngân sách 30 s. Các con số trên lấy từ bản GA cũ của nhóm (`DECISION_LOG.md` mục 6), chưa chỉnh; sẽ chỉnh theo `HYPERPARAMETERS.md` mục 5.
 
 ### 5.5 Ngân sách và kết quả
 
@@ -138,7 +148,7 @@ Lặp đến khi hết ngân sách: chọn cha mẹ, lai ghép, đột biến, c
 
 ### 5.6 Khác biệt với WIR-GA (để tránh nhầm)
 
-B3 và WIR-GA dùng **cùng** mã hóa, toán tử, tham số và ngân sách. Chỉ khác quần thể đầu: B3 = 1 cá thể B1 + ngẫu nhiên; WIR-GA = lời giải cũ đã sửa (kiểu B2) cùng các biến thể nhỏ của nó. Nhờ vậy nếu WIR-GA hơn B3 thì nguyên nhân chỉ có thể là "xuất phát từ lời giải cũ".
+B3 và WIR-GA dùng **cùng** mã hóa, bước sửa, toán tử, tham số và ngân sách (cùng lớp `GeneticAlgorithm` trong `src/algorithms/ga_base.py`). Khác nhau ở hai điểm, cả hai đều là "dùng lời giải cũ": (1) quần thể đầu: B3 = 1 cá thể B1 + ngẫu nhiên; WIR-GA = lời giải cũ đã sửa (kiểu B2) cùng các biến thể nhỏ của nó; (2) tập đường (D32): WIR-GA nhận thêm đường cũ còn hợp lệ, B3 chỉ có Yen thuần. Nhờ vậy nếu WIR-GA hơn B3 thì nguyên nhân là "dùng lời giải cũ"; muốn tách riêng tác dụng của (1) và (2) thì cần một ablation cho WIR-GA chạy trên Yen thuần.
 
 **Điểm mạnh.** Có tính *anytime*: dừng lúc nào cũng có lời giải khả thi tốt nhất đến lúc đó. Thoát được cực trị địa phương tốt hơn tham lam, vì có thể dời nhiều luồng cùng lúc để nhường chỗ cho nhau.
 

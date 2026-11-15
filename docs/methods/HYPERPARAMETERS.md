@@ -92,7 +92,7 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 |---|---|---|---|---|
 | `k_paths` (`candidates.yaml`) | Số đường Yen rẻ nhất mỗi luồng | $10$ | Quyết định D2. Độ nhạy: $5 / 10 / 20$ | Đã chốt |
 | `inject_old_path` (`candidates.yaml`) | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Lời giải cũ biểu diễn được cho thuật toán dùng nó (B2, B4, B5, WIR-GA); thuật toán giải từ đầu không nhận đường cũ (D2, D32) | Đã chốt |
-| Ngân sách mỗi sự kiện: `time_limit` (`experiments.yaml`) | Thời gian tối đa (giây), tính cả dựng tập đường | $30$ | Mọi thuật toán cùng giới hạn, cố định cho mọi mạng (`DECISION_LOG.md` mục 39) | Đã chốt (2026-11-14) |
+| Ngân sách mỗi sự kiện: `time_limit` (`experiments.yaml`) | Thời gian tối đa (giây) cho `_solve`, **không** tính dựng tập đường (D24, cột `path_set_time`) | $30$ | Mọi thuật toán cùng giới hạn, cố định cho mọi mạng (`DECISION_LOG.md` mục 39) | Đã chốt (2026-11-14) |
 | `fit_tol` (`greedy.yaml`, `milp.yaml`) | Biên an toàn: một đường chỉ được nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Chống sai số làm tròn so với phép kiểm `overload == 0` của `evaluate`. B2 dùng cùng giá trị khi đặt luồng mới | Đã chốt |
 
 ## 4. Nhóm C: Tham số thuật toán
@@ -101,7 +101,14 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 |---|---|---|---|---|---|
 | B2 repair (`repair.yaml`) | `evict_rule` | Luồng nào bị đuổi khỏi cạnh quá tải | `largest` | Đã chốt giữ `largest` (2026-11-09). Bản so bốn luật chạy ở cấu hình sự kiện cũ nên đã xóa; đo lại là việc tùy chọn (`TASKS.md` V12). | Đã chốt, đo lại tùy chọn |
 | MILP, B4 (`milp.yaml`) | `mip_rel_gap` | Khoảng cách tương đối để HiGHS dừng và coi là tối ưu | $10^{-4}$ | Cố định (mặc định của HiGHS). Chỉ MILP và B4 dùng, nên thuộc nhóm C. "Tối ưu" của MILP là tối ưu trong tập đường chung | Đã chốt |
-| B3 GA (`ga.yaml`) | (chưa có) | Tham số GA (quần thể, chọn lọc, lai ghép, đột biến, ...) do người cài đặt B3 tự chốt và thêm vào `configs/ga.yaml` | | Người cài đặt chọn; chọn tham số nào cần chỉnh thì chỉnh theo mục 5 | Chưa chốt |
+| B3 GA, WIR-GA (`ga.yaml`, dùng chung) | `pop_size` | Số cá thể mỗi thế hệ | $50$ | Lấy từ bản GA cũ; ứng viên cho lưới chỉnh | Đề xuất (2026-11-15) |
+| | `n_elite` | Số cá thể tốt nhất chép nguyên sang thế hệ sau | $2$ | Cố định | Đề xuất |
+| | `tournament` | Số cá thể bốc ra để chọn một cha/mẹ | $3$ | Cố định | Đề xuất |
+| | `crossover_prob` | Xác suất con lai đều từ cha và mẹ (ngược lại chép cha) | $0{,}9$ | Cố định | Đề xuất |
+| | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (tỉ lệ mỗi gen = giá trị / $K$) | $2$ | Ứng viên cho lưới chỉnh | Đề xuất |
+| | `cheap_bias` | Tham số phân phối hình học khi rút chỉ số đường (lớn = thiên về đường rẻ hơn) | $0{,}5$ | Ứng viên cho lưới chỉnh | Đề xuất |
+| | `mutation_drop_prob` | Xác suất gen đột biến thành "bỏ luồng" | $0{,}02$ | Cố định | Đề xuất |
+| | `stall_generations` | Dừng sau chừng này thế hệ liền không cải thiện (`null` = chỉ dừng theo giờ) | $100$ | Cố định; chạy thử: abilene, polska dừng sau dưới 0,5 s, geant khoảng 1,7 s ở $G_0$ | Đề xuất (D35) |
 | WIR-GA | (chưa có) | Tham số riêng của thuật toán đề xuất | | Chỉnh theo mục 5.3 | |
 
 Greedy (B1) không có tham số thuộc nhóm C. MILP chỉ có `mip_rel_gap` (cố định, không chỉnh).
