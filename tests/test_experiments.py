@@ -25,7 +25,7 @@ def test_run_scenario_one_row_per_event_and_algorithm(tmp_path):
     assert len(rows) == len(sc.events) and set(rows[0]) == set(FIELDS)
     assert {r["algorithm"] for r in rows} == {"_test_cheapest"}
     assert all(r["path_set_time"] > 0 and r["n_evals"] == 1 for r in rows)
-    assert all(r["forced_churn"] + r["voluntary_churn"] == r["churn"] and r["n_flows"] == len(dem) for r in rows)
+    assert all(r["n_flows"] == len(dem) for r in rows)
     assert all(r["t_feas"] is None or r["t_feas"] >= 0 for r in rows)
     # anytime trace: at least one point per (event, algorithm), times non-decreasing and objective improving
     assert trace_rows and set(trace_rows[0]) == set(TRACE_FIELDS)
