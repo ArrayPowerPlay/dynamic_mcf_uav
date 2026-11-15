@@ -152,6 +152,28 @@ def test_run_experiment_checks_variant_and_old_lam_key(tmp_path):
         _small_run(tmp_path, overrides={"lam": 0.0})
 
 
+def test_k_paths_reaches_s0_and_every_candidate_set(tmp_path, monkeypatch):
+    """A k_paths override must change the Yen sets the algorithms search, not only the S_0 file name."""
+    import src.experiments.run as run_mod
+    seen = []
+    build, update = run_mod.build_candidates, run_mod.update_candidates
+
+    def spy_build(*a, **kw):
+        seen.append(kw.get("k_paths"))
+        return build(*a, **kw)
+
+    def spy_update(*a, **kw):
+        seen.append(kw.get("k_paths"))
+        return update(*a, **kw)
+
+    monkeypatch.setattr(run_mod, "build_candidates", spy_build)
+    monkeypatch.setattr(run_mod, "update_candidates", spy_update)
+    run = _small_run(tmp_path, overrides={"k_paths": 3})
+    assert seen and set(seen) == {3}
+    assert (tmp_path / "initial" / "rho0.4_k3" / "sndlib" / "abilene.json").exists()
+    assert (run / "sndlib" / "abilene" / "medium_seed0.csv").exists()
+
+
 def test_algorithm_config_overrides_are_merged_and_checked():
     from src.algorithms.ga_scratch import GAScratch
     from src.experiments.run import algorithm_config

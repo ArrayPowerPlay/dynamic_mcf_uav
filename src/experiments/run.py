@@ -93,9 +93,10 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
     if "lam" in cfg:
         raise ValueError("config key 'lam' was replaced by 'lam_mult' (lambda = lam_mult * cbar, DATA_LAYOUT B.7)")
     params0 = EvalParams(0.0, sc.drop_penalty, sc.overload_penalty)  # S_0 has no old solution: no churn term
+    # one k for S_0 and for the candidate sets of every event (a k_paths sensitivity run must change both)
+    k_paths = int(cfg.get("k_paths") or load_config("configs/candidates.yaml")["k_paths"])
     if instance not in initial:
         rho = float(uav_cfg["rho"])
-        k_paths = int(cfg.get("k_paths", 10))
         s0_path = initial_path(dataset, instance, rho, k_paths=k_paths, initial_dir=cfg.get("initial_dir"))
         if s0_path.exists():
             sol, _ = load_initial(s0_path, expected_demands=len(dem), expected_rho=rho, expected_k_paths=k_paths)
@@ -123,10 +124,10 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
     tag = {"experiment": cfg.get("experiment", "main"), "variant": cfg.get("variant") or "",
            "variant_params": json.dumps(cfg["variant_params"], sort_keys=True) if cfg.get("variant_params") else ""}
     olds = {a: initial[instance] for a in solvers}
-    yen = build_candidates(net0, dem, inject_old_path=False)  # not timed: the chain's t = 0 state
+    yen = build_candidates(net0, dem, k_paths=k_paths, inject_old_path=False)  # not timed: the chain's t = 0 state
     prev, rows = net0, []
     for t, (net_t, ev) in enumerate(zip(replay(net0, sc.events), sc.events), 1):
-        yen = update_candidates(yen, prev, net_t, dem)
+        yen = update_candidates(yen, prev, net_t, dem, k_paths=k_paths)
         for algo, alg in solvers.items():
             cands = add_old_paths(net_t, dem, yen, olds[algo]) if alg.uses_old_solution else yen
             res = alg.solve(net_t, dem, olds[algo], cfg["time_limit"], params, cands)
