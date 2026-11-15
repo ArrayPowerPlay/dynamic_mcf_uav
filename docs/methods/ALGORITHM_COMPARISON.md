@@ -79,7 +79,7 @@ Chi tiết đầy đủ ở `docs/evaluation/STATISTICAL_TESTING_PLAN.md`. Tóm 
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
-| Đơn vị thống kê | Một **block** = một mạng (hoặc một họ mạng). 20 seed của cùng một mạng **không** là 20 mẫu độc lập | Đã chốt |
+| Đơn vị thống kê | Một **block** = một mạng. 20 seed của cùng một mạng **không** là 20 mẫu độc lập | Đã chốt |
 | Metric chính | Mean Gap so với $LB_t$ (không tính churn): trung bình qua sự kiện, seed, ba mức, cho ra bảng block × thuật toán | Đã đề xuất trong kế hoạch |
 | Kiểm định chính | **Friedman** trên bảng block × thuật toán, $p$ bằng hoán vị; $\alpha=0{,}05$ | Đề xuất (đã duyệt hướng) |
 | So cặp | Nếu Friedman có ý nghĩa: **Wilcoxon** ghép cặp trên các block, WIR-GA với từng baseline, hiệu chỉnh **Holm** cho $m=5$ so sánh (B2, B3, MILP, B4, B5) | Đề xuất |
