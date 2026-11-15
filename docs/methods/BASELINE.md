@@ -148,14 +148,16 @@ B3 và WIR-GA dùng **cùng** mã hóa, toán tử, tham số và ngân sách. C
 
 ## 6. B4: MILP biết lời giải cũ (Old-solution-aware MILP)
 
-**Tại sao chọn.** Đây là **đối thủ mạnh nhất** của hướng đề xuất. WIR-GA dùng ý tưởng "xuất phát từ lời giải cũ"; B4 cho cách làm tương tự nhưng bằng tối ưu chính xác. Nếu WIR-GA không cạnh tranh nổi với B4 thì khó nói nó có giá trị. B4 cũng là baseline duy nhất có xét $\lambda \cdot$ churn trong mô hình.
+**Tại sao chọn.** Đây là **đối thủ mạnh nhất** của hướng đề xuất. WIR-GA dùng ý tưởng "xuất phát từ lời giải cũ"; B4 cho cách làm tương tự nhưng bằng tối ưu chính xác. Nếu WIR-GA không cạnh tranh nổi với B4 thì khó nói nó có giá trị. B4 cũng là baseline duy nhất có xét $\lambda \cdot$ churn **trong mô hình tối ưu** (tức là chủ động tránh đổi đường khi giải).
+
+> **Lưu ý:** Câu trên chỉ nói về mô hình bên trong thuật toán. Khi chấm điểm, `evaluate` vẫn tính churn cho **mọi** thuật toán như nhau (kể cả B1, MILP, B3 không đọc lời giải cũ), nên so sánh `objective` vẫn công bằng. Khác biệt chỉ là B4 chủ động giảm churn lúc giải, còn các thuật toán giải từ đầu thì không (xem định nghĩa churn ở đầu file).
 
 **Ý tưởng.** Cho MILP "nhớ" lời giải cũ và tối ưu toàn cục có phạt đổi đường.
 
 - Giải MILP cho tất cả $K$ luồng, nhưng "thưởng" cho việc giữ đường cũ: nếu luồng $k$ chọn đúng đường cũ thì chi phí của lựa chọn đó giảm $\lambda$. Tương tự, luồng đã bị bỏ mà tiếp tục bị bỏ thì không tính là "đổi". Nhờ vậy mục tiêu của mô hình bằng đúng mục tiêu đánh giá, không cần thêm biến phụ.
 - Khi $\lambda = 0$ (Pha 1), B4 trùng hoàn toàn với MILP từ đầu ở mục 2; nó chỉ có ý nghĩa riêng ở Pha 2 ($\lambda > 0$).
 
-**Khởi động ấm (warm-start).** Thư viện hiện dùng không nạp được nghiệm xuất phát trực tiếp, nên làm cách khác: tính trước nghiệm B2, chạy MILP, rồi chọn nghiệm tốt hơn theo luật Deb trong hai nghiệm (MILP hoặc B2). Do đó B4 **không bao giờ tệ hơn B2**, kể cả khi MILP hết giờ.
+**Nghiệm xuất phát (MIP start).** Cần phân biệt: *lời giải cũ* (nghiệm của sự kiện trước, dùng để tính churn) và *nghiệm xuất phát* (một lời giải khả thi đưa cho bộ giải). `scipy.milp` không nạp được nghiệm xuất phát, nên làm cách khác: dựng trước nghiệm **B2**, chạy MILP, rồi chọn nghiệm tốt hơn theo luật Deb giữa MILP và B2. Do đó B4 **không bao giờ tệ hơn B2**, kể cả khi MILP hết giờ. Chọn B2 (không chọn B1 như MILP từ đầu) vì B5 và WIR-GA cũng xuất phát từ B2, và để B4 không bị yếu giả tạo khi hết giờ (D33).
 
 **Điểm mạnh.** Kỳ vọng cho mục tiêu (chi phí + churn) tốt nhất trong các baseline; kiểm soát churn tốt nhờ phạt $\lambda \cdot$ churn ngay trong mô hình. Chưa kiểm chứng bằng nhiều seed.
 

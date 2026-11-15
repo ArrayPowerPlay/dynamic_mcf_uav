@@ -162,8 +162,6 @@ Mỗi dòng ứng với **một cặp (sự kiện `t`, thuật toán)** trong m
 | Cột | Ý nghĩa |
 |---|---|
 | `churn` | Số luồng có đường khác so với lời giải trước. |
-| `forced_churn` | Số luồng **buộc** phải đổi vì đường cũ bị hỏng bởi sự kiện (và thật sự đã đổi). |
-| `voluntary_churn` | `churn − forced_churn`: số luồng đổi dù đường cũ còn dùng được. |
 
 **Thời gian và ngân sách**
 
