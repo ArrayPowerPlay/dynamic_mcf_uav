@@ -6,8 +6,9 @@ results/tuning/<run>/<variant>/<dataset>/<instance>/<severity>_seed<N>.csv (DATA
 
 Scoring by mean rank: for each scenario (dataset, instance, severity, seed) take each variant's mean gap over the
 events, rank the variants (1 = best, ties get the average rank), then average the ranks over all scenarios that
-every variant finished. Ranks, not raw cost, so large networks (much larger costs) do not outweigh small ones.
-Ties in mean rank go to the variant closest to the current configs/ga.yaml values.
+every variant finished with the same number of events (a run with none raises an error). Ranks, not raw cost,
+so large networks (much larger costs) do not outweigh small ones. Ties in mean rank go to the variant closest to
+the configs/ga.yaml values of the run (snapshot in its run_meta.yaml).
 
 CLI: scripts/tune_ga.py.
 """
@@ -21,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import yaml
 
 SHORT = {"pop_size": "pop", "mutation_genes": "mut", "cheap_bias": "bias", "tournament": "tour",
          "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop", "stall_generations": "stall"}
@@ -61,24 +63,32 @@ def _average_ranks(values: list[float]) -> list[float]:
     return ranks
 
 
-def scenario_gaps(run_dir: Path, variants: list[str], algorithm: str) -> dict[tuple, dict[str, float]]:
-    """{scenario: {variant: mean gap (%) over its events}} read from the CSVs of `algorithm` in each variant folder.
+def scenario_gaps(run_dir: Path, variants: list[str], algorithm: str) -> dict[tuple, dict[str, tuple[float, int]]]:
+    """{scenario: {variant: (mean gap % over its events, number of events used)}} from the CSVs of `algorithm`.
 
-    A scenario = (dataset, instance, severity, seed). Events whose LP bound is not positive (ratio NaN) are skipped;
-    a scenario with no usable event is left out for that variant.
+    A scenario = (dataset, instance, severity, seed). Events whose ratio is not finite (LP bound not positive) are
+    skipped; a scenario with no usable event is left out for that variant. The event count lets the caller drop
+    scenarios that a variant did not finish (e.g. a CSV cut short by a crash).
     """
-    out: dict[tuple, dict[str, float]] = defaultdict(dict)
+    out: dict[tuple, dict[str, tuple[float, int]]] = defaultdict(dict)
     for v in variants:
         for f in sorted((run_dir / v).glob("*/*/*_seed*.csv")):
             if f.name.endswith("_trace.csv"):
                 continue
             with f.open(newline="") as fh:
                 rows = [r for r in csv.DictReader(fh) if r["algorithm"] == algorithm]
-            gaps = [100 * (float(r["ratio"]) - 1) for r in rows if not math.isnan(float(r["ratio"]))]
+            gaps = [100 * (float(r["ratio"]) - 1) for r in rows if math.isfinite(float(r["ratio"]))]
             if gaps:
                 r = rows[0]
-                out[(r["dataset"], r["instance"], r["severity"], int(r["seed"]))][v] = float(np.mean(gaps))
+                out[(r["dataset"], r["instance"], r["severity"], int(r["seed"]))][v] = (float(np.mean(gaps)), len(gaps))
     return dict(out)
+
+
+def complete_scenarios(raw: dict[tuple, dict[str, tuple[float, int]]],
+                       variants: list[str]) -> dict[tuple, dict[str, float]]:
+    """Scenarios that every variant finished with the same number of events, as {scenario: {variant: mean gap}}."""
+    return {s: {v: by_v[v][0] for v in variants} for s, by_v in raw.items()
+            if all(v in by_v for v in variants) and len({by_v[v][1] for v in variants}) == 1}
 
 
 def mean_ranks(gaps: dict[tuple, dict[str, float]], variants: list[str]) -> tuple[dict[str, float], int, int]:
@@ -97,18 +107,40 @@ def distance_to_current(params: dict[str, Any], current: dict[str, Any]) -> floa
     return sum(abs(math.log(params[k] / current[k])) for k in params)
 
 
-def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: dict[str, Any]) -> list[dict[str, Any]]:
-    """One row per variant, best first: mean rank, mean gap, scenarios used; ties broken by distance to `current`."""
+def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: dict[str, Any],
+               expected: set[tuple] | None = None) -> list[dict[str, Any]]:
+    """One row per variant, best first: mean rank, mean gap, scenarios used; ties broken by distance to `current`.
+
+    `expected` (all scenarios the run should contain) lets the table count scenarios with no CSV at all.
+    Raises ValueError when no scenario was finished by every variant (nothing to rank).
+    """
     variants = grid_variants(grid)
     names = [n for n, _ in variants]
-    gaps = scenario_gaps(run_dir, names, algorithm)
-    ranks, n_used, n_skipped = mean_ranks(gaps, names)
+    raw = scenario_gaps(run_dir, names, algorithm)
+    gaps = complete_scenarios(raw, names)
+    ranks, n_used, _ = mean_ranks(gaps, names)
+    if n_used == 0:
+        raise ValueError(f"no scenario in {run_dir} was finished by every variant: nothing to rank")
+    n_missing = len(expected - set(raw)) if expected is not None else 0
     rows = []
     for name, params in variants:
-        used = [gaps[s][name] for s in gaps if all(v in gaps[s] for v in names)]
         rows.append({"variant": name, **params, "mean_rank": ranks[name],
-                     "mean_gap_pct": float(np.mean(used)) if used else math.nan,
-                     "n_scenarios": n_used, "n_incomplete": n_skipped,
+                     "mean_gap_pct": float(np.mean([g[name] for g in gaps.values()])),
+                     "n_scenarios": n_used, "n_incomplete": len(raw) - n_used, "n_missing": n_missing,
                      "distance_to_current": distance_to_current(params, current)})
     rows.sort(key=lambda r: (r["mean_rank"], r["distance_to_current"]))
     return rows
+
+
+def load_tuning_meta(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any], set[tuple]]:
+    """(tuning config, GA config, expected scenarios) as they were when the run started (its run_meta.yaml).
+
+    Scoring reads these snapshots, not today's configs/*.yaml, so re-scoring an old run gives the same table.
+    """
+    with (run_dir / "run_meta.yaml").open() as f:
+        meta = yaml.safe_load(f)
+    tcfg, ga_cfg = meta["tuning_config"], meta["configs"]["ga.yaml"]
+    seeds = range(tcfg["first_seed"], tcfg["first_seed"] + tcfg["n_seeds"])
+    expected = {(ds, inst, tcfg["severity"], s) for ds, names in meta["networks"].items() for inst in names
+                for s in seeds}
+    return tcfg, ga_cfg, expected
