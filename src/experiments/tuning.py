@@ -24,6 +24,8 @@ from typing import Any
 import numpy as np
 import yaml
 
+from ..events.store import load_scenario, scenario_path
+
 SHORT = {"pop_size": "pop", "mutation_genes": "mut", "cheap_bias": "bias", "tournament": "tour",
          "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop", "stall_generations": "stall"}
 
@@ -64,11 +66,11 @@ def _average_ranks(values: list[float]) -> list[float]:
 
 
 def scenario_gaps(run_dir: Path, variants: list[str], algorithm: str) -> dict[tuple, dict[str, tuple[float, int]]]:
-    """{scenario: {variant: (mean gap % over its events, number of events used)}} from the CSVs of `algorithm`.
+    """{scenario: {variant: (mean gap % over its events, number of event rows)}} from the CSVs of `algorithm`.
 
     A scenario = (dataset, instance, severity, seed). Events whose ratio is not finite (LP bound not positive) are
-    skipped; a scenario with no usable event is left out for that variant. The event count lets the caller drop
-    scenarios that a variant did not finish (e.g. a CSV cut short by a crash).
+    left out of the mean; a scenario with no usable event is left out for that variant. The row count lets the
+    caller drop scenarios that a variant did not finish (e.g. a CSV cut short by a crash).
     """
     out: dict[tuple, dict[str, tuple[float, int]]] = defaultdict(dict)
     for v in variants:
@@ -80,15 +82,23 @@ def scenario_gaps(run_dir: Path, variants: list[str], algorithm: str) -> dict[tu
             gaps = [100 * (float(r["ratio"]) - 1) for r in rows if math.isfinite(float(r["ratio"]))]
             if gaps:
                 r = rows[0]
-                out[(r["dataset"], r["instance"], r["severity"], int(r["seed"]))][v] = (float(np.mean(gaps)), len(gaps))
+                out[(r["dataset"], r["instance"], r["severity"], int(r["seed"]))][v] = (float(np.mean(gaps)), len(rows))
     return dict(out)
 
 
-def complete_scenarios(raw: dict[tuple, dict[str, tuple[float, int]]],
-                       variants: list[str]) -> dict[tuple, dict[str, float]]:
-    """Scenarios that every variant finished with the same number of events, as {scenario: {variant: mean gap}}."""
-    return {s: {v: by_v[v][0] for v in variants} for s, by_v in raw.items()
-            if all(v in by_v for v in variants) and len({by_v[v][1] for v in variants}) == 1}
+def complete_scenarios(raw: dict[tuple, dict[str, tuple[float, int]]], variants: list[str],
+                       n_events: dict[tuple, int] | None = None) -> dict[tuple, dict[str, float]]:
+    """Scenarios every variant finished, as {scenario: {variant: mean gap}}.
+
+    Finished = one row per event: the count stored in the scenario file when `n_events` is given, otherwise
+    at least the same count for every variant.
+    """
+    def done(s: tuple, by_v: dict) -> bool:
+        if not all(v in by_v for v in variants):
+            return False
+        counts = {by_v[v][1] for v in variants}
+        return counts == {n_events[s]} if n_events is not None and s in n_events else len(counts) == 1
+    return {s: {v: by_v[v][0] for v in variants} for s, by_v in raw.items() if done(s, by_v)}
 
 
 def mean_ranks(gaps: dict[tuple, dict[str, float]], variants: list[str]) -> tuple[dict[str, float], int, int]:
@@ -108,20 +118,21 @@ def distance_to_current(params: dict[str, Any], current: dict[str, Any]) -> floa
 
 
 def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: dict[str, Any],
-               expected: set[tuple] | None = None) -> list[dict[str, Any]]:
+               expected: dict[tuple, int] | None = None) -> list[dict[str, Any]]:
     """One row per variant, best first: mean rank, mean gap, scenarios used; ties broken by distance to `current`.
 
-    `expected` (all scenarios the run should contain) lets the table count scenarios with no CSV at all.
+    `expected` ({scenario: number of events}, every scenario the run should contain) makes a scenario count
+    only when each variant has a row for every event, and counts scenarios with no CSV at all.
     Raises ValueError when no scenario was finished by every variant (nothing to rank).
     """
     variants = grid_variants(grid)
     names = [n for n, _ in variants]
     raw = scenario_gaps(run_dir, names, algorithm)
-    gaps = complete_scenarios(raw, names)
+    gaps = complete_scenarios(raw, names, expected)
     ranks, n_used, _ = mean_ranks(gaps, names)
     if n_used == 0:
         raise ValueError(f"no scenario in {run_dir} was finished by every variant: nothing to rank")
-    n_missing = len(expected - set(raw)) if expected is not None else 0
+    n_missing = len(set(expected) - set(raw)) if expected is not None else 0
     rows = []
     for name, params in variants:
         rows.append({"variant": name, **params, "mean_rank": ranks[name],
@@ -132,15 +143,17 @@ def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: di
     return rows
 
 
-def load_tuning_meta(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any], set[tuple]]:
-    """(tuning config, GA config, expected scenarios) as they were when the run started (its run_meta.yaml).
+def load_tuning_meta(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any], dict[tuple, int]]:
+    """(tuning config, GA config, {expected scenario: number of events}) as when the run started (run_meta.yaml).
 
     Scoring reads these snapshots, not today's configs/*.yaml, so re-scoring an old run gives the same table.
     """
     with (run_dir / "run_meta.yaml").open() as f:
         meta = yaml.safe_load(f)
     tcfg, ga_cfg = meta["tuning_config"], meta["configs"]["ga.yaml"]
+    ev_cfg, rho = meta["configs"]["events.yaml"], meta["configs"]["uav.yaml"]["rho"]
     seeds = range(tcfg["first_seed"], tcfg["first_seed"] + tcfg["n_seeds"])
-    expected = {(ds, inst, tcfg["severity"], s) for ds, names in meta["networks"].items() for inst in names
-                for s in seeds}
+    expected = {(ds, inst, tcfg["severity"], s):
+                len(load_scenario(scenario_path(ev_cfg, ds, inst, tcfg["severity"], s, rho)).events)
+                for ds, names in meta["networks"].items() for inst in names for s in seeds}
     return tcfg, ga_cfg, expected

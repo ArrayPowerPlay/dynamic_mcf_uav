@@ -60,28 +60,36 @@ def test_rank_table_reads_run_folder(tmp_path):
 
 
 def test_rank_table_skips_short_scenarios_and_refuses_empty_runs(tmp_path):
-    """A variant with fewer events (CSV cut short) makes the scenario incomplete; no complete scenario is an error."""
+    """A scenario counts only if every variant has a row per event; no complete scenario is an error."""
     grid = {"pop_size": [20, 50]}
     base = {"dataset": "sndlib", "instance": "polska", "severity": "medium", "algorithm": "ga_scratch"}
-    for v, by_seed in {"pop20": {0: [1.1, 1.2], 1: [1.0]}, "pop50": {0: [1.2, 1.2], 1: [1.0, 1.0]}}.items():
+    by_variant = {"pop20": {0: [1.1, 1.2], 1: [1.0], 3: [1.0]}, "pop50": {0: [1.2, 1.2], 1: [1.0, 1.0], 3: [1.1]}}
+    for v, by_seed in by_variant.items():
         for seed, rs in by_seed.items():
             _write(tmp_path / v / "sndlib" / "polska" / f"medium_seed{seed}.csv",
                    [{**base, "seed": seed, "t": t, "ratio": r} for t, r in enumerate(rs, 1)])
-    expected = {("sndlib", "polska", "medium", s) for s in range(3)}
+    expected = {("sndlib", "polska", "medium", s): 2 for s in range(4)}
     table = rank_table(tmp_path, grid, "ga_scratch", {"pop_size": 50}, expected)
+    # seed 0 complete; seed 1 short for pop20; seed 2 never ran; seed 3 short for both (same count, still cut)
     assert table[0]["variant"] == "pop20" and table[0]["n_scenarios"] == 1
-    assert table[0]["n_incomplete"] == 1 and table[0]["n_missing"] == 1  # seed 1 short, seed 2 never ran
+    assert table[0]["n_incomplete"] == 2 and table[0]["n_missing"] == 1
     with pytest.raises(ValueError, match="nothing to rank"):
         rank_table(tmp_path / "empty", grid, "ga_scratch", {"pop_size": 50})
 
 
 def test_load_tuning_meta_uses_the_run_snapshot(tmp_path):
-    """Re-scoring reads the grid and ga.yaml saved with the run, not today's config files."""
+    """Re-scoring reads the grid and ga.yaml saved with the run, and event counts from the scenario files."""
     import yaml
+    from src.core.utils import load_config
+    from src.events.store import load_scenario, scenario_path
     tcfg = {"algorithm": "ga_scratch", "grid": {"pop_size": [7, 9]}, "severity": "medium", "n_seeds": 2,
-            "first_seed": 3, "lam_mult": 1.0}
-    meta = {"tuning_config": tcfg, "configs": {"ga.yaml": {"pop_size": 9}}, "networks": {"sndlib": ["polska"]}}
+            "first_seed": 0, "lam_mult": 1.0}
+    ev_cfg, uav_cfg = load_config("configs/events.yaml"), load_config("configs/uav.yaml")
+    meta = {"tuning_config": tcfg, "networks": {"sndlib": ["polska"]},
+            "configs": {"ga.yaml": {"pop_size": 9}, "events.yaml": ev_cfg, "uav.yaml": uav_cfg}}
     (tmp_path / "run_meta.yaml").write_text(yaml.safe_dump(meta))
     got_t, got_ga, expected = load_tuning_meta(tmp_path)
     assert got_t == tcfg and got_ga == {"pop_size": 9}
-    assert expected == {("sndlib", "polska", "medium", 3), ("sndlib", "polska", "medium", 4)}
+    n = len(load_scenario(scenario_path(ev_cfg, "sndlib", "polska", "medium", 0, uav_cfg["rho"])).events)
+    assert set(expected) == {("sndlib", "polska", "medium", 0), ("sndlib", "polska", "medium", 1)}
+    assert expected[("sndlib", "polska", "medium", 0)] == n > 0
