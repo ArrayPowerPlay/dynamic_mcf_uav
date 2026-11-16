@@ -482,3 +482,11 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Thời gian:** không dùng "thời gian đến nghiệm tối ưu" (không biết nghiệm tối ưu; MILP và B2 không có trace). Dùng $T_{\text{feas}}$ vì thời điểm kết thúc của thuật toán một lần cũng chính là lúc nhận được lời giải. Không so riêng trên các lượt thành công vì mỗi thuật toán thành công trên tập sự kiện khác nhau; tỉ lệ đạt và median trên lượt đạt chỉ để mô tả.
 - **Câu kết luận chung** ("tốt hơn ở cả ba mặt") chỉ viết khi cả ba nhóm đều có $p$ hiệu chỉnh < 0,05.
 - **Chi tiết:** `STATISTICAL_TESTING_PLAN.md` (viết lại gọn, chỉ phần kiểm định và giải thích phương pháp); `EVAL_METHODS.md` mục 2–3; `ALGORITHM_COMPARISON.md` mục 6.
+
+## 44. Cập nhật 2026-11-16: cài `--resume` và `run_meta.yaml` tối thiểu
+
+- **Đã làm:** `scripts/run_experiment.py --resume <thư mục run>` chạy tiếp trong thư mục cũ, bỏ qua kịch bản đã có CSV chính (đặc tả mục 32, `DATA_LAYOUT.md` B.5; cách dùng ở B.1b). `--name` và `--resume` không dùng cùng nhau.
+- **Ghi file an toàn:** mọi file ghi qua `*.tmp` rồi `os.replace`; file trace đổi tên trước, file chính sau cùng, nên file chính có mặt là kịch bản trọn vẹn. File `.tmp` còn sót bị ghi đè ở lần chạy tiếp.
+- **`run_meta.yaml` (thêm, cần cho resume):** lệnh chạy, commit git, cờ `git_dirty`, bản chụp `experiments.yaml` (đã áp cờ ghi đè) và `events.yaml`, danh sách `resumed`. Khi chạy tiếp, config lệch thì dừng với lỗi (không trộn hai cấu hình trong một thư mục); commit khác chỉ cảnh báo. Đây là phần tối thiểu của `run_meta.yaml` trong I23; người cài I23 bổ sung tiếp.
+- **Giới hạn:** S₀ chưa lưu file (B.6), nên chạy tiếp sẽ tính lại S₀; MILP có giới hạn thời gian có thể cho S₀ khác lần đầu. Hết khi B.6 được cài.
+- **Kiểm tra:** `test_resume_skips_finished_scenarios_and_writes_atomically` (giả lập ngắt giữa lưới, chạy tiếp, kiểm tra chỉ chạy kịch bản thiếu, không còn `.tmp`, đổi `time_limit` thì bị từ chối); 158 test qua. Chạy thử thật abilene medium (greedy, repair; S₀ bằng greedy): seed 0, rồi `--resume` với 2 seed thì seed 0 bỏ qua, seed 1 chạy; đổi `--algorithms` khi resume thì bị từ chối.
