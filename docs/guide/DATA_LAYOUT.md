@@ -99,6 +99,7 @@ Mỗi lần chạy `scripts/run_experiment.py` tạo **một thư mục mới**,
 ```
 results/
   <name>_<timestamp>/                      # một lần chạy, ví dụ main_20261109_120000
+    run_meta.yaml                          # lệnh chạy, commit git, bản chụp config (xem B.1b)
     <dataset>/
       <instance>/
         <mức>_seed<k>.csv                  # một kịch bản: mọi sự kiện × mọi thuật toán
@@ -114,11 +115,25 @@ Ví dụ: `results/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 | `<dataset>/<instance>/<mức>_seed<k>` | Đặt tên giống thư mục kịch bản (phần A), nhưng **không** có `rho<ρ>` và `<split>`. |
 
 **Quy tắc:**
-- Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ.
-- Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn.
+- Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ. Ngoại lệ duy nhất là `--resume` (mục B.1b): chạy tiếp trong thư mục cũ nhưng chỉ thêm file còn thiếu, không đụng file đã có.
+- Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
 - Hiện cấu trúc này (không có tầng `main/` và biến thể) là bản đang chạy. Cấu trúc đã chốt cho main, tuning, sensitivity và scalability nằm ở mục B.5 và sẽ được cài.
 - Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
+
+### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-16, đã cài)
+
+Khi một lần chạy bị ngắt (Ctrl+C, mất điện, lỗi giữa chừng), chạy lại **đúng lệnh cũ**, bỏ `--name`, thêm `--resume <thư mục run>`:
+
+```
+python scripts/run_experiment.py --dataset sndlib --split test --n-seeds 20 --algorithms greedy repair        --resume results/main_20261109_120000
+```
+
+- Kịch bản nào đã có file CSV chính thì bỏ qua (in `done, skipped`); kịch bản còn thiếu chạy và ghi vào cùng thư mục. Có thể dùng `--resume` để mở rộng lưới (thêm seed, thêm mạng) miễn là cấu hình giống.
+- `run_meta.yaml` được ghi lúc tạo thư mục: `command`, `git_commit`, `git_dirty`, `experiments_config` (đã áp các cờ ghi đè như `--time-limit`, `--algorithms`), `events_config`. Khi chạy tiếp, runner so hai bản chụp config với config hiện tại (bỏ qua `results_dir`); **lệch thì dừng với lỗi**, vì ghép dòng của hai cấu hình vào một thư mục sẽ làm sai thống kê. Muốn đổi cấu hình thì mở lần chạy mới.
+- Mỗi lần chạy tiếp được nối vào danh sách `resumed` (giờ, lệnh, commit). Nếu commit khác lần đầu hoặc có thay đổi chưa commit thì chỉ in cảnh báo, không dừng.
+- Thư mục tạo trước ngày 2026-11-16 không có `run_meta.yaml` nên không chạy tiếp được.
+- **Giới hạn hiện tại:** S₀ chưa lưu ra file (mục B.6 chưa cài), nên khi chạy tiếp S₀ được tính lại bằng `initial_algorithm`. Với greedy thì giống hệt; với MILP có giới hạn thời gian thì S₀ có thể khác lần đầu nếu HiGHS dừng vì hết giờ. Khi B.6 được cài thì giới hạn này hết.
 
 ### B.2b File trace anytime (2026-11-14)
 
@@ -230,7 +245,7 @@ results/
 - **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/`. Không có tầng biến thể.
 - **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**, ví dụ `{"rho": 0.6, "lam": 1.0, "k_paths": 10}`).
 - **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
-- **Chạy tiếp được:** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
+- **Chạy tiếp được (đã cài 2026-11-16, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn. `run_meta.yaml` hiện có lệnh chạy, commit git và bản chụp `experiments.yaml`, `events.yaml`; khi cài cấu trúc này thì bổ sung các config còn lại.
 - Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
 
 ### B.6 Lời giải ban đầu S₀ (`data/initial/`) (2026-11-09, **chưa cài**; đề xuất, P2 và P4 chốt định dạng chi tiết)

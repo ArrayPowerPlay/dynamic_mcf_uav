@@ -13,14 +13,23 @@ the scenario seed index (DECISION_LOG section 25). Each scenario gets its own CS
 plus a sidecar `<severity>_seed<N>_trace.csv` with the full anytime trace of every solve (TRACE_FIELDS), so any
 time milestone (1 s, 5 s, full budget, ...) can be read afterwards instead of being fixed in advance.
 
+Resume (DATA_LAYOUT.md B.5): every file is written to `<name>.tmp` and renamed when complete, the trace
+first and the main CSV last, so a main CSV on disk means the scenario finished. `run_experiment(resume=dir)`
+reuses that run folder and skips scenarios whose main CSV exists. The folder's `run_meta.yaml` (command, git
+commit, config snapshots) must match the current configs, otherwise resuming is refused.
+
 Config: configs/experiments.yaml. CLI: scripts/run_experiment.py.
 """
 from __future__ import annotations
 
 import csv
+import os
+import subprocess
 import time
 from collections.abc import Iterable
 from pathlib import Path
+
+import yaml
 
 from ..algorithms.base import get_algorithm
 from ..core.candidates import CandidateSet, add_old_paths, build_candidates, update_candidates
@@ -106,32 +115,94 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
     return rows
 
 
+def _git_state() -> dict:
+    """Current git commit and whether the working tree has uncommitted changes (None if git is unavailable)."""
+    def git(*args: str) -> str | None:
+        try:
+            return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            return None
+    status = git("status", "--porcelain")
+    return {"git_commit": git("rev-parse", "HEAD"), "git_dirty": None if status is None else bool(status)}
+
+
+def _write_atomic(path: Path, write) -> None:
+    """Write `path` through `<path>.tmp` and rename it, so `path` exists only when complete."""
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", newline="", encoding="utf-8") as f:  # "w": overwrites a stale .tmp of an interrupted run
+        write(f)
+    os.replace(tmp, path)
+
+
+def _write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
+    """Write `rows` as a CSV with header `fields`, atomically."""
+    def write(f) -> None:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+    _write_atomic(path, write)
+
+
+def _check_resume(meta: dict, cfg: dict, ev_cfg: dict, run_dir: Path) -> None:
+    """Refuse to resume `run_dir` if its configs differ from the current ones (rows would mix two setups)."""
+    old_cfg = {k: v for k, v in meta.get("experiments_config", {}).items() if k != "results_dir"}
+    new_cfg = {k: v for k, v in cfg.items() if k != "results_dir"}
+    diff = sorted(k for k in old_cfg.keys() | new_cfg.keys() if old_cfg.get(k) != new_cfg.get(k))
+    if meta.get("events_config") != ev_cfg:
+        diff.append("events_config")
+    if diff:
+        raise ValueError(f"cannot resume {run_dir}: settings differ from run_meta.yaml ({', '.join(diff)}); "
+                         "pass the same overrides as the first run or start a new run")
+
+
 def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[str], seeds: Iterable[int],
-                   name: str = "main", overrides: dict | None = None) -> Path:
+                   name: str = "main", overrides: dict | None = None, resume: str | Path | None = None,
+                   command: str | None = None) -> Path:
     """Run the grid; write results/<name>_<timestamp>/<dataset>/<instance>/<severity>_seed<N>.csv, one file per scenario.
 
-    The run folder is new each time (created with exist_ok=False), so nothing is overwritten. Finished
-    scenarios stay on disk if a later one fails. `overrides` replaces keys of configs/experiments.yaml.
+    Without `resume` the run folder is new (created with exist_ok=False), so nothing is overwritten, and
+    `run_meta.yaml` records `command`, the git state and the config snapshots. With `resume` (an existing
+    run folder) the grid continues there: scenarios whose main CSV exists are skipped, the configs must match
+    run_meta.yaml, and the resume is appended to its `resumed` list. Finished scenarios stay on disk if a
+    later one fails. `overrides` replaces keys of configs/experiments.yaml.
     """
     cfg, ev_cfg = load_config("configs/experiments.yaml"), load_config("configs/events.yaml")
     cfg.update(overrides or {})
-    run_dir = ROOT / cfg["results_dir"] / f"{name}_{time.strftime('%Y%m%d_%H%M%S')}"
-    run_dir.mkdir(parents=True, exist_ok=False)
+    stamp = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "command": command, **_git_state()}
+    if resume is None:
+        run_dir = Path(cfg["results_dir"])
+        run_dir = (run_dir if run_dir.is_absolute() else ROOT / run_dir) / f"{name}_{time.strftime('%Y%m%d_%H%M%S')}"
+        run_dir.mkdir(parents=True, exist_ok=False)
+        meta = {**stamp, "experiments_config": cfg, "events_config": ev_cfg, "resumed": []}
+    else:
+        run_dir = Path(resume)
+        meta_path = run_dir / "run_meta.yaml"
+        if not meta_path.is_file():
+            raise FileNotFoundError(f"cannot resume {run_dir}: no run_meta.yaml (not a run folder, or made "
+                                    "before --resume existed)")
+        meta = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
+        _check_resume(meta, cfg, ev_cfg, run_dir)
+        if stamp["git_commit"] != meta.get("git_commit"):
+            print(f"warning: git commit changed since the first run ({meta.get('git_commit')} -> "
+                  f"{stamp['git_commit']})", flush=True)
+        if stamp["git_dirty"]:
+            print("warning: uncommitted changes in the working tree", flush=True)
+        meta.setdefault("resumed", []).append(stamp)
+    _write_atomic(run_dir / "run_meta.yaml", lambda f: yaml.safe_dump(meta, f, sort_keys=False, allow_unicode=True))
     initial: dict[str, Solution] = {}
     cache: dict = {}
     seeds = list(seeds)
     for inst in instances:
         for sev in severities:
             for s in seeds:
+                out = run_dir / dataset / inst / f"{sev}_seed{s}.csv"
+                if out.exists():  # complete by construction (renamed last)
+                    print(f"{inst} {sev} seed{s}: done, skipped", flush=True)
+                    continue
                 trace_rows: list[dict] = []
                 rows = run_scenario(dataset, inst, sev, s, cfg, ev_cfg, initial, cache, trace_rows)
-                out = run_dir / dataset / inst / f"{sev}_seed{s}.csv"
                 out.parent.mkdir(parents=True, exist_ok=True)
-                for path, fields, data in ((out, FIELDS, rows), (out.with_name(f"{out.stem}_trace.csv"),
-                                                                 TRACE_FIELDS, trace_rows)):
-                    with path.open("x", newline="") as f:
-                        w = csv.DictWriter(f, fieldnames=fields)
-                        w.writeheader()
-                        w.writerows(data)
+                _write_csv(out.with_name(f"{out.stem}_trace.csv"), TRACE_FIELDS, trace_rows)
+                _write_csv(out, FIELDS, rows)  # last: its presence marks the scenario as finished
                 print(f"{inst} {sev} seed{s}: {len(rows)} rows", flush=True)
     return run_dir
