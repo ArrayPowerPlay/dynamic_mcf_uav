@@ -1,4 +1,4 @@
 # MILP that knows the old solution, baseline B4 (src/algorithms/milp_old.py)
 # time_limit, mip_rel_gap and fit_tol are shared with configs/milp.yaml; lambda is params.lam (EvalParams).
-# B4 re-solves all flows with lambda * churn in the objective; no B4-specific parameters yet.
-{}
+# mode: churn = re-solve all flows with lambda * churn in objective; fix = keep valid old paths, solve the rest.
+mode: churn

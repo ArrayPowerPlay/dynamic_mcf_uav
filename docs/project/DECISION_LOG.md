@@ -435,3 +435,23 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
   - `data/initial/rho0.6/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
   - `data/initial/rho0.8/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
 - **Kiểm chứng tính tất định:** Thử nghiệm chạy lại với `--force` trên các mẫu mạng thuộc các rho và dataset khác nhau; mã băm SHA-256 hoàn toàn trùng khớp từng byte (byte-for-byte identical).
+
+## 36. Cập nhật 2026-11-16: B4 old-solution-aware MILP (`milp_old`) cài lại trên lớp `Algorithm`
+
+- **Đã làm:** Module `src/algorithms/milp_old.py` (tên đăng ký `milp_old`), cấu hình `configs/milp_old.yaml`, và bộ test `tests/test_milp_old.py` (19 tests).
+- **Tuân thủ khung `Algorithm`:**
+  - Kế thừa `Algorithm`, đăng ký `@register("milp_old")`.
+  - Thuộc tính `needs_full_candidates = False` (ở chế độ `fix` chỉ cần ứng viên cho tập con các luồng `free`; chế độ `churn` yêu cầu ứng viên bao phủ toàn bộ tập luồng).
+  - Tái sử dụng tối đa logic và hàm dùng chung: `solve_model(...)` và `_enforce_capacity(...)` từ `src/algorithms/milp.py`; `keep_old(...)`, `route_unrouted(...)`, `unrouted(...)` từ `src/algorithms/repair.py`; đọc `fit_tol` từ `configs/greedy.yaml` qua `Greedy.default_config()`.
+  - Đọc cấu hình một lần trong `__init__` để thời gian đọc đĩa không tính vào `runtime`.
+  - Khởi động ấm (warm start emulation): nghiệm cơ sở tạo bởi B2 (`keep_old` + `route_unrouted`). Thời gian chạy B2 được trừ vào thời gian dành cho bộ giải MILP (HiGHS).
+  - So sánh nghiệm theo luật Deb (ưu tiên tính khả thi, sau đó so sánh theo hàm mục tiêu có tính hệ số $\lambda \cdot \text{churn}$).
+  - Ghi nhận đầy đủ metadata: `meta["picked"]` (`"milp"` hoặc `"repair"`), `meta["fallback"]` (khi MILP không tìm được nghiệm khả thi hơn hoặc hết giờ), `meta["repaired"]` (boolean báo hiệu nghiệm có qua bước cắt tỉa dung lượng hay không), `meta["n_dropped"]`.
+  - Gọi `self.score(sol)` đúng 1 lần.
+- **Hai chế độ hoạt động:**
+  - `mode: "churn"` (mặc định, dùng trong thực nghiệm chính): tối ưu lại toàn bộ $K$ luồng, đưa churn trực tiếp vào hàm mục tiêu với hệ số $\lambda$.
+  - `mode: "fix"` (ablation): giữ nguyên các luồng cũ còn khả thi từ B2, chỉ tối ưu toán học các luồng bị ảnh hưởng / chưa có đường (`free`).
+- **Config & Registry:**
+  - `configs/milp_old.yaml` thiết lập tham số: `time_limit: 30.0`, `mip_rel_gap: 0.01`, `fit_tol: 0.01`, `evict_rule: "all"`, `mode: "churn"`.
+  - Cập nhật `configs/experiments.yaml` thêm `milp_old` vào danh sách `algorithms: [greedy, repair, milp, milp_old]`.
+
