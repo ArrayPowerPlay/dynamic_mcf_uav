@@ -46,7 +46,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | Sau D9, D11 (D10 đã chốt) |
 | I19 | Tính $\lambda$ theo $\bar c$ (chi phí trung bình một luồng của lời giải ban đầu) cho mỗi kịch bản | D12 chốt 2026-11-05 (`HYPERPARAMETERS.md` mục 2); cần trước thí nghiệm Pha 2 |
 | I13 | `src/experiments/`: chạy 20 seed (D13), kiểm định thống kê, lưu CSV, vẽ hình | Mỗi thuật toán chạy chuỗi sự kiện của riêng nó (`PATH_REPRESENTATION.md` mục 7). Mỗi kịch bản chạy mỗi thuật toán một lần, seed thuật toán = chỉ số seed kịch bản (`DECISION_LOG.md` mục 25) |
-| I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
+| I14 | Thuật toán đề xuất WIR-GA | **Đã cài 2026-11-16** theo `ALGORITHM_PROPOSAL.md` (W, I, R; `src/algorithms/wir_ga.py`, `ga_core.py`, `configs/wir_ga.yaml`, `tests/test_wir_ga.py`). Chưa làm: delta evaluation (mục 11.4, chờ chốt), chỉnh lưới 9 cấu hình (sau I12), ablation, đưa `memory` vào bộ chạy I13 |
 | I15 | Mở rộng "vùng lân cận" của B4 `fix` (thả thêm luồng dùng chung cạnh với luồng hỏng) | Tùy chọn |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |

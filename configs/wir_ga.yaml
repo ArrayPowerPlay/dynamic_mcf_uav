@@ -1,0 +1,14 @@
+# WIR-GA (src/algorithms/wir_ga.py), see docs/ALGORITHM_PROPOSAL.md.
+# Shared GA settings (pop_size, n_elite, tournament, crossover_prob, mutation_genes, cheap_bias,
+# mutation_drop_prob, seed_greedy, max_evals, time_limit) come from configs/ga.yaml, as for B3.
+# The eviction rule comes from configs/repair.yaml and fit_tol from configs/greedy.yaml.
+anchor: repair          # repair: B2 solution | raw: old solution, broken flows dropped (ablation -R0) | none
+warm_start: true        # W: anchor + memory + perturbations + greedy + immigrants; false = B3 population (+ anchor)
+memory_frac: 0.3        # W: share of the initial population taken from the previous event (also size of the memory returned)
+immigrant_frac: 0.1     # W: share of random cheap-biased individuals in the initial population
+perturb_max: 8          # W: perturbed copies of the anchor mutate 1..perturb_max genes (cycled)
+impact_weight: [16, 4]  # I: mutation weight of tiers T1, T2 (T3 = 1); [1, 1] turns I off
+hot_util: 0.8           # I: utilisation threshold of a hot edge in the anchor
+revert_prob: 0.2        # I: chance that a mutated gene returns to its old path; used only when lam > 0
+repair_mode: always     # R: always (repair every individual before evaluation) | off (Deb's rule only, as B3)
+stall_gens: null        # stop after this many generations without improvement; null = off (off when comparing)
