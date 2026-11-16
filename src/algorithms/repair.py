@@ -8,6 +8,7 @@ Steps after an event (shared candidate set, see core/candidates.py):
      candidate with room left, otherwise drop it (same rule as the greedy baseline B1).
 Without `old_solution` nothing is kept and the result equals B1. The result never overloads an edge.
 This is the warm-started GA (WIR-GA) without the GA: if WIR-GA does not beat it, the search adds nothing.
+WIR-GA also uses steps 2-3 on every child (repair_individual).
 
 Config: configs/repair.yaml (evict_rule); the capacity margin `fit_tol` for new placements is shared with the
 greedy baseline (configs/greedy.yaml).
@@ -15,6 +16,7 @@ greedy baseline (configs/greedy.yaml).
 from __future__ import annotations
 
 import time
+from collections.abc import Collection
 
 from ..core.candidates import CandidateSet, build_candidates
 from ..core.evaluate import EvalParams, evaluate, load_in_demand_order, path_validity
@@ -27,7 +29,8 @@ from .greedy import greedy_route
 EVICT_RULES = ("largest", "smallest_sufficient", "most_edges", "most_edges_sufficient")
 
 
-def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: str) -> list[int]:
+def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: str,
+                     prefer: Collection[int] | None = None) -> list[int]:
     """Set flows to None until no edge carries more than its capacity; returns the evicted indices.
 
     The threshold is the capacity itself (what evaluate checks), not the fit_tol margin used for new
@@ -38,7 +41,8 @@ def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: 
       smallest_sufficient    the smallest flow that alone removes the excess, else the largest;
       most_edges             the flow crossing the most overloaded edges, then the largest;
       most_edges_sufficient  the flow crossing the most overloaded edges, then as smallest_sufficient.
-    Remaining ties go to the lowest demand index.
+    Remaining ties go to the lowest demand index. With `prefer` (WIR-GA), flows in it leave first and the
+    rule only breaks ties inside each group; None keeps the plain rule.
     """
     if rule not in EVICT_RULES:
         raise ValueError(f"evict rule must be one of {EVICT_RULES}, got {rule!r}")
@@ -50,12 +54,18 @@ def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: 
             load[e] += demands[k].value
             users.setdefault(e, set()).add(k)
 
-    def key(j: int, excess: float) -> tuple:
+    def base_key(j: int, excess: float) -> tuple:
         v = demands[j].value
         size = (-v, j) if rule in ("largest", "most_edges") else ((0, v, j) if v >= excess else (1, -v, j))
         if rule.startswith("most_edges"):
             return (-sum(load[f] > cap[f] for f in kept[j]), *size)
         return size
+
+    if prefer is None:
+        key = base_key
+    else:
+        def key(j: int, excess: float) -> tuple:
+            return (j not in prefer, *base_key(j, excess))
 
     evicted: list[int] = []
     for e in sorted((e for e in users if load[e] > cap[e]), key=lambda e: (cap[e] - load[e], e)):
@@ -71,19 +81,29 @@ def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: 
     return evicted
 
 
+def keep_old_detail(network: Network, demands: list[Demand], old_solution: Solution | None,
+                    rule: str) -> tuple[list, list[int], list[int]]:
+    """Steps 1-2 with the affected demands: (kept paths, broken indices, evicted indices).
+
+    Broken = had an old path that is no longer valid; evicted = removed from an overloaded edge.
+    """
+    if old_solution is None:
+        old_solution = Solution((None,) * len(demands))
+    valid = path_validity(network, demands, old_solution.paths)
+    kept = [p if ok else None for p, ok in zip(old_solution.paths, valid)]
+    broken = [k for k, (p, ok) in enumerate(zip(old_solution.paths, valid)) if p is not None and not ok]
+    evicted = evict_overloaded(network, demands, kept, rule)
+    return kept, broken, evicted
+
+
 def keep_old(network: Network, demands: list[Demand], old_solution: Solution | None,
              rule: str) -> tuple[list, dict[str, int]]:
     """Steps 1-2: old paths that are still valid and fit after evicting flows from overloaded edges (`rule`).
 
     Returns the kept paths (None where a demand is unrouted) and counts (n_kept, n_broken, n_evicted).
     """
-    if old_solution is None:
-        old_solution = Solution((None,) * len(demands))
-    valid = path_validity(network, demands, old_solution.paths)
-    kept = [p if ok else None for p, ok in zip(old_solution.paths, valid)]
-    n_broken = sum(1 for p, ok in zip(old_solution.paths, valid) if p is not None and not ok)
-    evicted = evict_overloaded(network, demands, kept, rule)
-    return kept, {"n_kept": sum(p is not None for p in kept), "n_broken": n_broken, "n_evicted": len(evicted)}
+    kept, broken, evicted = keep_old_detail(network, demands, old_solution, rule)
+    return kept, {"n_kept": sum(p is not None for p in kept), "n_broken": len(broken), "n_evicted": len(evicted)}
 
 
 def unrouted(kept: list) -> list[int]:
@@ -96,6 +116,19 @@ def route_unrouted(network: Network, demands: list[Demand], kept: list, cands: C
     """Step 3: greedy routing of the unrouted demands on top of the kept paths."""
     if not cands.covers(unrouted(kept)):
         raise ValueError("candidate set does not cover every unrouted demand")
+    return greedy_route(network, demands, cands, fit_tol, base=Solution(tuple(kept)))
+
+
+def repair_individual(network: Network, demands: list[Demand], paths: list, cands: CandidateSet,
+                      fit_tol: float, rule: str, prefer: Collection[int] | None = None) -> Solution:
+    """Steps 2-3 on one candidate solution (WIR-GA's in-loop repair): evict from overloaded edges (flows in
+    `prefer` first), then greedily route every unrouted demand on the remaining capacity.
+
+    `paths` must come from `cands` (so they are valid on `network`); it is not modified. The result never
+    overloads an edge. Only loads are summed here; cost and objective are left to evaluate.
+    """
+    kept = list(paths)
+    evict_overloaded(network, demands, kept, rule, prefer)
     return greedy_route(network, demands, cands, fit_tol, base=Solution(tuple(kept)))
 
 
