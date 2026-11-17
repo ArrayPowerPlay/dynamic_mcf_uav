@@ -18,7 +18,7 @@ def test_candidates_cost_sorted_and_costs_match():
 def test_old_path_injected_when_valid_and_missing():
     net = square()
     dem = [Demand("a", 0, 2, 1.0)]
-    old = Solution(((3, 2),))  # 0-3-2, cost 2; with k_paths=1 Yen lists only one of the two cost-2 paths
+    old = Solution(((3, 2),))  # 0-3-2, cost 2; with k_paths=1 Yen lists both cost-2 paths (tie kept)
     base = build_candidates(net, dem, k_paths=1)
     c = build_candidates(net, dem, k_paths=1, old_solution=old)
     assert old.paths[0] in c.paths[0]
@@ -103,3 +103,13 @@ def test_update_candidates_rejects_a_subset_and_falls_back_when_an_edge_returns(
         update_candidates(build_candidates(net, dem, k_paths=3, subset=[0]), net, dead, dem, 3)
     back = update_candidates(build_candidates(dead, dem, k_paths=3, inject_old_path=False), dead, net, dem, 3)
     assert _equal_sets(back, build_candidates(net, dem, k_paths=3, inject_old_path=False))
+
+
+def test_ties_at_the_kth_place_are_all_kept():
+    """Two paths tie at cost 2 (0-1-2 and 0-3-2): k=1 keeps both, k=2 keeps both, k=3 adds the cost-3 diagonal."""
+    net, dem = square(), [Demand("a", 0, 2, 1.0)]
+    for k, n in [(1, 2), (2, 2), (3, 3)]:
+        c = build_candidates(net, dem, k_paths=k, inject_old_path=False)
+        assert len(c.paths[0]) == n and set(c.paths[0][:2]) == {(0, 1), (3, 2)}
+    from src.core.paths import candidate_paths
+    assert len(candidate_paths(net, dem, 1)[0]) == 1  # default: plain top-k, used for the cheapest path

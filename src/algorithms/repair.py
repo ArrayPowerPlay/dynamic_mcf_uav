@@ -110,6 +110,7 @@ def route_unrouted(network: Network, demands: list[Demand], kept: list, cands: C
 class Repair(Algorithm):
     """B2: keep valid old paths, evict flows from overloaded edges, greedily route the rest."""
 
+    uses_old_solution = True  # warm start: its candidate set also holds the old paths (D32)
     needs_full_candidates = False  # only the unrouted demands need candidates (checked in route_unrouted)
 
     def __init__(self, seed: int = 0, config: dict[str, Any] | None = None) -> None:

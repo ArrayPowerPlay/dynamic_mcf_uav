@@ -14,8 +14,8 @@ P = EvalParams(lam=0.0, drop_penalty=1e3, overload_penalty=1e3)
 
 
 def run(net, dem, old=None):
-    """Greedy on `net` with a 5-path candidate set (old paths injected, as the runner does)."""
-    cands = build_candidates(net, dem, k_paths=5, old_solution=old)
+    """Greedy on `net` with a plain 5-path Yen set (from scratch: no old path added, D32, as the runner does)."""
+    cands = build_candidates(net, dem, k_paths=5)
     return get_algorithm("greedy").solve(net, dem, old, None, P, cands)
 
 
@@ -73,3 +73,22 @@ def test_greedy_abilene_no_overload():
     res = evaluate(net, dem, r.solution, params=params)
     assert res.overload == 0.0 and res.n_invalid == 0
     assert r.meta["n_candidates"] > 0
+
+
+def test_solve_builds_plain_yen_set_for_from_scratch_and_old_paths_for_warm_start(monkeypatch):
+    """D32: Algorithm.solve passes `old_solution` to the candidate builder only if `uses_old_solution`."""
+    import src.algorithms.base as base
+
+    seen = []
+    real = base.build_candidates
+    monkeypatch.setattr(base, "build_candidates",
+                        lambda net, dem, k, old=None: seen.append(old) or real(net, dem, k, old))
+    net = square()
+    dem = [Demand("a", 0, 2, 1.0)]
+    old = Solution(((4,),))
+    for name, warm in (("greedy", False), ("repair", True)):
+        seen.clear()
+        alg = get_algorithm(name)
+        assert alg.uses_old_solution is warm
+        alg.solve(net, dem, old, None, P)
+        assert seen == [old if warm else None]

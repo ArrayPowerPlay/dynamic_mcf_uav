@@ -33,16 +33,16 @@ Project môn Tính toán tiến hóa.
 - **Câu hỏi:** Xuất phát từ lời giải cũ, sửa chỗ hỏng rồi để GA cải thiện (WIR-GA) có nhanh hơn, gap nhỏ, ít churn hơn giải lại từ đầu không?
 - **Mạng UAV:** Mỗi nút là một UAV, độ dài link = khoảng cách haversine, thu để hai nút xa nhất cách 10 km (không dùng tọa độ phẳng); cost cạnh $\propto$ bình phương khoảng cách; capacity = 1 module SNDlib.
 - **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 40–80%; xóa 1 UAV ngẫu nhiên), 3 mức nhẹ/vừa/nặng.
-- **Biểu diễn đường đi (đã chốt D2, 2026-10-27):** Mỗi luồng chọn trong tập Yen $K=10$ đường rẻ nhất trên mạng hiện tại (cập nhật sau mỗi sự kiện, dùng chung cho mọi thuật toán (D21); thời gian cập nhật ghi ở cột riêng, không trừ vào time limit của thuật toán (D24)), cộng đường cũ nếu còn hợp lệ. Mọi thuật toán chọn trong cùng tập đường.
+- **Biểu diễn đường đi (đã chốt D2, 2026-10-27):** Mỗi luồng chọn trong tập Yen $K=10$ đường rẻ nhất trên mạng hiện tại (cập nhật sau mỗi sự kiện, dùng chung cho mọi thuật toán (D21); thời gian cập nhật ghi ở cột riêng, không trừ vào time limit của thuật toán (D24)), cộng đường cũ nếu còn hợp lệ **chỉ cho thuật toán dùng lời giải cũ** (B2, B4, B5, WIR-GA); thuật toán giải từ đầu (B1, MILP, B3) nhận Yen thuần (D32, 2026-11-14). Mọi thuật toán chọn trong cùng nền Yen.
 - **Giao diện chung:** `solve(network, demands, old_solution, time_limit)`.
-- **Baseline (đã cài, chi tiết `docs/methods/BASELINE.md`):** Cận dưới LP; MILP từ đầu; B1 greedy; B2 chỉ sửa cục bộ (repair-only); B3 GA từ đầu; B4 MILP biết lời giải cũ (phạt churn). B5 sửa rồi leo đồi: đã đồng ý, chưa cài.
+- **Baseline (chi tiết `docs/methods/BASELINE.md`):** Cận dưới LP; MILP từ đầu; B1 greedy; B2 chỉ sửa cục bộ (repair-only); B3 GA từ đầu; B4 MILP biết lời giải cũ (phạt churn); B5 sửa rồi leo đồi (đã đồng ý). Đã cài trên lớp `Algorithm`: B1, B2, MILP từ đầu, B3 (`ga_scratch`, trên khung GA chung `ga_base.py`), B4 (`milp_old`); B5, WIR-GA chưa cài lại. Chi tiết GA (toán tử, con số) do người cài đặt chốt, xem `docs/guide/ALGORITHM_GUIDE.md` mục 8.
 
 ## 4. Quy ước
 - Python 3, type hint, PEP 8; comment đầu file, docstring cho class/hàm; code và comment bằng tiếng Anh, ngắn gọn.
 - Thư viện: NetworkX, NumPy, SciPy, OR-Tools/HiGHS, PuLP, DEAP (tùy chọn), scikit-posthocs. Không thêm thư viện khác khi chưa hỏi; thêm bằng `uv add` (cập nhật `pyproject.toml` + `uv.lock`).
 - Không hard-code tham số (`configs/*.yaml`). Dùng `numpy.random.Generator` có seed; không random toàn cục.
 - Chỉ một hàm evaluate chung tính cost/overload/feasible; không tự tính ở nơi khác.
-- So sánh cùng ngân sách (số lần gọi fitness hoặc time limit). Kết quả thô ra CSV trong `results/`, hình trong `figures/`; không ghi đè.
+- So sánh cùng ngân sách time limit (số lần gọi fitness chỉ ghi lại để thống kê). Kết quả thô ra CSV trong `results/`, hình trong `figures/`; không ghi đè.
 - Tái lập được bằng một lệnh; có script tải SNDlib. `pytest` cho loader/evaluate.
 
 ## 5. Cách làm việc

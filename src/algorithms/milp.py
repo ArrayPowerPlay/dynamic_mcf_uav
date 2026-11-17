@@ -1,7 +1,7 @@
 """MILP baseline: unsplittable multi-commodity min-cost flow solved from scratch.
 
 Each demand k is routed on exactly one simple path chosen from the shared candidate set
-(core/candidates.py: Yen's k-shortest on the usable graph plus the old path). Formulation:
+(core/candidates.py: Yen's k-shortest on the usable graph; no old path, D32). Formulation:
 
     x[k, i] in {0, 1}                               demand k uses candidate path i
     sum_i x[k, i] + y[k] = 1                        route or drop (y[k] in [0, 1]; integral at any vertex)
@@ -28,8 +28,8 @@ solver ends with no incumbent (or no time is left), the greedy solution is retur
 `solve_model` is the shared model builder: it can optimise only a subset of the demands (`free`) on top of
 fixed flows (`base_load`) and add a churn term (`old`, `lam`); milp_old.py (B4) uses those options.
 
-Solver: HiGHS (scipy.optimize.milp), same engine used by lp.py. In `_solve`, `old_solution` only enters the
-candidate set (old path injected); the baseline has no churn term and always solves from scratch.
+Solver: HiGHS (scipy.optimize.milp), same engine used by lp.py. This baseline never reads `old_solution` (D32): its candidate set is plain
+Yen and its model has no churn term, but the reported objective still includes lam * churn from evaluate.
 
 Config: configs/milp.yaml (time_limit, mip_rel_gap, fit_tol); candidate paths: configs/candidates.yaml.
 """
@@ -206,7 +206,7 @@ def solve(
     ----------
     network      : current UAV network; only usable edges are used.
     demands      : list of K demands; a demand left unrouted appears as None in the result.
-    old_solution : only used to build the candidate set (old path injected); the model ignores it.
+    old_solution : ignored by the model and the candidate set (D32); only evaluate uses it, to count churn.
     time_limit   : wall-clock budget (s) for the search, candidate generation excluded (D24); overrides configs/milp.yaml.
     params       : EvalParams, required; only drop_penalty is used (use the scenario's penalties).
     k_paths      : candidate paths per demand; overrides configs/candidates.yaml.
@@ -217,6 +217,6 @@ def solve(
     SolveResult whose solution has one Path (tuple of edge ids) or None per demand.
     """
     if candidates is None and k_paths is not None:
-        candidates = build_candidates(network, demands, k_paths, old_solution)
+        candidates = build_candidates(network, demands, k_paths, None)  # plain Yen set (D32)
     return Milp().solve(network, demands, old_solution, time_limit, params, candidates)
 

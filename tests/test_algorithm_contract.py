@@ -70,7 +70,9 @@ def run_chain(name: str, chain: Chain, seed: int = 0) -> list[tuple[Step, SolveR
     alg = get_algorithm(name, seed=seed)
     out, old = [], None
     for step in chain.steps:
-        cands = add_old_paths(step.network, chain.demands, step.candidates, old)
+        # D32: only warm-start algorithms get their old paths added to the shared Yen set
+        cands = (add_old_paths(step.network, chain.demands, step.candidates, old)
+                 if alg.uses_old_solution else step.candidates)
         full = Step(step.network, cands, old, step.lp_bound)
         res = alg.solve(step.network, chain.demands, old, TIME_LIMIT, chain.params, cands)
         out.append((full, res))
