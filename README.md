@@ -75,7 +75,7 @@ Cách chuyển dataset thành mô hình uav và các giả định: `docs/datase
 
 Chi tiết siêu tham số: `docs/methods/HYPERPARAMETERS.md`.
 
-> **Baseline.** Mọi thuật toán kế thừa lớp `Algorithm` (`src/algorithms/base.py`) và chọn đường trong một tập đường chung (nền Yen $K=10$ giống nhau; thuật toán dùng lời giải cũ nhận thêm đường cũ, thuật toán giải từ đầu thì không; quyết định D2, D32). Đã cài lại trên lớp này: greedy (B1), repair-only (B2) (2026-11-11), MILP từ đầu (2026-11-13) và GA từ đầu (B3, 2026-11-15, trên khung GA chung `ga_base.py`). Chưa cài lại: MILP biết lời giải cũ (B4), B5 và thuật toán đề xuất (WIR-GA); bản cũ dạng hàm còn trong git (commit `0625300`). Chi tiết: `docs/project/PROJECT_ARCHITECTURE.md` mục 3, `docs/project/DECISION_LOG.md` mục 32, 34, 41, 42.
+> **Baseline.** Mọi thuật toán kế thừa lớp `Algorithm` (`src/algorithms/base.py`) và chọn đường trong một tập đường chung (nền Yen $K=10$ giống nhau; thuật toán dùng lời giải cũ nhận thêm đường cũ, thuật toán giải từ đầu thì không; quyết định D2, D32). Đã cài lại trên lớp này: greedy (B1), repair-only (B2) (2026-11-11), MILP từ đầu (2026-11-13) GA từ đầu (B3, 2026-11-15, trên khung GA chung `ga_base.py`) MILP biết lời giải cũ (B4, 2026-11-17) và thuật toán đề xuất WIR-GA (2026-11-17, `docs/methods/WIR_GA.md`). Chưa cài lại: B5; bản cũ dạng hàm còn trong git (commit `0625300`). Chi tiết: `docs/project/PROJECT_ARCHITECTURE.md` mục 3, `docs/project/DECISION_LOG.md` mục 32, 34, 41, 42.
 >
 > **Trạng thái.** Mới cài đặt phần chuyển SNDlib theo cách đầu tiên của dự án. Bộ đọc REPETITA (`src/core/loaders/repetita.py`) và script chọn mạng (`scripts/select_repetita.py`) đã cài; hiệu chuẩn $\rho$ dùng chung code với SNDlib. Số mạng REPETITA mỗi cỡ đã chốt (25 / 30 / 10, D20b) và `SELECTION.json` đã có 65 mạng. Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu code với thiết kế ở `docs/project/PROJECT_ARCHITECTURE.md` mục 3 và 7.
 
@@ -98,7 +98,7 @@ data/raw/       dataset gốc (MANIFEST.json có sha256)    data/DATASETS.md
 docs/           project/, methods/, evaluation/, datasets/, events/, references/ (mục lục: docs/README.md)
 src/core/       network.py  loaders/  uav.py  paths.py  candidates.py  evaluate.py  lp.py  utils.py
 src/events/     generator.py (sinh và áp dụng sự kiện), store.py (file kịch bản)
-src/algorithms/ base.py  example_cheapest_fit.py  greedy.py  repair.py  milp.py  ga_base.py  ga_scratch.py   (B4, B5, WIR-GA: chưa cài lại)
+src/algorithms/ base.py  example_cheapest_fit.py  greedy.py  repair.py  milp.py  ga_base.py  ga_scratch.py  milp_old.py  wir_ga.py   (B5: chưa cài lại)
 src/experiments/ instances.py  run.py   (thống kê, vẽ hình: chưa làm)
 tests/          pytest
 ```

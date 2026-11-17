@@ -150,6 +150,8 @@ Mỗi thế hệ (code: `src/algorithms/ga_base.py`, tham số: `configs/ga.yaml
 
 B3 và WIR-GA dùng **cùng** mã hóa, bước sửa, toán tử, tham số và ngân sách (cùng lớp `GeneticAlgorithm` trong `src/algorithms/ga_base.py`). Khác nhau ở hai điểm, cả hai đều là "dùng lời giải cũ": (1) quần thể đầu: B3 = 1 cá thể B1 + ngẫu nhiên; WIR-GA = lời giải cũ đã sửa (kiểu B2) cùng các biến thể nhỏ của nó; (2) tập đường (D32): WIR-GA nhận thêm đường cũ còn hợp lệ, B3 chỉ có Yen thuần. Nhờ vậy nếu WIR-GA hơn B3 thì nguyên nhân là "dùng lời giải cũ"; muốn tách riêng tác dụng của (1) và (2) thì cần một ablation cho WIR-GA chạy trên Yen thuần.
 
+Mô tả đầy đủ WIR-GA (neo B2, đột biến theo tầng, bộ nhớ, ablation): `docs/methods/WIR_GA.md`.
+
 **Điểm mạnh.** Có tính *anytime*: dừng lúc nào cũng có lời giải khả thi tốt nhất đến lúc đó. Thoát được cực trị địa phương tốt hơn tham lam, vì có thể dời nhiều luồng cùng lúc để nhường chỗ cho nhau.
 
 **Điểm yếu.** Mỗi lần chấm điểm tốn $O(K)$, nên mạng lớn thì số lần chấm điểm làm được trong 30 s ít, cải thiện chậm (không gian tìm kiếm có tới $\prod_k (n_k+1)$ cá thể). Bắt đầu ngẫu nhiên nên churn rất cao.

@@ -22,12 +22,18 @@ tuning and sensitivity runs have a variant level; every row carries `experiment`
 (JSON of every swept parameter). Per-algorithm parameter overrides (used by tuning) come from
 cfg["algorithm_configs"] = {name: {key: value}}, merged over the algorithm's own config file.
 
+Resume (DATA_LAYOUT.md B.1b): every file is written to `<name>.tmp` and renamed when complete, the trace first
+and the main CSV last, so a main CSV on disk means the scenario finished. `run_experiment(run_dir=..., resume=True)`
+continues that run folder and skips the scenarios whose main CSV exists; the saved run_meta.yaml (experiment
+config with overrides, snapshot of every configs/*.yaml) must equal the current one, otherwise it is refused.
+
 Config: configs/experiments.yaml. CLI: scripts/run_experiment.py.
 """
 from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import subprocess
 import sys
@@ -209,6 +215,55 @@ def write_run_meta(run_dir: Path, experiment: str, cfg: dict, extra: dict | None
     return path
 
 
+def _write_atomic(path: Path, write) -> None:
+    """Write `path` through `<path>.tmp` and rename it, so `path` exists only when it is complete."""
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", newline="", encoding="utf-8") as f:  # "w": overwrites a stale .tmp of an interrupted run
+        write(f)
+    os.replace(tmp, path)
+
+
+def _write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
+    """Write `rows` as a CSV with header `fields`, atomically; an existing file is never overwritten."""
+    if path.exists():
+        raise FileExistsError(f"{path} already exists (results are never overwritten)")
+
+    def write(f) -> None:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+    _write_atomic(path, write)
+
+
+def resume_meta(run_dir: Path, experiment: str, cfg: dict) -> dict:
+    """Load `run_dir`/run_meta.yaml for a resume; refuse if it is missing or its settings differ from now.
+
+    Compared: the experiment, `experiments_config` (cfg with command-line overrides; `results_dir` ignored) and the
+    snapshot of every configs/*.yaml. Rows made under two setups must never share one run folder. A different
+    git commit or uncommitted changes only print a warning.
+    """
+    meta_path = run_dir / "run_meta.yaml"
+    if not meta_path.is_file():
+        raise FileNotFoundError(f"cannot resume {run_dir}: no run_meta.yaml (not a run folder)")
+    meta = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
+    if meta["experiment"] != experiment:
+        raise ValueError(f"{run_dir} is a '{meta['experiment']}' run, not '{experiment}'")
+    if experiment in WITH_VARIANT:
+        raise ValueError("resuming a tuning or sensitivity run is not supported (variants share one run folder)")
+    old = {k: v for k, v in meta["experiments_config"].items() if k != "results_dir"}
+    new = {k: v for k, v in cfg.items() if k != "results_dir"}
+    diff = [f"experiments_config.{k}" for k in sorted(old.keys() | new.keys()) if old.get(k) != new.get(k)]
+    now = {p.name: load_config(p) for p in sorted((ROOT / "configs").glob("*.yaml"))}
+    diff += [f"configs/{k}" for k in sorted(meta["configs"].keys() | now.keys()) if meta["configs"].get(k) != now.get(k)]
+    if diff:
+        raise ValueError(f"cannot resume {run_dir}: settings differ from run_meta.yaml ({', '.join(diff)}); "
+                         "pass the same overrides as the first run, or start a new run")
+    commit = git_commit()
+    if commit != meta.get("git_commit"):
+        print(f"warning: git commit changed since the first run ({meta.get('git_commit')} -> {commit})", flush=True)
+    return meta
+
+
 def check_variant(experiment: str, variant: str | None, variant_params: dict | None) -> None:
     """Tuning and sensitivity runs need a variant (one safe folder name) and its swept parameters; others take none."""
     if experiment not in EXPERIMENTS:
@@ -228,19 +283,29 @@ def check_variant(experiment: str, variant: str | None, variant_params: dict | N
 def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[str], seeds: Iterable[int],
                    name: str = "main", overrides: dict | None = None, experiment: str = "main",
                    variant: str | None = None, variant_params: dict | None = None,
-                   run_dir: Path | None = None) -> Path:
+                   run_dir: Path | None = None, resume: bool = False) -> Path:
     """Run the grid; write one CSV (+ trace CSV) per scenario under the layout of DATA_LAYOUT.md B.5.
 
     Without `run_dir` a new folder results/<experiment>/<name>_<timestamp>/ is created with run_meta.yaml;
     pass `run_dir` to add another variant or dataset to an existing run (e.g. tuning). Files are opened in
-    exclusive mode, so nothing is ever overwritten; finished scenarios stay on disk if a later one fails.
-    `overrides` replaces keys of configs/experiments.yaml. Returns the run folder.
+    atomically (temp name, then rename) and never over an existing file; finished scenarios stay on disk if a
+    later one fails. With `resume=True` (needs `run_dir`) the run continues in that folder: scenarios whose
+    main CSV exists are skipped, the settings must match run_meta.yaml (`resume_meta`) and the resume is appended
+    to its `resumed` list. `overrides` replaces keys of configs/experiments.yaml. Returns the run folder.
     """
     check_variant(experiment, variant, variant_params)
     cfg, ev_cfg = load_config("configs/experiments.yaml"), load_config("configs/events.yaml")
     cfg.update(overrides or {})
     cfg.update(experiment=experiment, variant=variant, variant_params=variant_params)
-    if run_dir is None:
+    if resume and run_dir is None:
+        raise ValueError("resume needs the run folder to continue (run_dir)")
+    if resume:
+        meta = resume_meta(run_dir, experiment, cfg)
+        stamp = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "command": " ".join(sys.argv), "git_commit": git_commit()}
+        meta.setdefault("resumed", []).append(stamp)
+        _write_atomic(run_dir / "run_meta.yaml",
+                      lambda f: yaml.safe_dump(meta, f, sort_keys=False, allow_unicode=True))
+    elif run_dir is None:
         run_dir = new_run_dir(experiment, name, cfg["results_dir"])
         write_run_meta(run_dir, experiment, cfg)
     else:
@@ -255,15 +320,16 @@ def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[
     for inst in instances:
         for sev in severities:
             for s in seeds:
+                out = out_root / dataset / inst / f"{sev}_seed{s}.csv"
+                if out.exists():  # a main CSV is renamed last, so it is complete
+                    if not resume:
+                        raise FileExistsError(f"{out} already exists; use --resume to continue an interrupted run")
+                    print(f"{inst} {sev} seed{s}: done, skipped", flush=True)
+                    continue
                 trace_rows: list[dict] = []
                 rows = run_scenario(dataset, inst, sev, s, cfg, ev_cfg, initial, cache, trace_rows)
-                out = out_root / dataset / inst / f"{sev}_seed{s}.csv"
                 out.parent.mkdir(parents=True, exist_ok=True)
-                for path, fields, data in ((out, FIELDS, rows), (out.with_name(f"{out.stem}_trace.csv"),
-                                                                 TRACE_FIELDS, trace_rows)):
-                    with path.open("x", newline="") as f:
-                        w = csv.DictWriter(f, fieldnames=fields)
-                        w.writeheader()
-                        w.writerows(data)
+                _write_csv(out.with_name(f"{out.stem}_trace.csv"), TRACE_FIELDS, trace_rows)
+                _write_csv(out, FIELDS, rows)  # last: its presence marks the scenario as finished
                 print(f"{variant + ' ' if variant else ''}{inst} {sev} seed{s}: {len(rows)} rows", flush=True)
     return run_dir

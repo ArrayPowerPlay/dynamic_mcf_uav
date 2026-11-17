@@ -541,6 +541,41 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
 
 - **Chốt (theo yêu cầu của bạn):** GA chỉ có một điều kiện dừng là hết `time_limit`, giống mục 37 ("ngân sách chỉ theo thời gian"). Bỏ `stall_generations` (dừng sau 100 thế hệ không cải thiện) và trạng thái `no_new_offspring` (dừng khi một thế hệ không có chromosome mới) mà mục 44 đã thêm.
 - **Lý do:** hai điều kiện đó là một điều kiện dừng thứ hai ngoài ngân sách thời gian. Chúng làm GA dừng sớm trên mạng nhỏ, nên GA không dùng hết 30 s như các thuật toán tìm kiếm khác, và có thể dừng khi đang kẹt tạm thời. `ALGORITHM_COMPARISON.md` mục 73 vốn đã nói "GA chạy đến hết ngân sách thời gian".
-- **Đã làm:** `ga_base.py` bỏ hai điều kiện và thông báo lỗi khi `time_limit` là `None` (GA không có cách dừng khác); `configs/ga.yaml` bỏ `stall_generations`; test dừng sớm đổi thành `test_stops_only_on_time_limit`; sửa `BASELINE.md` mục 5.4, `HYPERPARAMETERS.md`, `WORKS.md`, `TASKS.md` (D35 chỉ còn ý "sửa khả thi từng cá thể").
+- **Đã làm:** `ga_base.py` bỏ hai điều kiện và thông báo lỗi khi `time_limit` là `None` (GA không có cách dừng khác); `configs/ga.yaml` bỏ `stall_generations`; test dừng sớm đổi thành `test_stops_only_on_time_limit` (cả B3 và WIR-GA); sửa `BASELINE.md` mục 5.4, `HYPERPARAMETERS.md`, `WORKS.md`, `TASKS.md` (D35 chỉ còn ý "sửa khả thi từng cá thể").
 - **Giữ nguyên:** quy tắc ân hạn (cá thể greedy đầu tiên luôn được dựng và chấm dù vượt `time_limit`), vì thiếu nó GA có thể không trả về lời giải nào khi `time_limit` cực ngắn. Đây là ngoại lệ duy nhất còn lại và rất nhỏ (vài chục ms).
 - **Hệ quả:** mục 44 phần "dừng sớm", "tự dừng sớm" và số liệu chạy thử về dừng sớm không còn hiệu lực (giữ làm lịch sử). Khi mọi con đã gặp, vòng lặp vẫn chạy đến hết giờ (tra bộ nhớ đệm rất rẻ).
+
+## 48. Cập nhật 2026-11-17: B4 `milp_old` cài lại trên lớp `Algorithm`
+
+- **Đã làm:** `src/algorithms/milp_old.py` (tên đăng ký `milp_old`, B4), `configs/milp_old.yaml` (không có tham số riêng), `tests/test_milp_old.py` (12 test), thêm `milp_old` vào `configs/experiments.yaml`. Tác giả: nhánh `feat/milp-on-algorithm`; sửa cho khớp tài liệu ở lần duyệt PR #6 (xem dưới).
+- **Một dạng duy nhất (D15 ý 5, mục 37):** giải lại mọi luồng, phạt `lam * churn` ngay trong mô hình (`solve_model(old=..., lam=params.lam)`); chọn đường cũ hoặc giữ nguyên trạng thái "bỏ" thì được giảm `lam`. Không có chế độ `fix`.
+- **Nghiệm xuất phát là B2 (D33, mục 42):** `keep_old` + `route_unrouted` dựng trước; HiGHS chạy với thời gian còn lại; trả nghiệm tốt hơn theo luật Deb (khả thi trước, rồi `objective` có `lam`). B4 không bao giờ tệ hơn B2. `meta["picked"]` là `milp` hoặc `repair`, `meta["fallback"] = "repair"` khi solver không có nghiệm.
+- **`uses_old_solution = True` (D32, I24):** tập đường của B4 có thêm đường cũ còn hợp lệ. Test `test_old_path_outside_the_yen_top_k_is_in_its_candidate_set` kiểm chứng.
+- **Dùng chung với MILP:** `time_limit`, `mip_rel_gap`, `fit_tol` đọc từ `configs/milp.yaml`; `evict_rule` từ `configs/repair.yaml`; `fit_tol` của greedy từ `configs/greedy.yaml`; tất cả đọc một lần trong `__init__`. Chọn nghiệm cuối gọi `evaluate` trực tiếp giống `milp.py`; kết quả trả về chấm đúng một lần qua `self.score`.
+- **Đã sửa khi duyệt PR #6 (so với bản gốc của PR):**
+  1. Thiếu `uses_old_solution = True`: B4 sẽ không nhận đường cũ nằm ngoài top-10 Yen trong thí nghiệm thật.
+  2. Có chế độ `fix` và `needs_full_candidates = False`, trái với mục 37 (đã dọn B4 `fix`); bỏ cả hai.
+  3. Mục nhật ký gốc ghi sai cấu hình (`mip_rel_gap 0.01`, `evict_rule "all"`, `time_limit` trong `milp_old.yaml`) và dùng đường dẫn Windows; viết lại cho đúng, đánh lại số mục.
+  4. Xung đột `configs/experiments.yaml` với `main` (thêm `ga_scratch`); commit S₀ trong nhánh trùng với PR #3 đã merge nên không còn khác biệt.
+
+## 49. Cập nhật 2026-11-17: `--resume` và ghi file qua tên tạm (I23 phần cuối)
+
+- **Đã làm:** `scripts/run_experiment.py --resume <thư mục run>` chạy tiếp trong thư mục cũ, bỏ qua kịch bản đã có CSV chính; `--name` và `--resume` không dùng cùng nhau. Mọi file CSV ghi qua `*.tmp` rồi `os.replace`; file trace đổi tên trước, file chính sau cùng, nên file chính có mặt là kịch bản trọn vẹn. File đã có mà không `--resume` thì báo `FileExistsError` ngay, trước khi tốn thời gian chạy. Cách dùng: `DATA_LAYOUT.md` B.1b. Tác giả gốc: PR #4 (nhánh `feat/resume`).
+- **Kiểm tra khi chạy tiếp:** `run_meta.yaml` (do `write_run_meta` của mục 45 ghi) phải khớp hiện tại về `experiments_config` (có cờ ghi đè) và bản chụp từng `configs/*.yaml`; lệch thì dừng và nêu khóa lệch. Commit git khác chỉ cảnh báo. Mỗi lần chạy tiếp thêm một bản ghi vào `resumed`.
+- **Giới hạn:** chưa chạy tiếp được tuning và sensitivity (nhiều biến thể trong một thư mục); S₀ đã lưu file nên không còn giới hạn "S₀ có thể khác" của bản PR gốc.
+- **Đã sửa khi duyệt PR #4:** bản gốc viết trên `run.py` cũ (trước mục 45): xung đột 6 file với `main` vì mục 45 đã tự làm `run_meta.yaml` và cấu trúc `results/<thí nghiệm>/...`; mục nhật ký trùng số 44. Viết lại phần resume trên `run.py` mới (`resume_meta`, `_write_atomic`, `_write_csv`, tham số `resume`), bỏ `run_meta.yaml` thứ hai của bản gốc, đánh lại số mục.
+- **Kiểm tra:** 3 test mới (ngắt giữa lưới rồi chạy tiếp, từ chối cấu hình lệch và cách dùng sai, không ghi đè khi thiếu `--resume`); chạy thử CLI abilene mức vừa: seed 0 rồi `--resume` với 2 seed thì seed 0 bỏ qua, seed 1 chạy; đổi `--time-limit` thì bị từ chối.
+
+## 50. Cập nhật 2026-11-17: WIR-GA cài trên khung GA chung (I14)
+
+- **Đã làm:** `src/algorithms/wir_ga.py` (tên đăng ký `wir_ga`, lớp con của `GeneticAlgorithm`, `uses_old_solution = True`), `configs/wir_ga.yaml`, `tests/test_wir_ga.py` (11 hàm test, 19 ca), thêm `wir_ga` vào `configs/experiments.yaml`, mô tả đầy đủ ở `docs/methods/WIR_GA.md`. Tác giả đề xuất và bản cài đầu: PR #5 (nhánh `thành viên 1`, thành viên 1); sửa cho khớp tài liệu ở lần duyệt.
+- **Ba thành phần (đề xuất gốc, mặc định cài như đề xuất):** W (quần thể đầu: neo B2, bộ nhớ, nhiễu quanh neo, greedy, ngẫu nhiên), I (đột biến theo ba tầng luồng, quay về đường cũ khi $\lambda>0$), R (neo $S_{\text{rep}}$ = B2 được chấm đầu tiên nên không tệ hơn B2; sửa ưu tiên đuổi luồng vừa đổi gen). Chi tiết, tính chất T1–T5 và ablation: `WIR_GA.md`.
+- **Dùng chung với B3 qua `ga_base.py`:** vòng lặp, toán tử, tham số `configs/ga.yaml`, sửa khả thi từng cá thể (D35), chỉ dừng theo `time_limit` (mục 47). `GeneticAlgorithm` thêm các móc không đổi hành vi B3: `mutation_rates`, `fresh_genes`, `finish_population`, cờ `prefer_changed`, thuộc tính `self.params`; `repair.evict_overloaded` thêm tham số tùy chọn `prefer`. Bộ nhớ giữa các sự kiện lưu trên đối tượng thuật toán (bộ chạy giữ một đối tượng cho mỗi thuật toán suốt chuỗi sự kiện); sự kiện 0 xóa bộ nhớ.
+- **Đã sửa khi duyệt PR #5 (so với bản gốc của PR):**
+  1. Nhánh cũ (chậm 90 commit so với `main`), xung đột 3 file; dùng API cũ (`SolveResult`, `require_full`, hàm `solve(...)`) và cấu trúc `docs/` phẳng. Cài lại trên lớp `Algorithm`.
+  2. Có `ga_core.py` thứ hai và sửa `ga_scratch.py`: trái `BASELINE.md` mục 5.6 (B3 và WIR-GA dùng chung một vòng lặp). Bỏ `ga_core.py`, WIR-GA kế thừa `GeneticAlgorithm`.
+  3. Dùng luật Deb, `max_evals`, `stall_gens`, trạng thái `converged`, `repair_mode`: trái D35, mục 37 và 47. Đã bỏ; vì mọi GA đều sửa khả thi, biến thể "bỏ sửa" (`repair_mode: off`) và neo `raw` (chỉ khác neo sau khi sửa) không còn ý nghĩa nên bỏ khỏi ablation; thêm `prefer_changed` làm biến thể thay.
+  4. Tham số `seed_greedy` bỏ (cá thể greedy luôn có, như B3). `memory` không còn truyền qua `solve(...)` (bộ chạy không truyền được), chuyển sang trạng thái đối tượng.
+  5. Tài liệu đặt ở `docs/` (phẳng) chuyển vào `docs/methods/` (`WIR_GA.md`, `PATH_PROPOSAL.md`), cập nhật cho khớp bản cài và đã sửa đường dẫn cũ. `PATH_PROPOSAL.md` là đề xuất riêng (thêm đường LP vào tập đường), chưa chốt, không phải một phần của WIR-GA: ghi thành `TASKS.md` D37.
+- **Chạy thử** (chỉ để kiểm tra chạy được: geant, mức nặng, 1 seed, `time_limit` 5 s, `repair`, `ga_scratch`, `wir_ga`, S₀ bằng MILP): trung bình `objective` 10 sự kiện: B2 1,38e6; B3 1,93e6; WIR-GA 1,09e6; WIR-GA không tệ hơn B2 ở mọi sự kiện đã xem và có lời giải khả thi đầu tiên sau khoảng 0,01–0,1 s. Một seed, chưa chỉnh, chưa kết luận.
+- **Chưa làm:** lưới chỉnh riêng 3 × 3, ablation, thí nghiệm chính (I14, D36); delta evaluation.
