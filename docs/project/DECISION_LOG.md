@@ -536,3 +536,11 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
   - `data/initial/rho0.6/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
   - `data/initial/rho0.8/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
 - **Kiểm chứng tính tất định:** Thử nghiệm chạy lại với `--force` trên các mẫu mạng thuộc các rho và dataset khác nhau; mã băm SHA-256 hoàn toàn trùng khớp từng byte (byte-for-byte identical).
+
+## 47. Cập nhật 2026-11-17: GA chỉ dừng theo `time_limit` (bỏ dừng sớm của mục 44)
+
+- **Chốt (theo yêu cầu của bạn):** GA chỉ có một điều kiện dừng là hết `time_limit`, giống mục 37 ("ngân sách chỉ theo thời gian"). Bỏ `stall_generations` (dừng sau 100 thế hệ không cải thiện) và trạng thái `no_new_offspring` (dừng khi một thế hệ không có chromosome mới) mà mục 44 đã thêm.
+- **Lý do:** hai điều kiện đó là một điều kiện dừng thứ hai ngoài ngân sách thời gian. Chúng làm GA dừng sớm trên mạng nhỏ, nên GA không dùng hết 30 s như các thuật toán tìm kiếm khác, và có thể dừng khi đang kẹt tạm thời. `ALGORITHM_COMPARISON.md` mục 73 vốn đã nói "GA chạy đến hết ngân sách thời gian".
+- **Đã làm:** `ga_base.py` bỏ hai điều kiện và thông báo lỗi khi `time_limit` là `None` (GA không có cách dừng khác); `configs/ga.yaml` bỏ `stall_generations`; test dừng sớm đổi thành `test_stops_only_on_time_limit`; sửa `BASELINE.md` mục 5.4, `HYPERPARAMETERS.md`, `WORKS.md`, `TASKS.md` (D35 chỉ còn ý "sửa khả thi từng cá thể").
+- **Giữ nguyên:** quy tắc ân hạn (cá thể greedy đầu tiên luôn được dựng và chấm dù vượt `time_limit`), vì thiếu nó GA có thể không trả về lời giải nào khi `time_limit` cực ngắn. Đây là ngoại lệ duy nhất còn lại và rất nhỏ (vài chục ms).
+- **Hệ quả:** mục 44 phần "dừng sớm", "tự dừng sớm" và số liệu chạy thử về dừng sớm không còn hiệu lực (giữ làm lịch sử). Khi mọi con đã gặp, vòng lặp vẫn chạy đến hết giờ (tra bộ nhớ đệm rất rẻ).
