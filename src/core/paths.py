@@ -1,10 +1,13 @@
 """Path helpers: Yen k-shortest candidate paths, path cost, and cheapest-path routing.
 
 Candidate paths are computed per demand on the *current* usable network (capacity is ignored),
-using networkx.shortest_simple_paths with edge `cost` as weight (Yen's algorithm).
+using networkx.shortest_simple_paths with edge `cost` as weight (Yen's algorithm). With `include_ties`
+the list is not cut inside a group of equal-cost paths at the k-th place: every path whose cost equals the
+k-th cost is kept, so the result never depends on how Yen happens to order tied paths.
 """
 from __future__ import annotations
 
+import math
 from itertools import islice
 
 import networkx as nx
@@ -17,8 +20,29 @@ def _edge_path(g: nx.Graph, nodes: list[int]) -> Path:
     return tuple(g[a][b]["eid"] for a, b in zip(nodes, nodes[1:]))
 
 
-def candidate_paths(network: Network, demands: list[Demand], k: int) -> list[list[Path]]:
-    """Up to k cheapest simple paths per demand (empty list if dst is unreachable/dead)."""
+def _take_k(gen, g: nx.Graph, k: int, include_ties: bool) -> list[list[int]]:
+    """First k node paths of a cost-ordered generator; with `include_ties` also all later paths tied with the k-th."""
+    paths = list(islice(gen, k))
+    if not include_ties or len(paths) < k:
+        return paths
+
+    def cost(p: list[int]) -> float:
+        return sum(g[a][b]["cost"] for a, b in zip(p, p[1:]))
+
+    kth = cost(paths[-1])
+    for p in gen:  # Yen yields in non-decreasing cost, so stop at the first strictly dearer path
+        if not math.isclose(cost(p), kth, rel_tol=1e-9, abs_tol=0.0):
+            break
+        paths.append(p)
+    return paths
+
+
+def candidate_paths(network: Network, demands: list[Demand], k: int,
+                    include_ties: bool = False) -> list[list[Path]]:
+    """Up to k cheapest simple paths per demand (empty list if dst is unreachable/dead).
+
+    With `include_ties`, paths tied in cost with the k-th one are kept too (list may be longer than k).
+    """
     g = network.graph()
     result: list[list[Path]] = []
     for d in demands:
@@ -27,7 +51,7 @@ def candidate_paths(network: Network, demands: list[Demand], k: int) -> list[lis
             continue
         try:
             gen = nx.shortest_simple_paths(g, d.src, d.dst, weight="cost")
-            result.append([_edge_path(g, p) for p in islice(gen, k)])
+            result.append([_edge_path(g, p) for p in _take_k(gen, g, k, include_ties)])
         except nx.NetworkXNoPath:
             result.append([])
     return result

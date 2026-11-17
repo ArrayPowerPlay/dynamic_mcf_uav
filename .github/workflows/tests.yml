@@ -1,0 +1,25 @@
+# CI: run the whole test suite on every pull request and on pushes to main.
+# The suite includes tests/test_algorithm_contract.py, which every registered algorithm must pass.
+# To block merging until it is green: GitHub > Settings > Branches > protect `main` >
+# "Require status checks to pass before merging" > select the check named "pytest".
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  pytest:
+    name: pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies (Python version from .python-version, versions from uv.lock)
+        run: uv sync --locked
+      - name: Run tests
+        run: uv run pytest -q

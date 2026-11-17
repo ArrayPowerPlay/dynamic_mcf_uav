@@ -1,0 +1,283 @@
+# Cấu trúc file kịch bản và file kết quả
+
+Tài liệu này trả lời hai câu hỏi: **kịch bản (đầu vào) nằm ở đâu và bên trong có gì**, và **kết quả (đầu ra) được ghi ở đâu và mỗi cột nghĩa là gì**. Cách viết thuật toán nằm ở `ALGORITHM_GUIDE.md`.
+
+Nguyên tắc chung: thuật toán **không bao giờ đọc hay ghi các file này trực tiếp**. Runner (`src/experiments/run.py`) đọc kịch bản, gọi thuật toán, rồi ghi kết quả. Bạn cần đọc tài liệu này để hiểu kết quả và để viết đúng test.
+
+---
+
+## Phần A. Kịch bản (`data/scenarios/`)
+
+### A.1 Cây thư mục
+
+```
+data/scenarios/
+  rho0.4/                      # mức tải ρ = 0,4 (mức chính)
+    tuning/                    # tập chỉnh tham số (11 mạng)
+    sensitivity/               # tập độ nhạy (11 mạng)
+    test/                      # tập test, kết quả chính (68 mạng)
+    excluded/                  # chỉ brain, dùng cho scalability
+      <dataset>/<instance>/<mức>_seed<k>.json
+  rho0.6/
+    sensitivity/<dataset>/<instance>/<mức>_seed<k>.json
+  rho0.8/
+    sensitivity/<dataset>/<instance>/<mức>_seed<k>.json
+```
+
+Ví dụ đường dẫn đầy đủ:
+`data/scenarios/rho0.4/tuning/sndlib/polska/medium_seed3.json`
+
+| Thành phần | Giá trị | Ghi chú |
+|---|---|---|
+| `rho<ρ>` | `rho0.4`, `rho0.6`, `rho0.8` | Mức tải của mạng. Mức chính là `rho0.4`. Hai mức còn lại chỉ có cho tập `sensitivity` (độ nhạy theo ρ). |
+| `<split>` | `tuning`, `sensitivity`, `test`, `excluded` | Mạng thuộc tập nào do `configs/network_split.yaml` quyết định (D31). Không tự đặt. |
+| `<dataset>` | `sndlib`, `topology_zoo` | Nguồn dữ liệu. |
+| `<instance>` | tên mạng | SNDlib: `abilene`, `polska`... Topology Zoo: `<mạng>#<ma trận lưu lượng>`, ví dụ `Belnet2010#2`. |
+| `<mức>` | `light`, `medium`, `heavy` | Độ nặng của chuỗi sự kiện (nhẹ, vừa, nặng). |
+| `seed<k>` | `seed0` ... `seed19` | Chỉ số chuỗi sự kiện (20 chuỗi khác nhau cho mỗi mạng và mỗi mức). Cũng là seed của thuật toán khi chạy kịch bản đó. |
+
+Số file hiện có: `rho0.4` có 5460 file; `rho0.6` và `rho0.8` mỗi mức 660 file (11 mạng × 3 mức × 20 seed).
+
+**Quy tắc:** file kịch bản được sinh **một lần**, không ghi đè, không sửa tay. Mọi thuật toán đọc đúng cùng một file nên gặp đúng cùng chuỗi sự kiện. Tạo bằng `scripts/make_scenarios.py` (xem `docs/events/EVENTS_GENERATION.md`).
+
+### A.2 Kịch bản không chứa mạng
+
+File kịch bản chỉ lưu **chuỗi sự kiện**. Mạng ban đầu $G_0$ và danh sách luồng **không** nằm trong file; runner dựng lại từ dữ liệu gốc bằng `build_scenario_instance(dataset, instance, uav_config, instance_seed)`. Lý do: giữ file nhỏ, và dữ liệu gốc cùng cấu hình `configs/uav.yaml` đã xác định mạng duy nhất. Runner kiểm tra `meta` (mục A.3) khớp với cấu hình hiện tại, nếu lệch thì báo lỗi và yêu cầu sinh lại.
+
+### A.3 Nội dung một file JSON
+
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| `version` | số nguyên | Phiên bản định dạng (hiện là 1). |
+| `dataset`, `instance`, `severity`, `seed` | chuỗi / số | Nhắc lại vị trí file; dùng để kiểm tra chéo. |
+| `drop_penalty` | số thực | Hệ số phạt cho mỗi đơn vị lưu lượng bị bỏ. |
+| `overload_penalty` | số thực | Hệ số phạt cho mỗi đơn vị quá tải. Cả hai hệ số tính **một lần trên $G_0$** và cố định cả kịch bản. Runner truyền vào `params` của thuật toán. |
+| `lp_bounds` | danh sách số thực, độ dài $T+1$ | Cận dưới LP (cho phép tách luồng) trên $G_0, G_1, \dots, G_T$. `lp_bounds[t]` là cận dưới sau sự kiện thứ `t`. Cột `lp_bound` trong kết quả lấy từ đây. |
+| `events` | danh sách, độ dài $T \le 10$ | Các sự kiện theo thứ tự. $T$ có thể nhỏ hơn 10 nếu không còn sự kiện an toàn nào để sinh (xem `EVENTS_GENERATION.md`). |
+| `meta` | từ điển | Bản chụp cấu hình lúc sinh (xem dưới). |
+
+Mỗi phần tử của `events`:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `kind` | Loại sự kiện thật sự áp dụng: `link_failure` (đứt link), `congestion` (nghẽn, giảm dung lượng), `uav_shutdown` (một UAV tự ngắt). |
+| `drawn_kind` | Loại đã bốc theo trọng số. Khác `kind` khi loại bốc trúng không có mục tiêu an toàn nên phải đổi sang loại khác. |
+| `edges` | Id các cạnh bị tác động (đứt hoặc nghẽn). |
+| `nodes` | Id các nút bị xóa (`uav_shutdown`; các cạnh nối vào nút đó cũng mất theo). |
+| `factors` | Hệ số nhân dung lượng của từng cạnh trong `edges` (chỉ `congestion`), ví dụ 0,6 nghĩa là còn 60% dung lượng. |
+| `loads` | Lưu lượng LP đi qua từng cạnh/nút bị trúng lúc bốc (chỉ để xem lại, thuật toán không dùng). |
+
+`meta` gồm:
+- `uav_config`: tham số chuyển dữ liệu sang mạng UAV (`area_km`, `cost_scale`, `rho`, ...). Trường `rho` ở đây phải khớp tên thư mục `rho<ρ>`.
+- `events_config`: toàn bộ `configs/events.yaml` lúc sinh.
+- `instance_seed`: seed dựng mạng (hiện luôn là 0).
+
+### A.4 Đọc kịch bản trong code
+
+```python
+from src.core.utils import load_config
+from src.events.generator import replay
+from src.events.store import load_scenario, scenario_path
+from src.experiments.run import build_scenario_instance
+
+ev_cfg, uav_cfg = load_config("configs/events.yaml"), load_config("configs/uav.yaml")
+sc = load_scenario(scenario_path(ev_cfg, "sndlib", "abilene", "medium", 0, uav_cfg["rho"]))
+net0, demands = build_scenario_instance("sndlib", "abilene", uav_cfg, sc.meta["instance_seed"])
+networks = list(replay(net0, sc.events))     # G_1 ... G_T, networks[t-1] là mạng sau sự kiện t
+```
+
+Thông thường bạn **không cần** làm việc này; runner lo. Chỉ dùng khi viết test hoặc xem lại một kịch bản.
+
+---
+
+## Phần B. Kết quả (`results/`)
+
+### B.1 Cây thư mục
+
+Mỗi lần chạy `scripts/run_experiment.py` tạo **một thư mục mới** dưới `results/<thí nghiệm>/` (cài 2026-11-15, mục B.5), bên trong mỗi kịch bản có **một file CSV**:
+
+```
+results/
+  main/<name>_<timestamp>/                 # một lần chạy, ví dụ main/main_20261109_120000 (tuning, sensitivity: thêm tầng <biến thể>/)
+    run_meta.yaml                          # lệnh chạy, commit git, lam_mult, bản chụp mọi file configs/*.yaml
+    <dataset>/
+      <instance>/
+        <mức>_seed<k>.csv                  # một kịch bản: mọi sự kiện × mọi thuật toán
+        <mức>_seed<k>_trace.csv            # trace anytime đầy đủ của kịch bản đó (xem B.2b)
+```
+
+Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
+
+| Thành phần | Ý nghĩa |
+|---|---|
+| `<name>` | Tiền tố do cờ `--name` đặt (mặc định `main`). Đặt tên có nghĩa để biết lần chạy là gì, ví dụ `thu_greedy`. |
+| `<timestamp>` | Giờ bắt đầu chạy, dạng `YYYYMMDD_HHMMSS`. |
+| `<dataset>/<instance>/<mức>_seed<k>` | Đặt tên giống thư mục kịch bản (phần A), nhưng **không** có `rho<ρ>` và `<split>`. |
+
+**Quy tắc:**
+- Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ. Ngoại lệ duy nhất là `--resume` (mục B.1b): chạy tiếp trong thư mục cũ nhưng chỉ thêm file còn thiếu, không đụng file đã có. Gặp file đã có mà không dùng `--resume` thì dừng với lỗi trước khi chạy.
+- Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
+- Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
+- Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15).
+- Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
+
+### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-17, đã cài)
+
+Khi một lần chạy bị ngắt (Ctrl+C, mất điện, lỗi giữa chừng), chạy lại **đúng lệnh cũ**, bỏ `--name`, thêm `--resume <thư mục run>`:
+
+```
+python scripts/run_experiment.py --dataset sndlib --split test --n-seeds 20 --algorithms greedy repair \
+       --resume results/main/main_20261109_120000
+```
+
+- Kịch bản nào đã có file CSV chính thì bỏ qua (in `done, skipped`); kịch bản còn thiếu chạy và ghi vào cùng thư mục. Có thể dùng để mở rộng lưới (thêm seed, thêm mạng) miễn là cấu hình giống.
+- Khi chạy tiếp, bộ chạy so `run_meta.yaml` với hiện tại: `experiments_config` (đã áp các cờ ghi đè như `--time-limit`, `--algorithms`, `--lam-mult`; bỏ qua `results_dir`) và bản chụp từng file `configs/*.yaml`. **Lệch thì dừng với lỗi nêu tên khóa lệch**, vì ghép dòng của hai cấu hình vào một thư mục sẽ làm sai thống kê. Muốn đổi cấu hình thì mở lần chạy mới. Commit git khác chỉ in cảnh báo.
+- Mỗi lần chạy tiếp được nối vào danh sách `resumed` (giờ, lệnh, commit) trong `run_meta.yaml`.
+- Chỉ chạy tiếp được lần chạy `main` hoặc `scalability`; tuning và sensitivity (nhiều biến thể trong một thư mục) chưa hỗ trợ. Thư mục chạy trước 2026-11-15 không có `run_meta.yaml` đủ nên không chạy tiếp được.
+- S₀ đọc từ `data/initial/` (mục B.6), nên chạy tiếp xuất phát từ đúng cùng S₀ với lần đầu.
+
+### B.2b File trace anytime (2026-11-14)
+
+Mỗi kịch bản có thêm file `<mức>_seed<k>_trace.csv`: một dòng cho mỗi lần lời giải tốt nhất của một lần giải được cải thiện. Cột: `dataset`, `instance`, `severity`, `seed`, `t` (sự kiện), `algorithm`, `time` (giây từ lúc bắt đầu `_solve`), `objective`, `feasible`, `n_dropped`. Từ đây đọc được kết quả ở mốc thời gian bất kỳ (1 s, 5 s, 30 s, ...) mà không phải chốt mốc trước; `t_feas` và `t_1pct` ở file chính được tính từ cùng dữ liệu này.
+
+### B.2 Một dòng là gì
+
+Mỗi dòng ứng với **một cặp (sự kiện `t`, thuật toán)** trong một kịch bản. Kịch bản có $T$ sự kiện và chạy $A$ thuật toán thì file có $T \times A$ dòng (không tính dòng tiêu đề). Với mỗi thuật toán, các dòng theo thứ tự `t = 1, 2, ...` tạo thành **chuỗi riêng của nó**: lời giải ở sự kiện `t` là lời giải cũ của sự kiện `t+1`. Vì vậy `churn` của một thuật toán không so với thuật toán khác.
+
+### B.3 Các cột
+
+**Định danh**
+
+| Cột | Ý nghĩa |
+|---|---|
+| `dataset`, `instance`, `severity`, `seed` | Khớp với đường dẫn kịch bản. `seed` cũng là seed của thuật toán. |
+| `t` | Số thứ tự sự kiện, từ 1. |
+| `event_kind` | Loại sự kiện `t` (`link_failure`, `congestion`, `uav_shutdown`). |
+| `algorithm` | Tên đăng ký của thuật toán. |
+
+**Chất lượng lời giải**
+
+| Cột | Ý nghĩa |
+|---|---|
+| `objective` | Mục tiêu = cost + phạt bỏ luồng + phạt quá tải + λ·churn. **Càng nhỏ càng tốt.** |
+| `cost` | Chi phí định tuyến thuần $\sum_k d_k \sum_{e \in P_k} c_e$ trên các luồng được chở. |
+| `lp_bound` | Cận dưới LP trên $G_t$ (từ `lp_bounds[t]` của kịch bản). |
+| `ratio` | `objective / lp_bound`. Gap (%) = $100 \times (\text{ratio} - 1)$. `ratio` nhỏ hơn 1 rõ rệt là lỗi (sai số làm tròn cỡ 1e-15 thì bỏ qua). |
+
+**Tính khả thi**
+
+| Cột | Ý nghĩa |
+|---|---|
+| `overload` | Tổng tải vượt dung lượng trên mọi cạnh. Lời giải tốt phải bằng 0. |
+| `n_dropped` | Số luồng bị bỏ (đường là `None`). |
+| `n_invalid` | Số luồng có đường sai (không nối liền nguồn đến đích, không phải đường đơn, hoặc đi qua link/UAV đã chết). |
+| `feasible` | `True` nếu `n_invalid = 0` **và** `overload = 0`. Lưu ý: vẫn cho phép bỏ luồng. "Khả thi đầy đủ" (FFR) còn đòi `n_dropped = 0`. |
+
+**Ổn định đường đi**
+
+| Cột | Ý nghĩa |
+|---|---|
+| `churn` | Số luồng có đường khác so với lời giải trước. |
+
+**Thời gian và ngân sách**
+
+| Cột | Ý nghĩa |
+|---|---|
+| `runtime` | Giây chạy của `_solve`. **Không** gồm thời gian dựng/cập nhật tập đường (D24). |
+| `path_set_time` | Giây cập nhật tập đường Yen sau sự kiện này. Dùng chung mọi thuật toán nên mọi dòng cùng `t` có giá trị giống nhau. |
+| `t_feas` | Giây (tính từ lúc bắt đầu `_solve`) đến lời giải **khả thi đầy đủ** đầu tiên (không đường sai, không quá tải, không bỏ luồng). **Để trống** nếu chưa đạt, gọi là NR (not reached). |
+| `t_1pct` | Giây đến lời giải khả thi đầy đủ đầu tiên có `objective ≤ 1,01 × lp_bound`. Để trống nếu không đạt. |
+| `status` | Trạng thái do thuật toán đặt (`done`, `optimal`, `time_limit`, ...). |
+| `n_evals` | Số lần thuật toán gọi `self.score` (số lần tính fitness). |
+
+`t_feas` và `t_1pct` đọc từ `trace` (mỗi lần lời giải tốt nhất cải thiện). Thuật toán không gọi `self.score` trong vòng tìm kiếm thì chỉ có một điểm cuối, nên hai cột này gần bằng `runtime` hoặc trống.
+
+**Kích thước bài toán (cho đồ thị scalability)**
+
+| Cột | Ý nghĩa |
+|---|---|
+| `n_flows` | Số luồng $K$. |
+| `n_nodes` | Số UAV còn sống ở $G_t$. |
+| `n_edges` | Số link dùng được ở $G_t$ (còn sống, hai đầu còn sống, dung lượng > 0). |
+
+Danh sách cột chuẩn nằm ở `FIELDS` trong `src/experiments/run.py`; nếu hai nơi lệch nhau thì code là đúng.
+
+### B.4 Đọc kết quả (ví dụ)
+
+Dự án chưa dùng pandas (CLAUDE.md không liệt kê); ví dụ dưới dùng thư viện chuẩn và NumPy:
+
+```python
+import csv, glob
+import numpy as np
+
+rows = []
+for f in glob.glob("results/main_20261109_120000/**/*.csv", recursive=True):
+    with open(f, newline="") as fh:
+        rows += list(csv.DictReader(fh))          # mọi giá trị là chuỗi; "" nghĩa là trống (NR)
+
+for algo in sorted({r["algorithm"] for r in rows}):
+    r = [x for x in rows if x["algorithm"] == algo]
+    gap = np.mean([100 * (float(x["ratio"]) - 1) for x in r])
+    ffr = np.mean([int(x["n_invalid"]) == 0 and float(x["overload"]) == 0 and int(x["n_dropped"]) == 0 for x in r])
+    print(f"{algo}: gap {gap:.2f}%  FFR {100 * ffr:.1f}%  runtime {np.mean([float(x['runtime']) for x in r]):.3f}s")
+```
+
+Khi tổng hợp, nhớ các điểm sau (chi tiết trong `docs/evaluation/EVAL_METHODS.md`):
+- Lấy trung bình trên các sự kiện của một kịch bản trước, rồi mới tổng hợp qua seed; đơn vị thống kê lớn hơn là **mạng**, không phải dòng.
+- `t_feas` trống thì **giữ** dòng đó và tính là NR trong tỉ lệ đạt; đừng bỏ dòng.
+- Kịch bản có thể có ít hơn 10 sự kiện (thậm chí 0 ở mức nặng với ρ = 0,8); đừng giả định đủ 10.
+
+### B.5 Cấu trúc cho các thí nghiệm (chốt 2026-11-09; **đã cài 2026-11-15**, `--resume` cài 2026-11-17, `DECISION_LOG.md` mục 45, 49)
+
+Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và cờ `--experiment main|scalability` của `scripts/run_experiment.py`; tuning chạy bằng `scripts/tune_ga.py`. Tuning và sensitivity bắt buộc có biến thể kèm `variant_params`; tên biến thể phải là một tên thư mục (chữ, số, `. _ + -`), main và scalability không được có. Thêm biến thể vào một lần chạy có sẵn thì thí nghiệm phải trùng với `run_meta.yaml`. `k_paths` (nếu ghi đè) dùng chung cho S₀ và tập đường Yen của mọi sự kiện. **Sensitivity chưa có runner:** CLI chưa nhận biến thể, vì nhãn biến thể phải khớp đúng tham số thật đã chạy (ρ, `lam_mult`, `k_paths`). Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. **Chưa cài:** `--resume` và ghi file qua tên tạm (việc của P3).
+
+```
+results/
+  main/<run>/<dataset>/<instance>/<mức>_seed<k>.csv                       # không có tầng biến thể
+  tuning/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv
+  sensitivity/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv
+  scalability/<run>/<dataset>/<mạng>@K<k>/<mức>_seed<n>.csv              # K nằm trong tên mạng
+```
+
+- **`<run>`** là một lần bấm lệnh chạy, tên `<tiền tố từ --name>_<giờ bắt đầu>`. Ví dụ: `results/main/wir_ga_s0-9_20261123_090000/`, `results/sensitivity/sens_wirga_20261117_143000/`. Mỗi `<run>` có `run_meta.yaml` (lệnh chạy, commit git, bản chụp các config) và, sau khi phân tích, thư mục `summary/` chứa bảng tổng hợp. Hình nằm ở `figures/<thí nghiệm>/<run>/`.
+- **`<biến thể>`** chỉ có ở tuning và sensitivity; tên **liệt kê đủ giá trị mọi tham số đang được quét**, theo thứ tự cố định, để mở một file là biết cấu hình:
+  - sensitivity (thứ tự `rho`, `lam`, `k`; `lam` tính theo bội của c̄): `rho0.4_lam1_k10` là base (mọi tham số ở mức chính, **cũng là một biến thể bình thường**), `rho0.6_lam1_k10`, `rho0.8_lam1_k10`, `rho0.4_lam0_k10`, `rho0.4_lam0.5_k10`, `rho0.4_lam2_k10`, `rho0.4_lam1_k5`, `rho0.4_lam1_k20`. Nếu quét thêm tham số GA thì nối tiếp vào tên, ví dụ `..._pop20_mut2`. Biến thể `rho0.6_...` đọc kịch bản từ `data/scenarios/rho0.6/`; các biến thể khác dùng `rho0.4/`.
+  - tuning: `pop50_mut2_bias0.5` (tên tham số do người chỉnh đặt, liệt kê đủ tham số đang quét).
+- **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/`. Không có tầng biến thể.
+- **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**, ví dụ `{"rho": 0.6, "lam": 1.0, "k_paths": 10}`).
+- **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
+- **Chạy tiếp được (đã cài 2026-11-17, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
+- Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
+
+### B.6 Lời giải ban đầu S₀ (`data/initial/`) (chốt 2026-11-09; đã cài trong `src/experiments/initial.py`)
+
+S₀ là lời giải tính trên mạng $G_0$ trước khi có sự kiện nào. Mọi thuật toán phải xuất phát từ **cùng một S₀**, nên S₀ được tính **một lần** rồi lưu ra file, các lần chạy sau chỉ đọc lại.
+
+```
+data/initial/
+  rho0.4/
+    sndlib/
+      abilene.json                         # S₀ của mạng abilene ở rho = 0.4
+      brain@K1000.json                     # scalability: mỗi mức K là một "mạng" riêng
+  rho0.4_k5/ ...                           # biến thể k_paths khác mặc định có thư mục riêng (quyết định H4)
+```
+
+- **Khóa của một file** là (ρ, mạng) và `k_paths` khi khác mặc định (10). Không phụ thuộc mức nặng/nhẹ hay seed, vì S₀ tính trước mọi sự kiện.
+- **Nội dung file JSON:**
+  - `paths`: danh sách có đúng $K$ phần tử (theo thứ tự luồng); mỗi phần tử là danh sách id cạnh của đường đi, hoặc `null` nếu luồng bị bỏ. Đây là dạng lưu của `Solution.paths` (`src/core/network.py`).
+  - `meta`: `dataset`, `instance`, `rho`, `k_paths`, thuật toán tạo ra (mặc định `milp`), giới hạn thời gian, `instance_seed`, giá trị mục tiêu, commit git. Dùng để kiểm tra file khớp với kịch bản đang chạy.
+- **Cách runner dùng:** nếu file có sẵn thì đọc; nếu chưa có thì tính bằng `initial_algorithm`, ghi file, rồi dùng. Khi đọc, nếu `meta` không khớp (khác ρ, `k_paths`, số luồng) thì báo lỗi, không tự tính lại âm thầm.
+- **Quy tắc:** không ghi đè S₀ đã có (muốn đổi thì xóa tay có chủ ý, vì mọi kết quả đã chạy phụ thuộc vào nó). Ghi ra tên tạm rồi đổi tên khi xong, để chạy trên nhiều máy không đọc phải file dở.
+- S₀ cũng là đầu vào tính $\bar c$ (chi phí trung bình một luồng) để đặt $\lambda = m \times \bar c$ (I19; $m$ là hệ số nhân, cách lưu xem B.7).
+
+### B.7 Hệ số phạt đổi đường λ (chốt 2026-11-09; **đã cài 2026-11-15**: `src/experiments/lam.py`, `compute_lambda`)
+
+λ **không lưu thành một con số riêng**. Mỗi mạng có $\bar c$ khác nhau nên λ khác nhau; độ nhạy lại quét hệ số nhân (0; 0,5; 1; 2). Vì vậy λ được **tính lại từ S₀ mỗi lần chạy**:
+
+$$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số luồng S}_0 \text{ chở được}}, \qquad \lambda = m \times \bar c$$
+
+- **Cấu hình:** `configs/experiments.yaml` đổi `lam: 0.0` thành `lam_mult` ($m$; Pha 1 là 0, Pha 2 là 1; hiện đặt `1.0` theo phân công tuần 8; ghi đè bằng cờ `--lam-mult`). Bộ chạy báo lỗi nếu config còn khóa `lam` cũ. Tên khớp với `lam1` trong tên biến thể (mục B.5): đó là hệ số nhân, không phải λ thật.
+- **Một hàm duy nhất** tính $\bar c$ và λ (ví dụ `compute_lambda(s0, ..., mult)`). Chi phí lấy từ hàm `evaluate` chung, chỉ tính phần chi phí đường đi (không tính phạt). Mẫu số chỉ đếm luồng được chở nên luồng bị bỏ không kéo $\bar c$ xuống. Mọi thuật toán nhận λ qua `EvalParams`, không ai tự tính.
+- **Runner** gọi hàm này một lần cho mỗi kịch bản, sau khi đọc S₀. S₀ không cần λ (chưa có lời giải cũ nên churn bằng 0) nên không có vòng phụ thuộc.
+- **Ghi vết:** CSV kết quả thêm cột `lam` và `cbar`; `run_meta.yaml` ghi `lam_mult`. Đọc CSV là biết kịch bản dùng λ nào.
+- **Không** lưu λ hay $\bar c$ trong file S₀ hay file kịch bản: dữ liệu suy ra được thì không lưu hai nơi, tránh lệch khi đổi cách tính chi phí.

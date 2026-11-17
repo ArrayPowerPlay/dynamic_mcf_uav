@@ -9,4 +9,4 @@ dedupe_jaccard: 0.9      # a snapshot is dropped if >= this share of its links m
 bin_edges: [200, 1000]   # size bins by flow count K: small < 200, medium 200..999, large >= 1000
 per_bin: [25, 30, 10]    # networks drawn per bin (small, medium, large); confirmed 2026-11-05 (D20b)
 max_colocated_share: 0.25  # a drawn network is replaced if >= this share of its links are shorter than colocated_tol_km (D26)
-colocated_tol_km: 0.03   # "co-located" link: length below this after projection to the area box of configs/uav.yaml (area_km)
+colocated_tol_km: 0.03   # "co-located" link: length (km) below this after scaling to the area_km of configs/uav.yaml

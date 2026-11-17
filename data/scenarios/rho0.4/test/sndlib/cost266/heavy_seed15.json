@@ -1,0 +1,267 @@
+{
+ "version": 1,
+ "dataset": "sndlib",
+ "instance": "cost266",
+ "severity": "heavy",
+ "seed": 15,
+ "drop_penalty": 157.14172078161792,
+ "overload_penalty": 157.14172078161792,
+ "lp_bounds": [
+  106217.03012946372,
+  122019.91630503241,
+  138906.867164564,
+  144386.12753164564,
+  171309.6382617985,
+  179122.85396935334,
+  179122.85396935334,
+  180232.3828176736,
+  181387.48575156814,
+  181387.48575156814,
+  217156.5260144262
+ ],
+ "events": [
+  {
+   "kind": "link_failure",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    40,
+    43,
+    49
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    1751.9908753621673,
+    3421.837355952647,
+    3207.19944413126
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    31,
+    33
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    5390.9241317828455,
+    4874.032906380693
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    3,
+    18
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    3989.3948634581866,
+    2729.6360370753973
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    21,
+    22,
+    53
+   ],
+   "nodes": [],
+   "factors": [
+    0.4471707039774589,
+    0.4230726913629402,
+    0.5604993605762735
+   ],
+   "loads": [
+    4266.731308258063,
+    4887.413086513632,
+    2745.0381110950857
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    25,
+    53
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    1835.562489348035,
+    2822.008836215374
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    23,
+    51
+   ],
+   "nodes": [],
+   "factors": [
+    0.4010037104259905,
+    0.4413386817364612
+   ],
+   "loads": [
+    2312.888026534867,
+    1762.53643955583
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    2,
+    52
+   ],
+   "nodes": [],
+   "factors": [
+    0.5688386958894184,
+    0.5300121905625287
+   ],
+   "loads": [
+    5611.96470757896,
+    2203.150726955702
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    34,
+    48
+   ],
+   "nodes": [],
+   "factors": [
+    0.4382037024233723,
+    0.4953491392198714
+   ],
+   "loads": [
+    3883.274255672613,
+    3434.8210863038694
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    13,
+    16,
+    39
+   ],
+   "nodes": [],
+   "factors": [
+    0.5089010542513901,
+    0.5816002826803973,
+    0.4143252089946534
+   ],
+   "loads": [
+    2072.560168858241,
+    2184.78710451832,
+    1538.8083624955464
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    13,
+    51
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    2072.560168858241,
+    1762.53643955583
+   ]
+  }
+ ],
+ "meta": {
+  "events_config": {
+   "n_events": 10,
+   "scenario_dir": "data/scenarios",
+   "feasibility_guard": true,
+   "max_tries": 5,
+   "penalty_factor": 10.0,
+   "flow_top_frac": 0.5,
+   "congestion_top_frac": 0.5,
+   "shutdown_top_frac": 0.25,
+   "severities": {
+    "light": {
+     "kind_weights": {
+      "link_failure": 0.45,
+      "congestion": 0.45,
+      "uav_shutdown": 0.1
+     },
+     "failure_edges": [
+      1,
+      1
+     ],
+     "congestion_edges": [
+      1,
+      1
+     ],
+     "congestion_factor": [
+      0.6,
+      0.8
+     ]
+    },
+    "medium": {
+     "kind_weights": {
+      "link_failure": 0.35,
+      "congestion": 0.4,
+      "uav_shutdown": 0.25
+     },
+     "failure_edges": [
+      1,
+      2
+     ],
+     "congestion_edges": [
+      1,
+      2
+     ],
+     "congestion_factor": [
+      0.5,
+      0.7
+     ]
+    },
+    "heavy": {
+     "kind_weights": {
+      "link_failure": 0.3,
+      "congestion": 0.35,
+      "uav_shutdown": 0.35
+     },
+     "failure_edges": [
+      2,
+      3
+     ],
+     "congestion_edges": [
+      2,
+      3
+     ],
+     "congestion_factor": [
+      0.4,
+      0.6
+     ]
+    }
+   }
+  },
+  "uav_config": {
+   "area_km": 10.0,
+   "cost_scale": 1.0,
+   "cost_epsilon": 1e-06,
+   "rho": 0.4,
+   "demand_scale": null,
+   "num_demands": null
+  },
+  "instance_seed": 0
+ }
+}
