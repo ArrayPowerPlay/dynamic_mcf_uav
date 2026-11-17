@@ -148,7 +148,9 @@ Mỗi thế hệ (code: `src/algorithms/ga_base.py`, tham số: `configs/ga.yaml
 
 ### 5.6 Khác biệt với WIR-GA (để tránh nhầm)
 
-B3 và WIR-GA dùng **cùng** mã hóa, bước sửa, toán tử, tham số và ngân sách (cùng lớp `GeneticAlgorithm` trong `src/algorithms/ga_base.py`). Khác nhau ở hai điểm, cả hai đều là "dùng lời giải cũ": (1) quần thể đầu: B3 = 1 cá thể B1 + ngẫu nhiên; WIR-GA = lời giải cũ đã sửa (kiểu B2) cùng các biến thể nhỏ của nó; (2) tập đường (D32): WIR-GA nhận thêm đường cũ còn hợp lệ, B3 chỉ có Yen thuần. Nhờ vậy nếu WIR-GA hơn B3 thì nguyên nhân là "dùng lời giải cũ"; muốn tách riêng tác dụng của (1) và (2) thì cần một ablation cho WIR-GA chạy trên Yen thuần.
+Mọi thuật toán xuất phát từ **cùng một lời giải ban đầu S₀** (MILP, tính một lần cho mỗi mạng, `DATA_LAYOUT.md` B.6). Từ sự kiện 1 trở đi, mỗi lần giải GA dựng quần thể mới: **B3 dựng lại từ đầu** (1 cá thể B1 + ngẫu nhiên, bỏ qua lời giải cũ), **WIR-GA dựng quanh lời giải cũ đã sửa** (kiểu B2).
+
+B3 và WIR-GA dùng **cùng** lớp `GeneticAlgorithm` (`src/algorithms/ga_base.py`): cùng mã hóa, bước sửa khả thi từng cá thể (D35), chọn lọc, lai, tham số và ngân sách (`time_limit`). WIR-GA khác B3 ở: (1) quần thể đầu (lời giải cũ đã sửa, bộ nhớ của sự kiện trước, các bản nhiễu của nó); (2) tập đường (D32): WIR-GA nhận thêm đường cũ còn hợp lệ, B3 chỉ có Yen thuần; (3) hai cơ chế cải tiến của WIR-GA: đột biến tập trung vào luồng bị sự kiện làm hỏng và hàng xóm của chúng (I), và bước sửa ưu tiên đuổi luồng vừa đổi gen. Cả ba đều bật/tắt riêng được, và tắt hết (kèm `anchor: none`, `warm_start: false`, `impact_weight: [1, 1]`, `revert_prob: 0`, `prefer_changed: false`) thì WIR-GA là B3. Vì vậy phần nào của WIR-GA có ích được đọc từ ablation (`WIR_GA.md` mục 8), không phải từ giả định rằng chỉ có quần thể đầu khác nhau.
 
 Mô tả đầy đủ WIR-GA (neo B2, đột biến theo tầng, bộ nhớ, ablation): `docs/methods/WIR_GA.md`.
 

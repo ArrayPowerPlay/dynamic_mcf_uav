@@ -15,8 +15,6 @@ Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn th
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| D36 | **Xác nhận WIR-GA** (`WIR_GA.md` mục 11): giữ cả ba thành phần W, I, R và bộ nhớ giữa các sự kiện (lưu trên đối tượng thuật toán); lưới chỉnh riêng 3 × 3; delta evaluation (chưa làm) | Đã cài theo mặc định của đề xuất, đổi được bằng `configs/wir_ga.yaml` |
-| D37 | **Đề xuất thêm đường LP vào tập đường ứng viên** (`docs/methods/PATH_PROPOSAL.md`, của yuh3705, 2026-11-10): chưa chốt, chưa cài, chưa đo; không thay D2 cho tới khi có số đo | Cần bạn quyết có đo thử hay không |
 
 D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
 
@@ -44,6 +42,7 @@ D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các v
 | V10 | Thí nghiệm riêng về "UAV tự ngắt" (nếu cần thêm bằng chứng) | Chỉ 5/26 mạng SNDlib và không mạng REPETITA nào có loại sự kiện này |
 | V11 | Vì sao `Roedunet#2` ghi 1560 luồng trong `configs/network_split.yaml` nhưng chỉ còn 1524 sau `build_instance` | Chưa tìm hiểu (hoãn 2026-11-05). Có thể do bước làm sạch bỏ luồng; kiểm tra xem các mạng khác có lệch số luồng không |
 | V14 | **Đo khi chạy 7 tiến trình mỗi máy (giả định 8 lõi):** (a) thời gian một kịch bản chạy một mình so với lúc đầy tải, có lệch không; (b) RAM trên mạng lớn ($K \ge 1000$). Số lõi thật của 5 máy khác nhau | Cần trước khi chạy full; kèm V13 |
+| V16 | **Đo bước 1 của biến thể đường LP** (`PATH_REPRESENTATION.md` mục 9, D37): trên 2–3 mạng SNDlib chật (ρ cao), 1–3 seed, mọi sự kiện: số đường LP thêm cho mỗi luồng (trung bình, lớn nhất, tỉ lệ luồng có đường mới), thời gian LP + phân rã so với Yen, kiểm tra LP theo đường trên tập mới bằng cận dưới LP | Chưa cần thuật toán nào, chỉ cần I27 xong. Kết quả quyết định có đưa biến thể vào độ nhạy hay không (tiêu chí ở `PATH_PROPOSAL.md` mục 8) |
 | V15 | **`path_set_time` của sự kiện `congestion` lớn bất thường** | Thấy khi chạy thử B1, B2 2026-11-11 (abilene, medium, seed 0): khoảng 3,6–4,7 s với `congestion` so với khoảng 0,015 s với `link_failure`. Cột này đo `update_candidates` trong `run.py`, không thuộc thuật toán. Chưa điều tra |
 
 ## 3. Cần cài đặt
@@ -57,6 +56,7 @@ D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các v
 | I25 | **Runner cho thí nghiệm độ nhạy** (ρ, `lam_mult`, `k_paths`): mỗi biến thể phải áp đúng tham số của nó rồi mới ghi nhãn `variant`/`variant_params` | CLI `run_experiment.py` cố ý chưa nhận biến thể (`DECISION_LOG.md` mục 45); `run_experiment()` đã có sẵn tầng biến thể và `k_paths` dùng chung cho S₀ và tập đường |
 | I26 | S₀: kiểm tra cả `instance_seed` khi đọc file (`src/experiments/initial.py`) | Chỉ lệch khi đặt `num_demands` (chọn tập con luồng theo seed); mặc định `null` nên chưa ảnh hưởng. Việc của P4 |
 | I24 | Khi cài MILP từ đầu, B3 (giữ mặc định `uses_old_solution = False`) và B4, B5, WIR-GA (đặt `uses_old_solution = True`) theo D32 | Đã chốt 2026-11-14 (`DECISION_LOG.md` mục 36). Cờ, `solve()` và bộ chạy đã sửa; B1 (không dùng), B2 (dùng) và B3 (`ga_scratch`, không dùng, 2026-11-15) và B4 (`milp_old`, dùng, 2026-11-17) đã đúng. Chưa chạy lại thí nghiệm cũ |
+| I27 | **Cài biến thể đường LP** (D37, chốt 2026-11-17): `src/core/lp.py` trả luồng theo cạnh, `src/core/lp_paths.py` phân rã, `build_candidates(..., lp_paths=...)`, `configs/candidates.yaml: lp_paths: false`, thư mục S₀ riêng `rho<ρ>_lp`, cột `lp_path_time`, test | Danh sách file và test: `PATH_PROPOSAL.md` mục 7. Mặc định tắt, D2 không đổi. Chạm `candidates.py`, `lp.py` nên cần người điều phối duyệt |
 | I14 | Thuật toán đề xuất WIR-GA: còn chỉnh lưới riêng 3 × 3, ablation, thí nghiệm chính | **Đã cài 2026-11-17** (`wir_ga.py`, `WIR_GA.md`, `DECISION_LOG.md` mục 50); chưa chạy thí nghiệm nào ngoài chạy thử nhỏ |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |

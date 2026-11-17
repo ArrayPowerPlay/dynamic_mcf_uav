@@ -117,3 +117,26 @@ Lý do chọn: câu hỏi của đề là sửa nhanh từ lời giải cũ có 
 - Mạng rất đông luồng sinh danh sách chậm: `brain` (14.311 luồng) mất 92 s mỗi lần (đo 2026-11-04). Không dùng `brain` (D8, `DECISION_LOG.md` mục 19).
 - Cập nhật tăng dần (D21) đã cài ở `update_candidates` nhưng chưa được nối vào chương trình chạy thí nghiệm (chưa có), và chưa đo lợi ích trên mạng lớn.
 - Danh sách đầy đủ các hạn chế: `docs/project/LIMITATIONS.md` mục 4.
+
+## 9. Biến thể: Yen ∪ đường LP (D37, chốt 2026-11-17, chưa cài)
+
+**Vì sao.** Yen xếp đường chỉ theo chi phí, bỏ qua dung lượng. Ở mạng chật, 10 đường rẻ nhất của một luồng thường cùng đi qua một cạnh đã đầy, nên luồng bị bỏ dù còn đường vòng nằm ngoài top-10. Sự kiện `congestion` (giảm dung lượng) cũng **không đổi** phần Yen (mục 6), nên sau nghẽn thuật toán không có đường vòng mới. Lời giải LP (bản cho phép tách luồng, đã dùng làm cận dưới) thì biết dung lượng và đổi theo sự kiện.
+
+**Tập mới $\Pi_k^{+}$.** Ở mỗi trạng thái mạng $G_t$:
+
+1. Giải LP tham chiếu trên $G_t$ (cùng bài toán, cùng van xả và hệ số phạt như `solve_lp_bound`), lấy **luồng theo cạnh** của từng nguồn $s$ (LP gộp các luồng cùng nguồn thành một commodity).
+2. **Phân rã** luồng của mỗi nguồn thành các đường đơn $s \to t$ kèm lưu lượng $\delta > 0$. Với mỗi nguồn $s$, mỗi đích $t$ cần nhận $r(t)$ = lưu lượng cặp $(s,t)$ trừ phần LP bỏ. Lặp khi còn đích có $r(t) > 0$: đi từ $s$ theo các cung còn luồng dương (chọn tất định cung có chỉ số nhỏ nhất); gặp lại một nút đã đi qua thì có chu trình, trừ lưu lượng nhỏ nhất trên chu trình khỏi mọi cung của nó rồi đi lại; tới đích $t$ có $r(t) > 0$ thì được một đường $P$, ghi $(s, t, P, \delta)$ với $\delta = \min(\text{luồng nhỏ nhất trên } P,\ r(t))$ và trừ $\delta$ khỏi luồng trên $P$ và khỏi $r(t)$. Chu trình chi phí 0 bỏ đi không đổi chi phí hay tải, nên các đường ra đều là đường đơn.
+3. $\mathrm{LP}(k)$ = các đường của cặp $(s_k, t_k)$ có lưu lượng vượt `lp_min_flow` (0 = lấy hết), **bỏ các đường đã có trong $\mathrm{Yen}_{10}(k)$**. Các luồng trùng cặp $(s,t)$ dùng chung $\mathrm{LP}(k)$.
+4. **Thứ tự trong danh sách:** phần Yen (như mục 2) → phần LP (xếp theo chi phí tăng dần, hòa theo dãy chỉ số cạnh) → đường cũ chèn thêm (mục 2, chỉ cho thuật toán dùng lời giải cũ, D32, chỉ khi chưa có ở hai phần trước). Vì một đường đơn ngoài top-10 Yen đắt hơn đường hạng 10, cả danh sách vẫn xếp theo chi phí tăng dần (trừ đường cũ ở cuối).
+
+**Tính chất.** (T1) $\Pi_k \subseteq \Pi_k^{+}$ nên MILP trên $\Pi^{+}$ không tệ hơn trên $\Pi$ (GA và greedy không có đảm bảo này). (T2) Nghiệm LP biểu diễn được trong $\Pi^{+}$ với cùng chi phí và tải, nên gap của MILP so với cận dưới LP chỉ còn do ràng buộc không tách luồng (và giới hạn thời gian), không lẫn với phần "thiếu đường". (T3) LP chỉ phụ thuộc mạng và luồng, không phụ thuộc tên thuật toán, ngân sách hay seed, nên mọi thuật toán vẫn chọn trong cùng một nền (D2); phần LP được dựng lại ở **mọi** sự kiện, kể cả `congestion`, trong khi phần Yen vẫn cập nhật tăng dần (D21). Tất định với phiên bản HiGHS đã ghim ở `uv.lock`.
+
+**Cách dùng trong dự án.**
+- **Mặc định tắt** (`configs/candidates.yaml: lp_paths: false`); thí nghiệm chính vẫn dùng Yen (D2). Khi tắt, kết quả phải trùng từng bit với tập D2 cũ (có test).
+- **Bước 1 (V16):** đo thống kê tập, không cần thuật toán (số đường LP thêm, thời gian LP + phân rã so với Yen, kiểm tra T2). **Bước 2:** chạy MILP, B1, B2, B3 trên $\Pi$ và $\Pi^{+}$ cùng kịch bản. Tiêu chí để đưa vào thí nghiệm độ nhạy (cùng chỗ với `k_paths` 5/10/20): gap MILP hoặc số luồng bị bỏ giảm rõ ở mạng chật, thời gian thêm nhỏ so với Yen, GA không tệ hơn rõ rệt cùng ngân sách. Chưa đạt thì giữ D2 và nói rõ trong báo cáo. Chưa thêm biến thể này vào lưới độ nhạy 8 biến thể cho tới khi có số đo.
+- **Thời gian:** dựng phần LP ghi ở cột riêng `lp_path_time`, không trừ vào `time_limit` (như D24).
+- **Lời giải ban đầu S₀** lấy trên tập $\Pi^{+}$ nên lưu riêng: `data/initial/rho<ρ>_lp/...` (cùng cách đặt tên như `rho<ρ>_k<k>`, `DATA_LAYOUT.md` B.6). Mạng thử nhỏ thì tính lại S₀ mất vài giây mỗi mạng (đo: abilene 0,2 s, geant 1,4 s, germany50 4,9 s; cận trên 60 s).
+- **Báo cáo phải ghi:** LP vừa là cận dưới vừa là nguồn đường, nên gap trên $\Pi^{+}$ nhìn nhỏ hơn một phần do cách dựng tập (`LIMITATIONS.md` P6).
+
+Chi tiết lập luận, độ phức tạp, danh sách file code cần sửa và kế hoạch đo: `PATH_PROPOSAL.md`. Việc cài và đo: `TASKS.md` I27, V16.
+
