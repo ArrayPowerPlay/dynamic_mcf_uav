@@ -3,7 +3,7 @@
 Demands are processed from the largest value to the smallest (ties by index). Each demand takes the
 cheapest candidate path (shared set, see core/candidates.py) whose edges all have room left; if none
 fits it is dropped. The result never overloads an edge. Greedy is from scratch: it ignores `old_solution`,
-and its candidate set is the plain Yen set without the old path (D32).
+and its candidate set is the shared set without old paths (D32).
 
 `greedy_route` is the shared routing step: B2 (repair.py) uses it with `base` = the kept old paths.
 

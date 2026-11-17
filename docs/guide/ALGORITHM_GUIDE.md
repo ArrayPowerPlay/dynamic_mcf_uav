@@ -78,7 +78,7 @@ class TenThuatToan(Algorithm):
 1. Viết lớp có `@register("ten_thuat_toan")`.
 2. (Tùy chọn) tạo `configs/ten_thuat_toan.yaml` chứa tham số; lớp tự nạp vào `self.config`.
 3. Nếu thuật toán chỉ định tuyến **một phần** luồng (ví dụ chỉ sửa luồng bị hỏng) và muốn nhận tập đường dựng cho một phần, đặt `needs_full_candidates = False` ở đầu lớp. Mặc định là `True`: tập đường phải phủ mọi luồng.
-4. **Quyết định dùng lời giải cũ hay không (D32).** Mặc định `uses_old_solution = False`: tập đường của thuật toán chỉ có nền Yen, đúng nghĩa giải từ đầu. Nếu thuật toán xuất phát từ `old_solution` (sửa, giữ đường cũ, phạt churn), đặt `uses_old_solution = True` ở đầu lớp để tập đường có thêm đường cũ; nếu quên, nó sẽ không biểu diễn được lời giải cũ khi đường cũ nằm ngoài top-10.
+4. **Quyết định dùng lời giải cũ hay không (D32).** Mặc định `uses_old_solution = False`: tập đường của thuật toán không có đường cũ (chỉ nền Yen và đường LP), đúng nghĩa giải từ đầu. Nếu thuật toán xuất phát từ `old_solution` (sửa, giữ đường cũ, phạt churn), đặt `uses_old_solution = True` ở đầu lớp để tập đường có thêm đường cũ; nếu quên, nó sẽ không biểu diễn được lời giải cũ khi đường cũ nằm ngoài top-10.
 5. Thêm tên vào danh sách `algorithms` trong `configs/experiments.yaml`:
    ```yaml
    algorithms: [greedy, repair, ten_thuat_toan]
@@ -86,7 +86,7 @@ class TenThuatToan(Algorithm):
 
 ## 5. Quy tắc bắt buộc
 
-1. **Chỉ chọn đường trong `candidates`.** Mọi thuật toán chọn trong cùng nền Yen để so sánh công bằng; không thêm hay bớt đường.
+1. **Chỉ chọn đường trong `candidates`.** Mọi thuật toán chọn trong cùng nền Yen và đường LP để so sánh công bằng; không thêm hay bớt đường.
 2. **Không tự tính cost, overload hay churn.** Chỉ có một hàm chấm điểm chung (`src/core/evaluate.py`). Muốn chấm một lời giải thì gọi `self.score(sol)`; nó trả về kết quả của `evaluate` (có `objective`, `cost`, `overload`, `n_dropped`, `feasible`...).
 3. **Dùng `self.score` cho mọi lần đánh giá trong vòng tìm kiếm** (ví dụ mỗi lần GA tính fitness một cá thể). Lý do: nó đếm số lần gọi (`n_evals`, ghi lại để thống kê, không dùng để dừng) và ghi lại thời điểm lời giải tốt nhất cải thiện (để tính `t_feas`, `t_1pct`). Nếu bạn gọi `evaluate` trực tiếp thì hai thứ đó bị mất. Thuật toán chỉ cho một đáp án cuối (greedy, MILP) gọi `self.score` đúng một lần là đủ. Chi tiết về log anytime ở mục 5b.
 4. **Tôn trọng `time_limit`.** Thuật toán tìm kiếm kiểm tra thời gian (`time.perf_counter()`) và dừng đúng hạn; đặt `self.status = "time_limit"` khi dừng vì hết giờ.

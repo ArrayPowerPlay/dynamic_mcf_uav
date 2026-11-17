@@ -4,7 +4,7 @@ Tài liệu này mô tả chi tiết cách project biểu diễn đường đi c
 
 > **Cập nhật 2026-11-17 (D37):** tập đường của thí nghiệm chính là **Yen ∪ đường LP** (mục 9, đã cài); các mục 1–8 mô tả phần Yen và đường cũ, vẫn đúng cho hai phần đó.
 >
-> **Điều cần nhớ nhất:** Mọi thuật toán chọn trong cùng một **nền Yen** (K=10 đường rẻ nhất, giống hệt nhau). Hàm dựng danh sách không biết tên thuật toán; nó chỉ nhận `old_solution` hay không. **Thuật toán dùng lời giải cũ** (B2, B4, B5, WIR-GA) nhận thêm đường cũ của chính mình; **thuật toán giải từ đầu** (B1, MILP từ đầu, B3) nhận danh sách Yen thuần, không thấy lời giải cũ. Chi tiết ở mục 4.
+> **Điều cần nhớ nhất:** Mọi thuật toán chọn trong cùng một **nền Yen** (K=10 đường rẻ nhất, giống hệt nhau). Hàm dựng danh sách không biết tên thuật toán; nó chỉ nhận `old_solution` hay không. **Thuật toán dùng lời giải cũ** (B2, B4, B5, WIR-GA) nhận thêm đường cũ của chính mình; **thuật toán giải từ đầu** (B1, MILP từ đầu, B3) nhận danh sách không có đường cũ, không thấy lời giải cũ. Từ D37 danh sách còn có đường LP (mục 9). Chi tiết ở mục 4.
 
 Code liên quan: `src/core/paths.py` (Yen), `src/core/candidates.py` (dựng và chèn đường cũ), cấu hình `configs/candidates.yaml`.
 
@@ -42,10 +42,10 @@ Mọi thuật toán chỉ cần biết: luồng $k$ chọn chỉ số $i \in \{0
 
 | Thuật toán | Cách chọn trong $\Pi_k$ |
 |---|---|
-| MILP từ đầu (Yen thuần), B4 (Yen + đường cũ) | Biến nhị phân $x_{k,i}$: luồng $k$ dùng đường $i$. Ràng buộc: mỗi luồng chọn tối đa một đường; tải mỗi cạnh $\le u_e$ |
-| Greedy (B1, Yen thuần) | Xếp luồng giảm dần theo $d_k$, lấy đường rẻ nhất còn đủ chỗ trên mọi cạnh |
+| MILP từ đầu (không đường cũ), B4 (có đường cũ) | Biến nhị phân $x_{k,i}$: luồng $k$ dùng đường $i$. Ràng buộc: mỗi luồng chọn tối đa một đường; tải mỗi cạnh $\le u_e$ |
+| Greedy (B1, không đường cũ) | Xếp luồng giảm dần theo $d_k$, lấy đường rẻ nhất còn đủ chỗ trên mọi cạnh |
 | Repair (B2) | Giữ đường cũ còn hợp lệ, định tuyến lại luồng hỏng bằng luật greedy |
-| GA từ đầu (B3, Yen thuần) | Nhiễm sắc thể $\mathbf g=(g_1,\dots,g_K)$, $g_k\in\{0,\dots,n_k-1\}$ là chỉ số đường; $g_k\ge n_k$ nghĩa là bỏ luồng |
+| GA từ đầu (B3, không đường cũ) | Nhiễm sắc thể $\mathbf g=(g_1,\dots,g_K)$, $g_k\in\{0,\dots,n_k-1\}$ là chỉ số đường; $g_k\ge n_k$ nghĩa là bỏ luồng |
 | WIR-GA (đề xuất, chưa làm; Yen + đường cũ) | Cùng kiểu mã hóa GA, dự kiến |
 
 Thuật toán GA cần hai phép đổi qua lại giữa nhiễm sắc thể và lời giải; chi tiết cài đặt do người cài GA chốt. Thuật toán dùng lời giải cũ (WIR-GA) có đường cũ trong danh sách nên đổi lời giải cũ thành nhiễm sắc thể không bao giờ không tìm thấy đường. GA từ đầu không dùng lời giải cũ.
@@ -62,7 +62,7 @@ Hàm `build_candidates(network, demands, k_paths, old_solution, inject_old_path,
 Hàm **không nhận tên thuật toán, ngân sách, hạt giống ngẫu nhiên hay bất kỳ tham số nào của thuật toán**, và quy trình là tất định. Hệ quả:
 
 1. **Cùng đầu vào thì cùng đầu ra.** Hai thuật toán gọi hàm với cùng ba dữ kiện nhận về hai danh sách giống hệt nhau, từng đường, từng thứ tự.
-2. **Thuật toán giải từ đầu không nhận đường cũ (D32, 2026-11-14).** B1, MILP từ đầu và B3 chỉ nhận danh sách Yen thuần, đúng nghĩa "giải lại từ đầu": không dùng lời giải cũ, kể cả gián tiếp qua danh sách. Thuật toán dùng lời giải cũ (B2, B4, B5, WIR-GA) nhận thêm đường cũ của chính mình, vì việc được dùng lời giải cũ chính là thứ ta kiểm chứng. "Công bằng" nghĩa là cùng nền Yen, cùng ngân sách, cùng hàm chấm điểm; không có nghĩa thông tin đầu vào giống hệt nhau. Hệ quả cho churn: nếu đường cũ của một luồng còn hợp lệ nhưng nằm ngoài top-10 Yen thì thuật toán giải từ đầu không chọn được nó, và việc đổi đường đó vẫn được tính vào churn. Đây là hành vi thật của giải lại từ đầu.
+2. **Thuật toán giải từ đầu không nhận đường cũ (D32, 2026-11-14).** B1, MILP từ đầu và B3 chỉ nhận danh sách không có đường cũ (Yen, từ D37 cộng đường LP), đúng nghĩa "giải lại từ đầu": không dùng lời giải cũ, kể cả gián tiếp qua danh sách. Thuật toán dùng lời giải cũ (B2, B4, B5, WIR-GA) nhận thêm đường cũ của chính mình, vì việc được dùng lời giải cũ chính là thứ ta kiểm chứng. "Công bằng" nghĩa là cùng nền Yen, cùng ngân sách, cùng hàm chấm điểm; không có nghĩa thông tin đầu vào giống hệt nhau. Hệ quả cho churn: nếu đường cũ của một luồng còn hợp lệ nhưng nằm ngoài top-10 Yen thì thuật toán giải từ đầu không chọn được nó, và việc đổi đường đó vẫn được tính vào churn. Đây là hành vi thật của giải lại từ đầu.
 3. **Thời gian dựng danh sách tính riêng, không trừ vào `time_limit`** (D24, chốt 2026-11-05, áp cho mọi thí nghiệm; ghi ở cột riêng như `path_set_time`). Phần Yen dùng chung cho mọi thuật toán nên chi phí dựng giống nhau. *Code đã theo (2026-11-07):* `solve` của mọi thuật toán không còn cộng `CandidateSet.build_time` vào `runtime` và `time_limit` (cả khi tập đường được truyền vào lẫn khi thuật toán tự dựng). Thời gian dựng vẫn có trong `meta["cand_time"]`; cột `path_set_time` trong CSV sẽ do `src/experiments/` ghi (chưa làm).
 
 Hệ quả cho báo cáo: kết quả "tối ưu" của MILP là tối ưu **trong tập đường này** ($k$\_paths $=10$), không phải tối ưu thật của bài toán. Mạng đông có thể cần nhiều hơn 10 đường mỗi luồng. $K$ được quét ở thí nghiệm độ nhạy.
