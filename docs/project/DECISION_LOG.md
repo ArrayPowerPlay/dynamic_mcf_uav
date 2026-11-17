@@ -580,3 +580,19 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
   5. Tài liệu đặt ở `docs/` (phẳng) chuyển vào `docs/methods/` (`WIR_GA.md`, `PATH_PROPOSAL.md`), cập nhật cho khớp bản cài và đã sửa đường dẫn cũ. `PATH_PROPOSAL.md` là đề xuất riêng (thêm đường LP vào tập đường), chưa chốt, không phải một phần của WIR-GA: ghi thành `TASKS.md` D37.
 - **Chạy thử** (chỉ để kiểm tra chạy được: geant, mức nặng, 1 seed, `time_limit` 5 s, `repair`, `ga_scratch`, `wir_ga`, S₀ bằng MILP): trung bình `objective` 10 sự kiện: B2 1,38e6; B3 1,93e6; WIR-GA 1,09e6; WIR-GA không tệ hơn B2 ở mọi sự kiện đã xem và có lời giải khả thi đầu tiên sau khoảng 0,01–0,1 s. Một seed, chưa chỉnh, chưa kết luận.
 - **Chưa làm:** lưới chỉnh riêng 3 × 3, ablation, thí nghiệm chính (I14, D36); delta evaluation.
+
+## 51. Cập nhật 2026-11-17: D36 chốt, B3 và WIR-GA khác nhau ở đâu
+
+- **Chốt (theo bạn):** giữ cả ba thành phần W, I, R của WIR-GA và bộ nhớ giữa các sự kiện, lưới chỉnh riêng 3 × 3; delta evaluation không làm (chạm `evaluate` chung, phải cho B3 dùng; mở lại nếu thiếu thời gian chạy).
+- **Cách hiểu "quần thể đầu":** mọi thuật toán xuất phát từ **cùng một S₀** (MILP, tính một lần). Từ sự kiện 1, B3 dựng quần thể lại từ đầu (greedy + ngẫu nhiên, bỏ qua lời giải cũ); WIR-GA dựng quanh lời giải cũ đã sửa. Nhánh "không có lời giải cũ" của WIR-GA (quần thể kiểu B3) chỉ chạy trong test, bộ chạy không gọi.
+- **Sửa mâu thuẫn tài liệu:** `BASELINE.md` mục 5.6 từng ghi B3 và WIR-GA dùng "cùng toán tử" và chỉ khác quần thể đầu và tập đường; điều này không còn đúng vì WIR-GA có thêm đột biến tập trung (I) và bước sửa ưu tiên đuổi luồng vừa đổi gen. Mục 5.6 viết lại; phần nào có ích đọc từ ablation (`WIR_GA.md` mục 8), tắt hết thì WIR-GA là B3 (có test).
+- **Docs sửa:** `BASELINE.md` mục 5.6, `WIR_GA.md` (trạng thái, mục 11), `TASKS.md` (xóa D36).
+
+## 52. Cập nhật 2026-11-17: D37 chốt làm biến thể, đường LP vào tập đường
+
+- **Chốt (theo bạn):** áp dụng biến thể $\Pi^{+}$ = Yen ∪ đường LP (đề xuất `PATH_PROPOSAL.md` của thành viên 1) **như một biến thể mặc định tắt**, đo bước 1 trước. D2 vẫn là tập đường của thí nghiệm chính; không đổi mô hình bài toán.
+- **Lý do:** Yen bỏ qua dung lượng (ở mạng chật cả 10 đường có thể qua cùng cạnh đầy) và không đổi sau `congestion`; đường LP biết dung lượng và đổi theo sự kiện. Với $\Pi^{+}$, gap MILP so với cận dưới LP chỉ còn do không tách luồng. Rủi ro: LP vừa là cận dưới vừa là nguồn đường nên gap nhìn nhỏ hơn một phần (ghi ở `LIMITATIONS.md` P6); tập lớn hơn có thể làm GA chậm hơn; phải tính lại S₀ cho biến thể (cận trên 60 s mỗi mạng, đo thật 0,2–4,9 s ở mạng nhỏ và vừa).
+- **Tiêu chí đưa vào độ nhạy:** gap MILP hoặc số luồng bị bỏ giảm rõ ở mạng chật, thời gian thêm nhỏ, GA không tệ hơn rõ rệt cùng ngân sách. Không thêm vào lưới độ nhạy 8 biến thể cho tới khi có số đo.
+- **Docs sửa:** phương pháp chi tiết ở `docs/methods/PATH_REPRESENTATION.md` mục 9 (bản chính thức); `PATH_PROPOSAL.md` (trạng thái, giữ lập luận, độ phức tạp, code, kế hoạch đo); `HYPERPARAMETERS.md` (`lp_paths`, `lp_min_flow`); `LIMITATIONS.md` (P6); `DATA_LAYOUT.md` B.6 (thư mục S₀ `rho<ρ>_lp`); `docs/README.md`; `CLAUDE.md` mục 3; `TASKS.md` (xóa D37, thêm I27 cài đặt và V16 đo).
+- **Chưa làm:** toàn bộ code (I27) và phép đo (V16).
+
