@@ -9,6 +9,8 @@
 | `methods/` | `PATH_REPRESENTATION.md` | Biểu diễn đường đi (nền Yen K=10; + đường cũ cho thuật toán dùng lời giải cũ, D32) |
 | | `BASELINE.md` | Các baseline (LP, MILP, B1–B5) |
 | | `HYPERPARAMETERS.md` | Siêu tham số nhóm A/B/C, quy trình chỉnh, tập chỉnh/test |
+| | `WIR_GA.md` | Thuật toán đề xuất WIR-GA: ba thành phần W, I, R, tính chất, tham số, ablation |
+| | `PATH_PROPOSAL.md` | Đề xuất (chưa chốt): thêm đường LP vào tập đường ứng viên |
 | | `ALGORITHM_COMPARISON.md` | Cách so sánh thuật toán công bằng, số seed, chi phí chạy, khác biệt so với đề xuất của nhóm |
 | `evaluation/` | `EVAL_METHODS.md` | Các độ đo (gap, FFR, churn, runtime) |
 | | `STATISTICAL_TESTING_PLAN.md` | Kế hoạch kiểm định thống kê |

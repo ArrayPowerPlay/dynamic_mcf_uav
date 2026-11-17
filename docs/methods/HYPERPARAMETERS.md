@@ -108,7 +108,8 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 | | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (tỉ lệ mỗi gen = giá trị / $K$) | $2$ | **Trong lưới chỉnh** {1, 2, 4} (D11) | Đề xuất |
 | | `cheap_bias` | Tham số phân phối hình học khi rút chỉ số đường (lớn = thiên về đường rẻ hơn) | $0{,}5$ | Cố định (không trong lưới D11) | Đề xuất |
 | | `mutation_drop_prob` | Xác suất gen đột biến thành "bỏ luồng" | $0{,}02$ | Cố định | Đề xuất |
-| WIR-GA | (chưa có) | Tham số riêng của thuật toán đề xuất | | Chỉnh theo mục 5.3 | |
+| WIR-GA (`wir_ga.yaml`) | `impact_weight`, `memory_frac` | Trọng số đột biến tầng T1, T2; tỉ lệ quần thể lấy từ bộ nhớ | $(16, 4)$; $0{,}3$ | **Trong lưới chỉnh riêng** 3 × 3 = 9 cấu hình, sau khi chỉnh B3 (mục 5.3) | Đề xuất (2026-11-17) |
+| | `hot_util`, `perturb_max`, `immigrant_frac`, `revert_prob` | Cạnh nóng, cỡ nhiễu quanh neo, tỉ lệ ngẫu nhiên, xác suất về đường cũ | $0{,}8$; $8$; $0{,}1$; $0{,}2$ | Cố định | Đề xuất (2026-11-17); chi tiết `WIR_GA.md` mục 6 |
 
 Greedy (B1) không có tham số thuộc nhóm C. MILP chỉ có `mip_rel_gap` (cố định, không chỉnh).
 
