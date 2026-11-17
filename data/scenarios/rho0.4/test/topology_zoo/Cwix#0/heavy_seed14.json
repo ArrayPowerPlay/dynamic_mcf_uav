@@ -1,0 +1,243 @@
+{
+ "version": 1,
+ "dataset": "topology_zoo",
+ "instance": "Cwix#0",
+ "severity": "heavy",
+ "seed": 14,
+ "drop_penalty": 272.86922005902596,
+ "overload_penalty": 272.86922005902596,
+ "lp_bounds": [
+  846396.3666159203,
+  899614.6644823052,
+  1478130.792558691,
+  1478130.792558691,
+  2681380.4758548574,
+  2682043.3638508865,
+  2682043.3638508865,
+  2682043.3638508865,
+  2682043.3638508865
+ ],
+ "events": [
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    11,
+    14
+   ],
+   "nodes": [],
+   "factors": [
+    0.5209514071977178,
+    0.5220969176706876
+   ],
+   "loads": [
+    39190.77881533296,
+    23961.910986573588
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    10,
+    16,
+    20
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    27882.331892117523,
+    19707.872980997217,
+    32653.012112669465
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "link_failure",
+   "edges": [
+    5,
+    15,
+    18
+   ],
+   "nodes": [],
+   "factors": [
+    0.4537032820094319,
+    0.43885552577998654,
+    0.46340703155607105
+   ],
+   "loads": [
+    12690.77533878919,
+    13668.428115504681,
+    19594.794918683634
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "link_failure",
+   "edges": [
+    7,
+    21,
+    27
+   ],
+   "nodes": [],
+   "factors": [
+    0.49465891843764853,
+    0.46214512580596895,
+    0.560215076713847
+   ],
+   "loads": [
+    13969.239540818102,
+    15610.029133436701,
+    43196.63331502353
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    22,
+    23
+   ],
+   "nodes": [],
+   "factors": [
+    0.5053732316767511,
+    0.484221509105481
+   ],
+   "loads": [
+    19940.286884391015,
+    22633.44713219905
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "link_failure",
+   "edges": [
+    2,
+    3
+   ],
+   "nodes": [],
+   "factors": [
+    0.546816053648985,
+    0.4887159141389973
+   ],
+   "loads": [
+    13083.319023315984,
+    8689.607395667726
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "link_failure",
+   "edges": [
+    13,
+    17
+   ],
+   "nodes": [],
+   "factors": [
+    0.5001307368016971,
+    0.5315834563684236
+   ],
+   "loads": [
+    8405.94906168084,
+    19583.126492912736
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    8,
+    25
+   ],
+   "nodes": [],
+   "factors": [
+    0.4347292705543247,
+    0.42801127132595085
+   ],
+   "loads": [
+    19192.55167706852,
+    8226.851433378994
+   ]
+  }
+ ],
+ "meta": {
+  "events_config": {
+   "n_events": 10,
+   "scenario_dir": "data/scenarios",
+   "feasibility_guard": true,
+   "max_tries": 5,
+   "penalty_factor": 10.0,
+   "flow_top_frac": 0.5,
+   "congestion_top_frac": 0.5,
+   "shutdown_top_frac": 0.25,
+   "severities": {
+    "light": {
+     "kind_weights": {
+      "link_failure": 0.45,
+      "congestion": 0.45,
+      "uav_shutdown": 0.1
+     },
+     "failure_edges": [
+      1,
+      1
+     ],
+     "congestion_edges": [
+      1,
+      1
+     ],
+     "congestion_factor": [
+      0.6,
+      0.8
+     ]
+    },
+    "medium": {
+     "kind_weights": {
+      "link_failure": 0.35,
+      "congestion": 0.4,
+      "uav_shutdown": 0.25
+     },
+     "failure_edges": [
+      1,
+      2
+     ],
+     "congestion_edges": [
+      1,
+      2
+     ],
+     "congestion_factor": [
+      0.5,
+      0.7
+     ]
+    },
+    "heavy": {
+     "kind_weights": {
+      "link_failure": 0.3,
+      "congestion": 0.35,
+      "uav_shutdown": 0.35
+     },
+     "failure_edges": [
+      2,
+      3
+     ],
+     "congestion_edges": [
+      2,
+      3
+     ],
+     "congestion_factor": [
+      0.4,
+      0.6
+     ]
+    }
+   }
+  },
+  "uav_config": {
+   "area_km": 10.0,
+   "cost_scale": 1.0,
+   "cost_epsilon": 1e-06,
+   "rho": 0.4,
+   "demand_scale": null,
+   "num_demands": null
+  },
+  "instance_seed": 0
+ }
+}

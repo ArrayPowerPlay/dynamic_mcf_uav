@@ -1,0 +1,249 @@
+{
+ "version": 1,
+ "dataset": "sndlib",
+ "instance": "geant",
+ "severity": "medium",
+ "seed": 12,
+ "drop_penalty": 462.23686060843215,
+ "overload_penalty": 462.23686060843215,
+ "lp_bounds": [
+  588754.7818002562,
+  603899.0874048701,
+  618327.883814322,
+  618327.883814322,
+  619056.6478898694,
+  619056.6478898694,
+  619056.6478898694,
+  619067.3361006319,
+  625637.6527125164,
+  625637.6527125164,
+  965674.761213179
+ ],
+ "events": [
+  {
+   "kind": "link_failure",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    12,
+    33
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    18397.830948564188,
+    16907.91426705456
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    8,
+    19
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    27664.192839755386,
+    10473.78733004809
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    2
+   ],
+   "nodes": [],
+   "factors": [
+    0.582642731160214
+   ],
+   "loads": [
+    9150.586791743357
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    4
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    9967.305903540539
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    0
+   ],
+   "nodes": [],
+   "factors": [
+    0.6178730131036314
+   ],
+   "loads": [
+    10600.52643036671
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    10,
+    25
+   ],
+   "nodes": [],
+   "factors": [
+    0.5034492129215505,
+    0.6412207460337748
+   ],
+   "loads": [
+    8840.62617506778,
+    11224.44536800649
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "uav_shutdown",
+   "edges": [
+    7,
+    20
+   ],
+   "nodes": [],
+   "factors": [
+    0.5885603473960614,
+    0.6865182736349025
+   ],
+   "loads": [
+    27795.12755051555,
+    9809.218468602188
+   ]
+  },
+  {
+   "kind": "link_failure",
+   "drawn_kind": "link_failure",
+   "edges": [
+    17
+   ],
+   "nodes": [],
+   "factors": [],
+   "loads": [
+    35747.28634532692
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    1
+   ],
+   "nodes": [],
+   "factors": [
+    0.5819915366739324
+   ],
+   "loads": [
+    15784.598943181132
+   ]
+  },
+  {
+   "kind": "congestion",
+   "drawn_kind": "congestion",
+   "edges": [
+    9,
+    31
+   ],
+   "nodes": [],
+   "factors": [
+    0.6615704465772436,
+    0.6703305665102187
+   ],
+   "loads": [
+    40000.00000000001,
+    9669.615468344904
+   ]
+  }
+ ],
+ "meta": {
+  "events_config": {
+   "n_events": 10,
+   "scenario_dir": "data/scenarios",
+   "feasibility_guard": true,
+   "max_tries": 5,
+   "penalty_factor": 10.0,
+   "flow_top_frac": 0.5,
+   "congestion_top_frac": 0.5,
+   "shutdown_top_frac": 0.25,
+   "severities": {
+    "light": {
+     "kind_weights": {
+      "link_failure": 0.45,
+      "congestion": 0.45,
+      "uav_shutdown": 0.1
+     },
+     "failure_edges": [
+      1,
+      1
+     ],
+     "congestion_edges": [
+      1,
+      1
+     ],
+     "congestion_factor": [
+      0.6,
+      0.8
+     ]
+    },
+    "medium": {
+     "kind_weights": {
+      "link_failure": 0.35,
+      "congestion": 0.4,
+      "uav_shutdown": 0.25
+     },
+     "failure_edges": [
+      1,
+      2
+     ],
+     "congestion_edges": [
+      1,
+      2
+     ],
+     "congestion_factor": [
+      0.5,
+      0.7
+     ]
+    },
+    "heavy": {
+     "kind_weights": {
+      "link_failure": 0.3,
+      "congestion": 0.35,
+      "uav_shutdown": 0.35
+     },
+     "failure_edges": [
+      2,
+      3
+     ],
+     "congestion_edges": [
+      2,
+      3
+     ],
+     "congestion_factor": [
+      0.4,
+      0.6
+     ]
+    }
+   }
+  },
+  "uav_config": {
+   "area_km": 10.0,
+   "cost_scale": 1.0,
+   "cost_epsilon": 1e-06,
+   "rho": 0.4,
+   "demand_scale": null,
+   "num_demands": null
+  },
+  "instance_seed": 0
+ }
+}

@@ -162,7 +162,7 @@ Loader `src/core/loaders/sndlib.py` đọc `NODES`, `LINKS`, `DEMANDS` và bỏ 
 
 | Thông tin | Đọc vào `RawNetwork`? | Dùng khi chuyển sang UAV? |
 |---|---|---|
-| Tọa độ nút | Có | Có (chiếu về vùng 10×10 km, tính khoảng cách) |
+| Tọa độ nút | Có | Có (haversine, thu về 10 km, tính độ dài link) |
 | Hai đầu link | Có | Có |
 | Dung lượng lắp sẵn | Có | Chỉ khi link không có module |
 | Module đầu tiên (dung lượng) | Có | Có (làm dung lượng link) |

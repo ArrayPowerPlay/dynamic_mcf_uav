@@ -1,92 +1,93 @@
-# Phép chiếu azimuthal equidistant: hướng dẫn
+# Độ dài link bằng khoảng cách haversine: hướng dẫn
+
+(Tên file giữ là `PROJECTION.md` vì nhiều tài liệu khác trỏ tới nó. Từ 2026-11-07 ta **không còn chiếu tọa độ lên mặt phẳng**; xem mục 0.)
+
+## 0. Vì sao dùng haversine, và đã thử gì
+
+**Cần gì.** Dữ liệu cho kinh độ/vĩ độ của mỗi nút. Thứ duy nhất bài toán cần từ vị trí là **độ dài của từng link**, vì chi phí là $c_e = \kappa\,\ell_e^2 + \varepsilon$ ($\ell_e$ là độ dài link). Không thuật toán, bộ sinh sự kiện hay phép đánh giá nào đọc tọa độ phẳng (đã kiểm tra `src/` và `scripts/`). Chi phí tỉ lệ với bình phương độ dài, nên độ dài sai 5% làm chi phí sai khoảng 10%; tiêu chí chọn vì vậy là **độ dài link phải sát độ dài thật**.
+
+**Đã thử gì.** Mốc đối chiếu là độ dài thật giữa hai thành phố (haversine, đường chim bay trên mặt cầu). Với mỗi link ta tính `|độ dài đo được − độ dài thật| / độ dài thật`, sau khi nhân cả mạng với một hệ số chung để so ngang thang. Đo trên 244 mạng REPETITA (đã bỏ nút (0, 0)), ba cách đi qua tọa độ phẳng (lần đo ngày 2026-10-26):
+
+| Cách | Sai lệch trung vị của link (trung vị / phân vị 90 các mạng) | Link tệ nhất (trung vị / phân vị 90) | Mạng sai lệch trung vị > 5% |
+|---|---|---|---|
+| Equirectangular (dùng đầu tiên) | 1,2% / 4,1% | 5,7% / 22% | 19 |
+| Azimuthal equidistant (dùng từ 2026-10-26 đến 2026-11-07) | 0,0% / 0,3% | 0,1% / 2,4% | 6 |
+| MDS (tối thiểu hóa sai số mọi cặp nút, khởi đầu từ azimuthal) | 0,0% / 0,1% | 0,0% / 0,6% | 0 |
+| **Haversine thẳng (chọn)** | 0 theo định nghĩa | 0 theo định nghĩa | 0 |
+
+**Vì sao haversine thắng.**
+- Mặt cầu không trải phẳng được mà không méo; mọi cách qua mặt phẳng chỉ **xấp xỉ** haversine. Ta đã đo: tốt nhất (MDS) vẫn sai nhẹ, azimuthal còn 6 mạng sai trên 5%. Lấy thẳng haversine thì bỏ được bước xấp xỉ.
+- Tọa độ phẳng chỉ có thể dùng để vẽ hình, mà bài toán không cần. Không giữ `coords` nữa (đã xóa khỏi `Network`), vì giữ thứ không dùng chỉ thêm chỗ để sai và để giải thích.
+- Công thức ngắn, không thêm thư viện, không tối ưu lặp, cùng dữ liệu luôn cho cùng kết quả (có test).
+
+**Giới hạn.** (i) Nếu sau này cần hình học phẳng (tầm phủ sóng, UAV di chuyển, vẽ bản đồ) thì phải dựng lại tọa độ; đó là thay đổi mô hình, cần bàn riêng (`LIMITATIONS.md` M3). (ii) Chỉ đếm khoảng cách theo đường chim bay trên mặt cầu, không tính địa hình (như mọi cách ở trên).
 
 ## 1. Ý tưởng
 
-Hãy hình dung màn hình radar: bạn đứng ở giữa, mỗi vật hiện ra đúng hướng và đúng khoảng cách so với bạn. Phép chiếu azimuthal equidistant ("giữ khoảng cách theo hướng từ một tâm") làm đúng như vậy cho các nút của một mạng:
-
-- chọn một **tâm** (ở đây là trọng tâm các nút);
-- với mỗi nút, lấy **khoảng cách thật tới tâm** $c$ (đo dọc mặt cầu) và **hướng la bàn tới nó** $\theta$ (tính từ hướng Bắc);
-- đặt nút lên mặt phẳng ở điểm cách tâm đúng $c$ theo hướng $\theta$.
-
-Khoảng cách từ tâm tới mỗi nút vì thế **chính xác tuyệt đối**. Khoảng cách giữa hai nút không phải tâm sẽ có sai lệch nhỏ (mục 5).
+Hình dung đo đường bay thẳng giữa hai thành phố trên quả địa cầu bằng một sợi dây căng sát mặt cầu: độ dài sợi dây là khoảng cách haversine ("great-circle", cung tròn lớn). Ta đo đúng sợi dây đó cho mỗi link, rồi nhân **mọi** độ dài với cùng một hệ số để mạng nằm gọn trong vùng thảm họa cỡ 10 km (mạng thật rộng hàng trăm đến hàng nghìn km).
 
 ## 2. Ký hiệu
 
 | Ký hiệu | Ý nghĩa |
 |---|---|
 | $\varphi_i$, $\ell_i$ | Vĩ độ và kinh độ của nút $i$, **đổi sang radian** (không dùng $\lambda$ vì trùng với hệ số phạt đổi đường) |
-| $\varphi_0$, $\ell_0$ | Vĩ độ và kinh độ của tâm |
-| $c_i$ | Góc giữa tâm và nút $i$ nhìn từ tâm Trái Đất (radian); nhân với $R$ ra km |
-| $\theta_i$ | Hướng từ tâm tới nút $i$, tính từ hướng Bắc theo chiều kim đồng hồ |
-| $R$ | Bán kính Trái Đất, 6371 km (chỉ để có đơn vị km; bị khử bởi bước thu tỉ lệ) |
-| $s$ | Hệ số thu tỉ lệ về hộp `area_km` |
+| $\delta_{ij}$ | Góc giữa hai nút $i$, $j$ nhìn từ tâm Trái Đất (radian) |
+| $\delta_{\max}$ | Góc lớn nhất giữa hai nút bất kỳ của mạng |
+| $s$ | Hệ số thu tỉ lệ $= \text{area\_km} / \delta_{\max}$ (km mỗi radian) |
+| $L_{ij}$ | Độ dài đã thu: $L_{ij} = s\,\delta_{ij}$ (km) |
+
+Bán kính Trái Đất $R$ không xuất hiện: nó chỉ là một hằng số nhân, bị hệ số $s$ khử.
 
 ## 3. Các bước
 
-**Bước 1. Tìm tâm.** Với mỗi nút lấy vectơ đơn vị trên mặt cầu $\mathbf{v}_i = (\cos\varphi_i\cos\ell_i,\ \cos\varphi_i\sin\ell_i,\ \sin\varphi_i)$. Lấy trung bình các $\mathbf{v}_i$ rồi chuẩn hóa về độ dài 1 được $\mathbf{m}$. Khi đó $\varphi_0 = \arcsin m_z$ và $\ell_0 = \operatorname{atan2}(m_y, m_x)$. (Lấy trung bình trên vectơ 3D tránh lỗi khi mạng nằm cạnh kinh tuyến 180°. Nếu các vectơ triệt tiêu nhau thì dùng nút đầu tiên làm tâm.)
+**Bước 1. Góc giữa hai nút (haversine).**
 
-**Bước 2. Với mỗi nút $i$**, đặt $\Delta = \ell_i - \ell_0$ và tính
+$$h = \sin^2\!\frac{\varphi_j-\varphi_i}{2} + \cos\varphi_i\cos\varphi_j\,\sin^2\!\frac{\ell_j-\ell_i}{2},\qquad \delta_{ij} = 2\,\operatorname{atan2}\!\big(\sqrt{h},\ \sqrt{1-h}\big).$$
 
-$$a = \cos\varphi_i \sin\Delta,\qquad b = \cos\varphi_0\sin\varphi_i - \sin\varphi_0\cos\varphi_i\cos\Delta,\qquad q = \sin\varphi_0\sin\varphi_i + \cos\varphi_0\cos\varphi_i\cos\Delta$$
+(Dạng `atan2` chính xác hơn `arcsin` khi hai nút rất gần nhau hoặc đối cực.)
 
-$$c_i = \operatorname{atan2}\!\big(\sqrt{a^2+b^2},\ q\big),\qquad \theta_i = \operatorname{atan2}(a,\ b).$$
+**Bước 2. Hệ số thu.** Tính $\delta_{ij}$ cho mọi cặp nút, lấy $\delta_{\max}$, đặt $s = \text{area\_km}/\delta_{\max}$. Hai nút xa nhau nhất vì vậy cách nhau đúng `area_km` = 10 km.
 
-**Bước 3. Đặt lên mặt phẳng:** $x_i = R\,c_i\sin\theta_i$, $y_i = R\,c_i\cos\theta_i$.
+**Bước 3. Độ dài link.** Với mỗi link $(u,v)$: $L_{uv} = s\,\delta_{uv}$.
 
-**Bước 4. Dịch và thu tỉ lệ.** Trừ $\min_i x_i$ khỏi mọi $x$, trừ $\min_i y_i$ khỏi mọi $y$ (để hộp bao bắt đầu ở gốc). Gọi $W$ và $H$ là bề rộng và bề cao hộp bao; nhân mọi tọa độ với $s = \text{area\_km} / \max(W, H)$.
-
-**Bước 5. Chi phí.** $\mathrm{dist}(u,v)$ là khoảng cách Euclid thường trên mặt phẳng này, rồi $c_e = \kappa\,\mathrm{dist}^2 + \varepsilon$.
+**Bước 4. Chi phí.** $c_e = \kappa\,L_e^2 + \varepsilon$.
 
 ## 4. Ví dụ tính tay: Paris, Berlin, Rome, Madrid
 
-Tâm (trọng tâm) rơi ở khoảng $46{,}15^\circ$N, $5{,}84^\circ$E.
+Khoảng cách thật (km) giữa các cặp:
 
-| Thành phố | (kinh độ, vĩ độ) | $R\,c$ (km) | $\theta$ | $x$ (km) | $y$ (km) |
-|---|---|---|---|---|---|
-| Paris | (2,35; 48,86) | 399 | −39,8° | −256 | 307 |
-| Berlin | (13,40; 52,52) | 894 | 34,9° | 511 | 733 |
-| Rome | (12,50; 41,90) | 711 | 129,3° | 551 | −450 |
-| Madrid | (−3,70; 40,42) | 1000 | −126,2° | −807 | −590 |
+| Cặp | Thật (km) |
+|---|---|
+| Paris–Berlin | 877 |
+| Paris–Rome | 1106 |
+| Paris–Madrid | 1053 |
+| Berlin–Rome | 1183 |
+| Rome–Madrid | 1364 |
+| Berlin–Madrid | 1868 |
 
-Hộp bao rộng $W = 551-(-807) = 1358$ km, cao $H = 733-(-590) = 1323$ km, nên $s = 10/1358 \approx 0{,}00736$. Tọa độ sau cùng (km): Paris (4,06; 6,60), Berlin (9,71; 9,74), Rome (10,00; 1,03), Madrid (0,00; 0,00).
+Cặp xa nhất là Berlin–Madrid (1868 km), nên $s = 10/1868 \approx 0{,}00535$ (đơn vị: km đã thu mỗi km thật). Độ dài đã thu: Paris–Berlin 4,70; Paris–Rome 5,92; Paris–Madrid 5,64; Berlin–Rome 6,33; Rome–Madrid 7,30; Berlin–Madrid 10,00 km. Chi phí với $\kappa=1$ (bỏ $\varepsilon$): 22,1; 35,0; 31,8; 40,1; 53,3; 100,0.
 
-Kiểm tra độ dài link so với haversine (chia khoảng cách trên bản đồ cho $s$ để quy về km thật):
+## 5. Khi nào cần lưu ý
 
-| Cặp | Thật (km) | Từ bản đồ (km) | Lệch |
-|---|---|---|---|
-| Paris–Berlin | 877 | 877 | 0,0% |
-| Paris–Rome | 1106 | 1105 | −0,1% |
-| Paris–Madrid | 1053 | 1053 | 0,0% |
-| Berlin–Rome | 1183 | 1183 | +0,1% |
-| Rome–Madrid | 1364 | 1365 | 0,0% |
-| Berlin–Madrid | 1868 | 1867 | −0,1% |
-
-## 5. Khi nào bị méo
-
-Khoảng cách theo **hướng ra xa tâm** luôn đúng. Khoảng cách **vòng quanh tâm** bị kéo giãn $c/\sin c$ lần (vòng tròn bán kính $c$ trên mặt cầu có chu vi $2\pi\sin c$, nhưng trên mặt phẳng là $2\pi c$):
-
-| Nút cách tâm | $c$ (radian) | Kéo giãn |
-|---|---|---|
-| 600 km | 0,1 | 0,2% |
-| 3200 km | 0,5 | 4,3% |
-| 9600 km | 1,5 | 50% |
-
-Vì vậy mạng trong một nước hay một châu lục gần như không méo, còn mạng trải khắp địa cầu thì có. Không phép chiếu nào trải phẳng mặt cầu mà tránh được điều này.
+- Hai nút trùng tọa độ cho $L = 0$; vì vậy chi phí cộng thêm $\varepsilon$ (`cost_epsilon`) để link vẫn có chi phí dương (`DATA_PREPARATION.md` R4-a).
+- Mạng chỉ có một nút, hoặc mọi nút trùng nhau: $\delta_{\max} = 0$ nên mọi độ dài bằng 0.
+- Dữ liệu có nút ở (0, 0) (chỗ giữ chỗ "chưa biết vị trí") phải **bỏ trước** (`DATA_PREPARATION.md` mục 3). Nếu để lại, $\delta_{\max}$ bị kéo dài ra Đại Tây Dương, hệ số $s$ nhỏ đi, và các link thật co lại.
+- $\delta_{\max}$ lấy trên mọi nút của mạng, kể cả nút cô lập. Hệ số $s$ cố định khi dựng instance; sự kiện không tính lại nó.
 
 ## 6. Cách dùng trong code
 
 ```python
-from src.core.uav import _project_km
+from src.core.uav import link_lengths_km
 
-xy = _project_km(lonlat, area_km=10.0)  # lonlat: (n, 2) mảng [kinh độ, vĩ độ] theo ĐỘ; xy: (n, 2) km, trong [0, 10]
+length = link_lengths_km(lonlat, u, v, area_km=10.0)
+# lonlat: (n, 2) mảng [kinh độ, vĩ độ] theo ĐỘ; u, v: (m,) chỉ số nút hai đầu mỗi link; length: (m,) km, cạnh dài nhất ≤ 10
 ```
 
 Lưu ý:
 - Thứ tự cột là **(kinh độ, vĩ độ)**, đơn vị **độ**; hàm tự đổi sang radian.
-- **Bỏ nút (0, 0) trước khi gọi** (`DATA_PREPARATION.md` mục 3). Nếu để lại, trọng tâm bị kéo về Đại Tây Dương và các nút thật bị dồn lại.
-- Chỉ gọi **một lần khi dựng instance** (`build_instance`). Tọa độ cố định suốt kịch bản; sự kiện không tính lại tâm hay hộp.
-- Chỉ có một nút, hoặc mọi nút trùng nhau: cả hộp suy biến, hàm trả về tọa độ 0.
+- Chỉ gọi **một lần khi dựng instance** (`build_instance`), và trong `colocated_share` khi chọn mạng.
+- Bộ nhớ $O(n^2)$ cho ma trận góc (mạng lớn nhất khoảng vài trăm nút, không đáng kể).
 
 ## 7. Kiểm tra
 
-`tests/test_core.py` có hai test: (i) `test_project_km_keeps_link_lengths_and_box`: tọa độ nằm trong hộp, cạnh dài nhất đúng 10 km, và tỉ lệ (độ dài bản đồ)/(độ dài haversine) của mọi cặp lệch nhau dưới 10%; (ii) `test_project_km_distances_to_centre_are_exact`: khoảng cách từ tâm tới các nút đúng tỉ lệ với haversine.
+`tests/test_core.py` có hai test: (i) `test_link_lengths_are_haversine_up_to_one_scale`: cặp xa nhất đúng 10 km, và tỉ lệ (độ dài trả về)/(haversine) của mọi cặp bằng nhau (cùng một hệ số); (ii) `test_link_lengths_degenerate`: mọi nút trùng nhau thì độ dài bằng 0.

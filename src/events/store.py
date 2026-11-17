@@ -1,24 +1,31 @@
 """Read and write scenario files (one JSON file per dataset / instance / severity / seed).
 
-Layout: <scenario_dir>/<dataset>/<instance>/<severity>_seed<k>.json, with scenario_dir taken from
-configs/events.yaml. Files are written once and never overwritten. Algorithms only read them.
+Layout: <scenario_dir>/rho<rho>/<split>/<dataset>/<instance>/<severity>_seed<k>.json, e.g. rho0.4/tuning/sndlib/polska/medium_seed0.json;
+split = tuning|sensitivity|test|excluded (D10, D31),
+with scenario_dir taken from configs/events.yaml. Files are written once and never overwritten. Algorithms only read them.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+from ..core.split import split_of
 from ..core.utils import ROOT
 from .generator import Event, Scenario
 
 FORMAT_VERSION = 1
 
 
-def scenario_path(cfg: dict, dataset: str, instance: str, severity: str, seed: int) -> Path:
-    """Where the scenario for (dataset, instance, severity, seed) is stored."""
+def rho_dir(rho: float) -> str:
+    """Folder name of a load level, e.g. 0.4 -> "rho0.4"."""
+    return f"rho{rho:g}"
+
+
+def scenario_path(cfg: dict, dataset: str, instance: str, severity: str, seed: int, rho: float) -> Path:
+    """Where the scenario for (rho, dataset, instance, severity, seed) is stored; the split comes from network_split.yaml."""
     base = Path(cfg["scenario_dir"])
     base = base if base.is_absolute() else ROOT / base
-    return base / dataset / instance / f"{severity}_seed{seed}.json"
+    return base / rho_dir(rho) / split_of(dataset, instance) / dataset / instance / f"{severity}_seed{seed}.json"
 
 
 def _event_to_dict(e: Event) -> dict:

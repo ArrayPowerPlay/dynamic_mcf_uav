@@ -1,7 +1,7 @@
 """MILP baseline: unsplittable multi-commodity min-cost flow solved from scratch.
 
 Each demand k is routed on exactly one simple path chosen from the shared candidate set
-(core/candidates.py: Yen's k-shortest on the usable graph plus the old path). Formulation:
+(core/candidates.py: Yen's k-shortest on the usable graph; no old path, D32). Formulation:
 
     x[k, i] in {0, 1}                               demand k uses candidate path i
     sum_i x[k, i] + y[k] = 1                        route or drop (y[k] in [0, 1]; integral at any vertex)
@@ -21,22 +21,22 @@ solution is returned (Deb's rule on evaluate: feasible first, then objective; th
 because this baseline ignores the old solution). The result is therefore never worse than greedy, as with a
 real MIP start. `meta["picked"]` says which ("milp" or "greedy").
 
-Budget: `time_limit` covers candidate generation, the greedy start, model building and the solve. If the
+Budget: `time_limit` covers (candidate generation excluded, D24) the greedy start, model building and the solve. If the
 solver ends with no incumbent (or no time is left), the greedy solution is returned and
 `meta["fallback"] == "greedy"`.
 
 `solve_model` is the shared model builder: it can optimise only a subset of the demands (`free`) on top of
 fixed flows (`base_load`) and add a churn term (`old`, `lam`); milp_old.py (B4) uses those options.
 
-Solver: HiGHS (scipy.optimize.milp), same engine used by lp.py. In `solve`, `old_solution` only enters the
-candidate set (old path injected); the baseline has no churn term and always solves from scratch.
+Solver: HiGHS (scipy.optimize.milp), same engine used by lp.py. This baseline never reads `old_solution` (D32): its candidate set is plain
+Yen and its model has no churn term, but the reported objective still includes lam * churn from evaluate.
 
 Config: configs/milp.yaml (time_limit, mip_rel_gap, fit_tol); candidate paths: configs/candidates.yaml.
-Returns SolveResult (no anytime trace: scipy.optimize.milp has no callback).
 """
 from __future__ import annotations
 
 import time
+from typing import Any
 
 import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
@@ -45,9 +45,8 @@ from scipy.sparse import coo_matrix
 from ..core.candidates import CandidateSet, build_candidates
 from ..core.evaluate import EvalParams, evaluate, load_in_demand_order
 from ..core.network import Demand, Network, Path, Solution
-from ..core.utils import load_config
-from .base import SolveResult, require_full
-from .greedy import greedy_route
+from .base import Algorithm, SolveResult, register
+from .greedy import Greedy, greedy_route
 
 _STATUS = {0: "optimal", 1: "time_limit", 2: "infeasible", 3: "unbounded", 4: "other"}
 
@@ -144,6 +143,54 @@ def solve_model(network: Network, demands: list[Demand], cset: CandidateSet, dro
     return chosen, status
 
 
+@register("milp")
+class Milp(Algorithm):
+    """MILP baseline: unsplittable multi-commodity min-cost flow solved from scratch via HiGHS."""
+
+    def __init__(self, seed: int = 0, config: dict[str, Any] | None = None) -> None:
+        """As Algorithm, plus `greedy_fit_tol` read once from configs/greedy.yaml."""
+        super().__init__(seed, config)
+        self.greedy_fit_tol: float = float(Greedy.default_config().get("fit_tol", 1e-9))
+
+    def _solve(self, network: Network, demands: list[Demand], old_solution: Solution | None,
+               time_limit: float | None, params: EvalParams, candidates: CandidateSet) -> Solution:
+        """Solve MCF from scratch. Pick paths from candidates; emulates MIP start via greedy."""
+        n_dem = len(demands)
+        if n_dem == 0:
+            sol = Solution(())
+            self.status = "optimal"
+            self.score(sol)
+            return sol
+
+        T = float(self.config["time_limit"] if time_limit is None else time_limit)
+        fit_tol = float(self.config["fit_tol"])
+        mip_rel_gap = float(self.config["mip_rel_gap"])
+
+        self.meta.update({"fallback": None, "repaired": 0, "picked": "greedy"})
+
+        # greedy start (MIP-start emulation): also the fallback when the solver has no incumbent
+        start = greedy_route(network, demands, candidates, self.greedy_fit_tol)
+        remaining = T - (time.perf_counter() - self._t0)
+        chosen, status = solve_model(network, demands, candidates, params.drop_penalty, remaining,
+                                     mip_rel_gap, fit_tol)
+        sol = start
+        self.status = status
+        if chosen is None:
+            self.meta["fallback"] = "greedy"
+        else:
+            paths = [chosen[k] for k in range(n_dem)]
+            self.meta["repaired"] = _enforce_capacity(network, demands, paths)
+            cand = Solution(tuple(paths))
+            r_cand = evaluate(network, demands, cand, None, params)
+            r_start = evaluate(network, demands, start, None, params)
+            # the MILP result replaces the greedy start only if it is no worse under Deb's rule
+            if (not r_cand.feasible, r_cand.objective) <= (not r_start.feasible, r_start.objective):
+                sol, self.meta["picked"] = cand, "milp"
+
+        self.score(sol)
+        return sol
+
+
 def solve(
     network: Network,
     demands: list[Demand],
@@ -159,47 +206,17 @@ def solve(
     ----------
     network      : current UAV network; only usable edges are used.
     demands      : list of K demands; a demand left unrouted appears as None in the result.
-    old_solution : only used to build the candidate set (old path injected); the model ignores it.
-    time_limit   : total wall-clock budget (s), candidate generation included; overrides configs/milp.yaml.
+    old_solution : ignored by the model and the candidate set (D32); only evaluate uses it, to count churn.
+    time_limit   : wall-clock budget (s) for the search, candidate generation excluded (D24); overrides configs/milp.yaml.
     params       : EvalParams, required; only drop_penalty is used (use the scenario's penalties).
     k_paths      : candidate paths per demand; overrides configs/candidates.yaml.
-    candidates   : prebuilt candidate set (its build time is charged to the budget and the runtime).
+    candidates   : prebuilt candidate set (its build time is not charged, D24).
 
     Returns
     -------
     SolveResult whose solution has one Path (tuple of edge ids) or None per demand.
     """
-    if params is None:
-        raise ValueError("params is required (use the scenario's penalties)")
-    t_start = time.perf_counter()
-    cfg = load_config("configs/milp.yaml")
-    T = float(cfg["time_limit"] if time_limit is None else time_limit)
-    fit_tol = float(cfg["fit_tol"])
-    n_dem = len(demands)
-    if n_dem == 0:
-        return SolveResult(Solution(()), time.perf_counter() - t_start, "optimal")
+    if candidates is None and k_paths is not None:
+        candidates = build_candidates(network, demands, k_paths, None)  # plain Yen set (D32)
+    return Milp().solve(network, demands, old_solution, time_limit, params, candidates)
 
-    require_full(candidates, len(demands))
-    cset = candidates if candidates is not None else build_candidates(network, demands, k_paths, old_solution)
-    prior = candidates.build_time if candidates is not None else 0.0
-    meta = {"n_candidates": int(cset.counts().sum()), "cand_time": cset.build_time, "fallback": None,
-            "repaired": 0, "picked": "greedy"}
-    # greedy start (MIP-start emulation): also the fallback when the solver has no incumbent
-    start = greedy_route(network, demands, cset, load_config("configs/greedy.yaml")["fit_tol"])
-    remaining = T - (time.perf_counter() - t_start + prior)
-    chosen, status = solve_model(network, demands, cset, params.drop_penalty, remaining,
-                                 cfg["mip_rel_gap"], fit_tol)
-    sol = start
-    if chosen is None:
-        # no incumbent (out of time before the first solution, or numerical failure)
-        meta["fallback"] = "greedy"
-    else:
-        paths = [chosen[k] for k in range(n_dem)]
-        meta["repaired"] = _enforce_capacity(network, demands, paths)
-        cand = Solution(tuple(paths))
-        r_cand = evaluate(network, demands, cand, None, params)
-        r_start = evaluate(network, demands, start, None, params)
-        # the MILP result replaces the greedy start only if it is no worse under Deb's rule
-        if (not r_cand.feasible, r_cand.objective) <= (not r_start.feasible, r_start.objective):
-            sol, meta["picked"] = cand, "milp"
-    return SolveResult(sol, time.perf_counter() - t_start + prior, status, (), 0, meta)

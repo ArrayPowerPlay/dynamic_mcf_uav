@@ -8,7 +8,7 @@ rules of docs/datasets/DATA_PREPARATION.md section 3:
   by both directions (R3-a); if the directions disagree the smaller capacity is used;
 - demands with a dropped endpoint, with both ends in different connected pieces (R1-a), with
   src == dst or with a non-positive value are not part of the problem and are left out.
-All remaining nodes are kept, even if they end up isolated. Costs, projection and rho are applied
+All remaining nodes are kept, even if they end up isolated. Costs, link lengths and rho are applied
 later by src/core/uav.py.
 """
 from __future__ import annotations

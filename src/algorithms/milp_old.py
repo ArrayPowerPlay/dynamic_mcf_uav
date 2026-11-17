@@ -1,36 +1,90 @@
 """MILP that knows the old solution (B4): the strongest classical rival of "keep the old solution and repair it".
 
-Two modes (config `mode`, or the `mode` argument), both built on milp.solve_model and the shared candidate set:
-  fix    keep every old path that is still valid and fits (the repair-only step 1-2 of B2), then solve the
-         remaining demands (broken, evicted, previously dropped) exactly, on the capacity the kept flows leave.
-         Fast; the churn it causes is the minimum forced by the event plus the evictions.
-  churn  re-solve every demand, with `lambda * churn` added to the objective (lambda = params.lam): choosing
-         the old path of a demand saves lambda. With lambda = 0 this is the from-scratch MILP.
-Starting point: the repair-only solution (B2). scipy.optimize.milp has no warm start, so, to emulate one, the
-better of the MILP result and the B2 solution (Deb's rule on evaluate: feasible first, then objective with
-params.lam) is returned; `meta["picked"]` says which and `meta["n_dropped"]` counts the returned solution. Without `old_solution` both modes reduce to the from-scratch MILP.
+One form only (D15, DECISION_LOG section 37): every demand is re-solved, and `lambda * churn` is added to the
+MILP objective (lambda = params.lam): choosing the old path of a demand saves lambda, and so does staying
+dropped. The model therefore matches evaluate's objective. With lambda = 0 it is the from-scratch MILP.
 
-Candidates: in mode "fix" only the demands it routes need paths, so without a prebuilt set Yen runs only
-for them (core/candidates.py, subset build: same paths as a full build); mode "churn" builds the full set.
-Budget: `time_limit` (default configs/milp.yaml) covers candidate generation, model building and the solve.
-With no incumbent in time the B2 solution is returned (`meta["fallback"] == "repair"`). Capacity is a hard
-constraint as in milp.py, so the result never overloads an edge.
+Starting point (D33): the repair-only solution (B2: keep_old + route_unrouted), built before the solve (a few
+ms, counted in the budget). scipy.optimize.milp has no MIP start, so, to emulate one, the better of the MILP
+result and the B2 solution (Deb's rule on evaluate: feasible first, then objective with params.lam) is
+returned; `meta["picked"]` says which ("milp" or "repair"). B4 is therefore never worse than B2, even when
+HiGHS runs out of time. Without `old_solution` B2 equals greedy and B4 reduces to the from-scratch MILP.
 
-Config: configs/milp_old.yaml (mode); time_limit, mip_rel_gap, fit_tol from configs/milp.yaml.
+Candidates: B4 warm-starts from the old solution, so `uses_old_solution = True` (D32): its candidate set holds
+the Yen paths plus the old path of each demand when it is still valid. The set must cover every demand.
+Budget: `time_limit` (default configs/milp.yaml) covers the B2 start, model building and the solve (candidate
+generation excluded, D24). With no incumbent in time the B2 solution is returned (`meta["fallback"] == "repair"`).
+Capacity is a hard constraint as in milp.py, so the result never overloads an edge.
+
+Config: configs/milp_old.yaml (B4 has no parameters of its own); time_limit, mip_rel_gap, fit_tol from
+configs/milp.yaml; evict_rule from configs/repair.yaml; greedy fit_tol from configs/greedy.yaml.
 """
 from __future__ import annotations
 
 import time
+from typing import Any
 
 from ..core.candidates import CandidateSet, build_candidates
 from ..core.evaluate import EvalParams, evaluate
 from ..core.network import Demand, Network, Solution
-from ..core.utils import load_config
-from .base import SolveResult, TracePoint
-from .milp import _enforce_capacity, solve_model
-from .repair import keep_old, route_unrouted, unrouted
+from .base import Algorithm, SolveResult, register
+from .greedy import Greedy
+from .milp import Milp, _enforce_capacity, solve_model
+from .repair import Repair, keep_old, route_unrouted
 
-MODES = ("fix", "churn")
+
+@register("milp_old")
+class MilpOld(Algorithm):
+    """B4 baseline: MILP with a churn penalty, started from (and never worse than) the B2 solution."""
+
+    uses_old_solution = True  # warm start: its candidate set also holds the old paths (D32)
+
+    def __init__(self, seed: int = 0, config: dict[str, Any] | None = None) -> None:
+        """As Algorithm, plus the shared MILP, repair and greedy settings read once (not inside the timed _solve)."""
+        super().__init__(seed, config)
+        milp_cfg = Milp.default_config()
+        self.time_limit: float = float(milp_cfg["time_limit"])
+        self.mip_rel_gap: float = float(milp_cfg["mip_rel_gap"])
+        self.fit_tol: float = float(milp_cfg["fit_tol"])
+        self.evict_rule: str = str(Repair.default_config()["evict_rule"])
+        self.greedy_fit_tol: float = float(Greedy.default_config()["fit_tol"])
+
+    def _solve(self, network: Network, demands: list[Demand], old_solution: Solution | None,
+               time_limit: float | None, params: EvalParams, candidates: CandidateSet) -> Solution:
+        """Solve with a churn penalty; return the better of the MILP result and the B2 start."""
+        n_dem = len(demands)
+        if n_dem == 0:
+            sol = Solution(())
+            self.status = "optimal"
+            self.score(sol)
+            return sol
+
+        # B2 start (MIP-start emulation): also the fallback when the solver has no incumbent
+        kept, stats = keep_old(network, demands, old_solution, self.evict_rule)
+        start = route_unrouted(network, demands, kept, candidates, self.greedy_fit_tol)
+        self.meta.update({**stats, "fallback": None, "repaired": 0, "picked": "repair"})
+
+        budget = float(self.time_limit if time_limit is None else time_limit)
+        remaining = budget - (time.perf_counter() - self._t0)
+        chosen, status = solve_model(network, demands, candidates, params.drop_penalty, remaining,
+                                     self.mip_rel_gap, self.fit_tol, old=old_solution, lam=params.lam)
+        self.status = status
+        sol = start
+        if chosen is None:
+            self.meta["fallback"] = "repair"
+        else:
+            paths = [chosen[k] for k in range(n_dem)]
+            self.meta["repaired"] = _enforce_capacity(network, demands, paths)
+            cand = Solution(tuple(paths))
+            r_cand = evaluate(network, demands, cand, old_solution, params)
+            r_start = evaluate(network, demands, start, old_solution, params)
+            # the MILP result replaces the B2 start only if it is no worse under Deb's rule
+            if (not r_cand.feasible, r_cand.objective) <= (not r_start.feasible, r_start.objective):
+                sol, self.meta["picked"] = cand, "milp"
+
+        self.meta["n_dropped"] = sum(p is None for p in sol.paths)
+        self.score(sol)
+        return sol
 
 
 def solve(
@@ -41,66 +95,12 @@ def solve(
     params: EvalParams | None = None,
     k_paths: int | None = None,
     candidates: CandidateSet | None = None,
-    mode: str | None = None,
 ) -> SolveResult:
-    """MILP that uses `old_solution` (see module docstring). `params` is required (scenario penalties)."""
-    if params is None:
-        raise ValueError("params is required (use the scenario's penalties)")
-    mode = load_config("configs/milp_old.yaml")["mode"] if mode is None else mode
-    if mode not in MODES:
-        raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
-    t0 = time.perf_counter()
-    cfg = load_config("configs/milp.yaml")
-    T = float(cfg["time_limit"] if time_limit is None else time_limit)
-    fit_tol = float(cfg["fit_tol"])
-    n_dem = len(demands)
-    if n_dem == 0:
-        return SolveResult(Solution(()), time.perf_counter() - t0, "optimal")
+    """Solve with the MILP that knows `old_solution` (see module docstring). `params` is required.
 
-    # B2 steps 1-2 once: the kept paths serve both the B2 start and, in mode "fix", the fixed flows
-    rule = load_config("configs/repair.yaml")["evict_rule"]
-    kept, stats = keep_old(network, demands, old_solution, rule)
-    free = unrouted(kept)
-    if candidates is not None:
-        if not candidates.covers(free if mode == "fix" else range(n_dem)):
-            raise ValueError(f"candidate set does not cover the demands mode {mode!r} routes")
-        cset = candidates
-    else:  # mode "fix" only routes the unrouted demands, so Yen runs only for them
-        cset = build_candidates(network, demands, k_paths, old_solution, subset=free if mode == "fix" else None)
-    prior = candidates.build_time if candidates is not None else 0.0
-    start = route_unrouted(network, demands, kept, cset, fit_tol)  # B2: the warm-start emulation
-    meta = {**stats, "mode": mode, "n_candidates": int(cset.counts().sum()), "cand_time": cset.build_time,
-            "fallback": None, "repaired": 0, "picked": "repair", "n_free": n_dem}
-
-    if mode == "fix":
-        base_load = [0.0] * network.n_edges
-        for d, p in zip(demands, kept):
-            for e in p or ():
-                base_load[e] += d.value
-        model_kw = {"free": free, "base_load": base_load}
-        meta["n_free"] = len(free)
-    else:
-        kept = [None] * n_dem
-        model_kw = {"old": old_solution, "lam": params.lam}
-
-    remaining = T - (time.perf_counter() - t0 + prior)
-    chosen, status = solve_model(network, demands, cset, params.drop_penalty, remaining, cfg["mip_rel_gap"],
-                                 fit_tol, **model_kw)
-    sol, res = start, evaluate(network, demands, start, old_solution, params)
-    if chosen is None:
-        meta["fallback"] = "repair"
-    else:
-        paths = list(kept)
-        for k, p in chosen.items():
-            paths[k] = p
-        meta["repaired"] = _enforce_capacity(network, demands, paths)
-        cand = Solution(tuple(paths))
-        r_cand = evaluate(network, demands, cand, old_solution, params)
-        # the MILP result replaces the B2 start only if it is no worse under Deb's rule (feasible first,
-        # then objective): both are built to be feasible, this guards the choice if one is not
-        if (not r_cand.feasible, r_cand.objective) <= (not res.feasible, res.objective):
-            sol, res, meta["picked"] = cand, r_cand, "milp"
-    meta["n_dropped"] = res.n_dropped  # of the returned solution
-    runtime = time.perf_counter() - t0 + prior
-    return SolveResult(sol, runtime, status, (TracePoint(runtime, res.objective, res.feasible, res.n_dropped),),
-                       0, meta)
+    `k_paths` overrides configs/candidates.yaml; a prebuilt `candidates` set is used as is (its build time is
+    not charged, D24). Without one, the set is built from Yen plus the old paths, as the runner does for B4.
+    """
+    if candidates is None and k_paths is not None:
+        candidates = build_candidates(network, demands, k_paths, old_solution)
+    return MilpOld().solve(network, demands, old_solution, time_limit, params, candidates)

@@ -98,7 +98,7 @@ demand_0 0 1 300632
 | Dung lượng | 161/260 mạng có mọi link bằng nhau; hai chiều của mỗi link luôn bằng nhau (260/260) |
 | Cỡ luồng so với link trung vị | Luồng điển hình 0,37%, phân vị 90 là 2,6%; luồng lớn nhất trung vị các mạng là 27%; 133/260 mạng có luồng lớn nhất từ 25% link trở lên |
 | Sau khi bỏ nút (0, 0) | 217 mạng vẫn liên thông, 34 mạng bị chia nhiều mảnh (33 trong số đó có mảnh chỉ 1–2 nút); ở 34 mạng này trung vị 24% số cặp nút bị cắt khỏi nhau (phân vị 90: 67%, tệ nhất 93%) |
-| Nút trùng vị trí | Sau khi bỏ (0, 0), 89/251 mạng có ít nhất một link ngắn hơn 10 m; trong các mạng đó trung vị 18% số link thuộc loại này |
+| Nút trùng vị trí | Sau khi bỏ (0, 0), 91/251 mạng có ít nhất một link ngắn hơn 10 m; trong các mạng đó trung vị 18% số link thuộc loại này |
 
 ## 5. Bản TopoHub trong `data/raw/topology_zoo/` (tham khảo)
 
@@ -127,7 +127,7 @@ Không có dung lượng, tốc độ link hay lưu lượng. 80/203 mạng có 
 
 | Thông tin REPETITA | Dùng khi chuyển sang UAV? |
 |---|---|
-| Tọa độ `x`, `y` (trừ nút ở (0, 0), bị bỏ) | Có (chiếu về 10×10 km, tính khoảng cách) |
+| Tọa độ `x`, `y` (trừ nút ở (0, 0), bị bỏ) | Có (haversine, thu về 10 km, tính độ dài link) |
 | Hai đầu cạnh | Có (gộp hai cạnh có hướng thành một link vô hướng) |
 | `bw` của cạnh | Có (một chiều làm dung lượng chung của link) |
 | `weight` | Không |

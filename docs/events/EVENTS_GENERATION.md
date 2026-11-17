@@ -100,10 +100,12 @@ Quy tắc phụ cho `congestion`: **Không nghẽn lại cạnh đã bị nghẽ
 Mỗi kịch bản là một file JSON:
 
 ```
-data/scenarios/<dataset>/<instance>/<mức>_seed<k>.json
+data/scenarios/rho<rho>/<split>/<dataset>/<instance>/<mức>_seed<k>.json
         dataset  = sndlib | topology_zoo
         instance = tên mạng (REPETITA: sẽ là mạng + ma trận lưu lượng)
 ```
+
+`rho<rho>` là mức tải ρ (vd. `rho0.4`, `rho0.6`, `rho0.8`); thí nghiệm chính, chỉnh tham số, scalability dùng `rho0.4`, độ nhạy theo ρ thêm `rho0.6` và `rho0.8` (chỉ tập độ nhạy).
 
 Nội dung:
 - `events`: Danh sách sự kiện, mỗi sự kiện có `kind` (loại thực sự xảy ra), `drawn_kind` (loại đã bốc), `edges`, `nodes`, `factors` (hệ số $\beta$, chỉ nghẽn), `loads` (tải LP của từng đối tượng lúc chọn, để kiểm tra).
@@ -122,7 +124,7 @@ uv run python scripts/make_scenarios.py --dataset sndlib --n-seeds 20
 # tùy chọn: --instances abilene geant   --severities light heavy   --first-seed 0
 ```
 
-`--n-seeds` là số **chuỗi sự kiện** khác nhau cho mỗi mạng và mỗi mức (không phải seed của dữ liệu: mạng, ma trận lưu lượng và danh sách mạng được chọn là cố định, `--instance-seed 0`). Thí nghiệm chính dùng 20 (D13). `--dataset topology_zoo` đọc các mạng trong `data/raw/repetita/SELECTION.json` (tạo bằng `scripts/select_repetita.py`, D20b đã chốt); file nằm ở `data/scenarios/topology_zoo/<mạng>#<ma trận>/`.
+`--n-seeds` là số **chuỗi sự kiện** khác nhau cho mỗi mạng và mỗi mức (không phải seed của dữ liệu: mạng, ma trận lưu lượng và danh sách mạng được chọn là cố định, `--instance-seed 0`). Thí nghiệm chính dùng 20 (D13). `--dataset topology_zoo` đọc các mạng trong `data/raw/repetita/SELECTION.json` (tạo bằng `scripts/select_repetita.py`, D20b đã chốt); file nằm ở `data/scenarios/rho<rho>/<split>/topology_zoo/<mạng>#<ma trận>/` (`<split>` = `tuning`, `test` hoặc `excluded`, theo `configs/network_split.yaml`).
 
 ## 7. Kiểm thử và số đo
 
@@ -151,18 +153,18 @@ Nhận xét:
 - Nâng `shutdown_top_frac` từ 0,25 lên 0,5 cho kết quả giống hệt trên `sun`, `abilene`, `polska`, `nobel-us`, `geant`; chỉ `ta1`, `zib54` đổi chút ít. Nâng mọi `*_top_frac` lên 1,0 làm sự kiện gần như vô hại (mức phá lời giải cũ trung vị còn 0–3%) mà $z^\star_T$ vẫn 0,8–0,97.
 - Chưa đo `ta2` và `brain`.
 
-### 7.2 Đo ngày 2026-11-05: toàn bộ kịch bản đã sinh
+### 7.2 Đo ngày 2026-11-07: toàn bộ kịch bản đã sinh (sinh lại sau khi đổi sang haversine)
 
-Sinh đủ 20 seed × 3 mức cho 26 mạng SNDlib và 65 mạng Topology Zoo (5460 file, `scripts/make_scenarios.py`). Đếm số sự kiện thực tế bằng `scripts/scenario_stats.py` (mọi mạng, không chỉ tập test).
+(Lần đo đầu ngày 2026-11-05 với phép chiếu azimuthal cho số rất gần: ví dụ SNDlib nặng đủ 10 sự kiện 341 file, Zoo nặng 355 file.) Sinh đủ 20 seed × 3 mức cho 26 mạng SNDlib và 65 mạng Topology Zoo (5460 file, `scripts/make_scenarios.py`). Đếm số sự kiện thực tế bằng `scripts/scenario_stats.py` (mọi mạng, không chỉ tập test).
 
 | Dataset | Mức | Số file | Đủ 10 sự kiện | Trung bình | Ít nhất |
 |---|---|---|---|---|---|
 | SNDlib | nhẹ | 520 | 518 | 9,99 | 7 |
-| SNDlib | vừa | 520 | 475 | 9,73 | 3 |
-| SNDlib | nặng | 520 | 341 | 8,54 | 2 |
-| Topology Zoo | nhẹ | 1300 | 1058 | 9,07 | 1 |
-| Topology Zoo | vừa | 1300 | 810 | 8,10 | 1 |
-| Topology Zoo | nặng | 1300 | 355 | 6,22 | 1 |
+| SNDlib | vừa | 520 | 476 | 9,74 | 3 |
+| SNDlib | nặng | 520 | 344 | 8,59 | 2 |
+| Topology Zoo | nhẹ | 1300 | 1059 | 9,07 | 1 |
+| Topology Zoo | vừa | 1300 | 805 | 8,10 | 1 |
+| Topology Zoo | nặng | 1300 | 342 | 6,19 | 1 |
 
 Không kịch bản nào có 0 sự kiện. Lý do vẫn là cấu trúc đồ thị (mục 7.1): mạng Zoo thưa, nhiều cầu và nút lá, nên ít cạnh đứt được. Ví dụ ở mức vừa seed 0, 27/65 mạng Zoo có dưới 10 sự kiện; nhiều mạng nhỏ (`Telecomserbia#0`, `Epoch#3`, `Napnet#2`, `Sanren#0`) chỉ được 1 sự kiện, và `Sanet#1` (1056 luồng) chỉ được 2. **Chấp nhận** (2026-11-05): không lọc, không nới quy tắc; báo cáo số sự kiện thực tế của từng mạng và kèm bảng này. Số sự kiện khác nhau giữa các kịch bản nên khi so sánh nên gom theo mạng, không cộng thô theo sự kiện.
 
@@ -170,8 +172,8 @@ Không kịch bản nào có 0 sự kiện. Lý do vẫn là cấu trúc đồ t
 
 - Mức độ "đau" của một cạnh hay UAV được đo bằng nghiệm LP, vốn cho phép tách luồng. Nó khác tải của lời giải không tách luồng, nhưng khác đều với mọi thuật toán nên không ảnh hưởng đến công bằng; vẫn nên ghi vào mục giả định mô hình của báo cáo (U7).
 - Sự kiện đến sau khi thuật toán trả lời xong ở lượt trước, không đến giữa lúc thuật toán đang chạy. Thời gian chạy đo riêng.
-- `*_top_frac` (0,5 / 0,5 / 0,25) là chi tiết của bộ sinh sự kiện, tạm chốt cố định và không quét (2026-11-04, `docs/HYPERPARAMETERS.md` mục 2).
-- Mới sinh file kịch bản cho SNDlib. REPETITA: loader đã có, `SELECTION.json` đã có (65 mạng, cả 65 dựng được instance và hiệu chuẩn đúng $\rho$); chưa chạy `make_scenarios.py --dataset topology_zoo`.
+- `*_top_frac` (0,5 / 0,5 / 0,25) là chi tiết của bộ sinh sự kiện, tạm chốt cố định và không quét (2026-11-04, `docs/methods/HYPERPARAMETERS.md` mục 2).
+- Đã sinh file kịch bản cho cả SNDlib (26 mạng) và REPETITA (`SELECTION.json`, 65 mạng, cả 65 dựng được instance và hiệu chuẩn đúng $\rho$). Kết quả đếm: mục 7.2.
 - Thuật toán nào dùng chính LP này làm một phần của chính nó (ví dụ MILP làm baseline) vẫn công bằng, vì LP chỉ chọn sự kiện, không tính điểm; nhưng cần ghi rõ trong báo cáo.
 
 ## 9. Quy tắc an toàn khi chọn sự kiện — [Đang chạy]

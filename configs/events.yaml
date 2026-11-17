@@ -1,6 +1,6 @@
 # Dynamic event scenarios (see src/events/generator.py and docs/events/)
 n_events: 10                   # maximum events per scenario (generation stops early if no safe event is left)
-scenario_dir: data/scenarios   # scenario files: <scenario_dir>/<dataset>/<instance>/<severity>_seed<k>.json
+scenario_dir: data/scenarios   # scenario files: <scenario_dir>/rho<rho>/<split>/<dataset>/<instance>/<severity>_seed<k>.json
 feasibility_guard: true        # keep an event only if the reference LP need not drop/overload more than before
 max_tries: 5                   # redraws per event kind when the guard rejects a draw
 penalty_factor: 10.0           # drop/overload penalty = factor * largest cheapest-path unit cost (same as evaluate's default_params)

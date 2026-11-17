@@ -18,7 +18,7 @@ EC = load_config("configs/events.yaml")
 def ring_with_relays() -> tuple[Network, list[Demand]]:
     """Ring 0-1-2-3-4-5 plus chord 1-4; only nodes 0 and 3 are flow endpoints (1,2,4,5 are relays)."""
     u, v = np.array([0, 1, 2, 3, 4, 5, 1]), np.array([1, 2, 3, 4, 5, 0, 4])
-    net = Network("ring", tuple("abcdef"), np.zeros((6, 2)), u, v, np.full(7, 10.0),
+    net = Network("ring", tuple("abcdef"), u, v, np.full(7, 10.0),
                   np.array([1., 1, 1, 1, 1, 1, 3]), np.ones(6, bool), np.ones(7, bool))
     return net, [Demand("a", 0, 3, 6.0), Demand("b", 3, 0, 4.0)]
 
@@ -90,8 +90,8 @@ def test_scenario_file_roundtrip_and_no_overwrite(tmp_path):
     net, dem = abilene()
     cfg = {**EC, "scenario_dir": str(tmp_path)}
     sc = generate_scenario(net, dem, "medium", 2, cfg, dataset="sndlib")
-    path = scenario_path(cfg, "sndlib", net.name, "medium", 2)
-    assert path == tmp_path / "sndlib" / net.name / "medium_seed2.json"
+    path = scenario_path(cfg, "sndlib", net.name, "medium", 2, 0.4)
+    assert path == tmp_path / "rho0.4" / "sensitivity" / "sndlib" / net.name / "medium_seed2.json"  # abilene: sensitivity set (D31)
     save_scenario(sc, path)
     assert load_scenario(path) == sc
     try:
