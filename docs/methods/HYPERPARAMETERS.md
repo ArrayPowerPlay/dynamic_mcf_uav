@@ -90,9 +90,9 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 
 | Tham số | Nghĩa | Giá trị | Lý do | Trạng thái |
 |---|---|---|---|---|
-| `k_paths` (`candidates.yaml`) | Số đường Yen rẻ nhất mỗi luồng | $10$ | Quyết định D2. Độ nhạy: $5 / 10 / 20$ | Đã chốt |
+| `k_paths` (`candidates.yaml`) | Số đường Yen rẻ nhất mỗi luồng (phần Yen của tập đường) | $10$ | Quyết định D2; từ D37 tập đường còn thêm đường LP. Độ nhạy: $5 / 10 / 20$ | Đã chốt |
 | `inject_old_path` (`candidates.yaml`) | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Lời giải cũ biểu diễn được cho thuật toán dùng nó (B2, B4, B5, WIR-GA); thuật toán giải từ đầu không nhận đường cũ (D2, D32) | Đã chốt |
-| `lp_paths` (`candidates.yaml`, chưa cài) | Thêm các đường mà lời giải LP dùng vào tập đường (biến thể $\Pi^{+}$) | `false` | Biến thể D37 (chốt 2026-11-17): tắt thì đúng D2. Bật chỉ để đo (V16) và, nếu đạt tiêu chí, cho thí nghiệm độ nhạy | Đã chốt (chưa cài) |
+| `lp_paths` (`candidates.yaml`, chưa cài) | Thêm các đường mà lời giải LP dùng vào tập đường ($\Pi^{+}$ = Yen ∪ LP) | `true` | D37 (chốt 2026-11-17): tập đường chính; `false` = Yen thuần của D2, dùng làm biến thể so sánh | Đã chốt (chưa cài) |
 | `lp_min_flow` (`candidates.yaml`, chưa cài) | Tỉ lệ tối thiểu của lưu lượng luồng một đường LP phải chở mới được lấy | $0$ (lấy hết) | Giữ tính chất "nghiệm LP biểu diễn được". Tăng lên chỉ để thu nhỏ tập nếu GA chậm, đổi lại mất tính chất đó | Đã chốt (chưa cài) |
 | Ngân sách mỗi sự kiện: `time_limit` (`experiments.yaml`) | Thời gian tối đa (giây) cho `_solve`, **không** tính dựng tập đường (D24, cột `path_set_time`) | $30$ | Mọi thuật toán cùng giới hạn, cố định cho mọi mạng (`DECISION_LOG.md` mục 39) | Đã chốt (2026-11-14) |
 | `fit_tol` (`greedy.yaml`, `milp.yaml`) | Biên an toàn: một đường chỉ được nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Chống sai số làm tròn so với phép kiểm `overload == 0` của `evaluate`. B2 dùng cùng giá trị khi đặt luồng mới | Đã chốt |

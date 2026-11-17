@@ -57,7 +57,7 @@ class TenThuatToan(Algorithm):
 | `old_solution` | Lời giải trước sự kiện (`None` ở lần đầu). Thuật toán "từ đầu" bỏ qua nó (và `candidates` của nó không có đường cũ). |
 | `time_limit` | Giới hạn thời gian (giây) cho lần gọi này. Thuật toán tìm kiếm phải tự dừng đúng hạn. |
 | `params` | Trọng số mục tiêu (phạt bỏ luồng, phạt quá tải, λ). Thường chỉ cần truyền cho `evaluate`; `self.score` đã tự dùng. |
-| `candidates` | Tập đường ứng viên: nền Yen K = 10 đường rẻ nhất **dùng chung** mọi thuật toán; thuật toán đặt `uses_old_solution = True` nhận thêm đường cũ nếu còn hợp lệ (D32). `candidates.paths[k]` là danh sách đường của luồng `k`; `candidates.unit_cost[k][i]` là chi phí một đơn vị luồng trên đường `i`. |
+| `candidates` | Tập đường ứng viên: nền Yen K = 10 đường rẻ nhất **dùng chung** mọi thuật toán (từ D37 cộng đường LP khi I27 xong, `PATH_REPRESENTATION.md` mục 9); thuật toán đặt `uses_old_solution = True` nhận thêm đường cũ nếu còn hợp lệ (D32). `candidates.paths[k]` là danh sách đường của luồng `k`; `candidates.unit_cost[k][i]` là chi phí một đơn vị luồng trên đường `i`. |
 
 ### Đầu ra
 

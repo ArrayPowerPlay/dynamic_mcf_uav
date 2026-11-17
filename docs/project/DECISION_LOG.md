@@ -596,3 +596,12 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
 - **Docs sửa:** phương pháp chi tiết ở `docs/methods/PATH_REPRESENTATION.md` mục 9 (bản chính thức); `PATH_PROPOSAL.md` (trạng thái, giữ lập luận, độ phức tạp, code, kế hoạch đo); `HYPERPARAMETERS.md` (`lp_paths`, `lp_min_flow`); `LIMITATIONS.md` (P6); `DATA_LAYOUT.md` B.6 (thư mục S₀ `rho<ρ>_lp`); `docs/README.md`; `CLAUDE.md` mục 3; `TASKS.md` (xóa D37, thêm I27 cài đặt và V16 đo).
 - **Chưa làm:** toàn bộ code (I27) và phép đo (V16).
 
+## 53. Cập nhật 2026-11-17: D37 đổi, đường LP làm tập đường chính (thay D2)
+
+- **Chốt (theo bạn):** tập đường của thí nghiệm chính là **Yen ∪ đường LP** (mục 52 chỉ chốt làm biến thể mặc định tắt; mục này thay bằng "chính"). D2 đổi: nền Yen $K=10$ vẫn có, nhưng cộng thêm đường mà lời giải LP dùng (cách dựng ở `PATH_REPRESENTATION.md` mục 9). Quy tắc D32 (đường cũ chỉ cho thuật toán dùng lời giải cũ) và D21 (Yen cập nhật tăng dần) giữ nguyên; phần LP tính lại ở mọi sự kiện.
+- **Lý do:** như mục 52 (Yen bỏ qua dung lượng và không đổi sau `congestion`; với $\Pi^{+}$ gap MILP so với LP chỉ còn do không tách luồng).
+- **Hệ quả bạn đã biết (ghi lại):** (1) chưa có số đo nào trước khi đổi; bước 1 chạy sau khi cài như kiểm tra hợp lý (V16); (2) phải tính lại S₀ trên tập mới (`data/initial/rho<ρ>_lp/`, tối đa khoảng 1,9 giờ máy, thực tế ít hơn nhiều) rồi tuning GA rồi thí nghiệm chính; kết quả cũ trên Yen thuần không dùng cho bảng chính; (3) file kịch bản không đổi (sự kiện chọn theo tải LP, không theo tập đường); (4) rủi ro chưa đo: LP và phân rã ở mạng rất lớn, GA hội tụ chậm hơn trên tập lớn.
+- **Đã sửa docs:** `PATH_REPRESENTATION.md` (đầu file và mục 9), `PATH_PROPOSAL.md` (trạng thái), `HYPERPARAMETERS.md` (`lp_paths` mặc định `true`), `LIMITATIONS.md` (P1, P6), `DATA_LAYOUT.md` B.6, `CLAUDE.md` mục 3, `README.md`, `ALGORITHM_GUIDE.md`, `TASKS.md` (I27 chặn mọi thứ phía sau, V16 thành kiểm tra hợp lý, thêm D38).
+- **Chờ bạn chốt (D38):** có thêm biến thể "Yen thuần" vào độ nhạy hay không.
+- **Chưa làm:** toàn bộ code (I27).
+
