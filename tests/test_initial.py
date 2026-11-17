@@ -19,11 +19,29 @@ from tests.test_core import square
 
 
 def test_initial_path_layout(tmp_path):
-    p1 = initial_path("sndlib", "abilene", 0.4, k_paths=10, root=tmp_path)
+    p1 = initial_path("sndlib", "abilene", 0.4, k_paths=10, root=tmp_path, lp_paths=False)
     assert p1 == tmp_path / "data" / "initial" / "rho0.4" / "sndlib" / "abilene.json"
 
-    p2 = initial_path("topology_zoo", "Arnes#2", 0.6, k_paths=5, root=tmp_path)
+    p2 = initial_path("topology_zoo", "Arnes#2", 0.6, k_paths=5, root=tmp_path, lp_paths=False)
     assert p2 == tmp_path / "data" / "initial" / "rho0.6_k5" / "topology_zoo" / "Arnes#2.json"
+
+    # D37: S_0 made on the Yen + LP set has its own folder; the config default (lp_paths: true) picks it
+    p3 = initial_path("sndlib", "abilene", 0.4, root=tmp_path, lp_paths=True)
+    assert p3 == tmp_path / "data" / "initial" / "rho0.4_lp" / "sndlib" / "abilene.json"
+    assert initial_path("sndlib", "abilene", 0.4, root=tmp_path) == p3
+    assert initial_folder(0.6, 5, True) == "rho0.6_k5_lp"
+
+
+def test_load_initial_checks_lp_paths_and_treats_old_files_as_plain_yen(tmp_path):
+    p = tmp_path / "s0.json"
+    save_initial(Solution(((0,),)), p, {"rho": 0.4, "k_paths": 10})  # old file: no lp_paths key
+    load_initial(p, expected_lp_paths=False)
+    with pytest.raises(ValueError, match="lp_paths"):
+        load_initial(p, expected_lp_paths=True)
+    save_initial(Solution(((0,),)), p, {"rho": 0.4, "k_paths": 10, "lp_paths": True})
+    load_initial(p, expected_lp_paths=True)
+    with pytest.raises(ValueError, match="lp_paths"):
+        load_initial(p, expected_lp_paths=False)
 
 
 def test_save_and_load_initial_roundtrip(tmp_path):
@@ -91,8 +109,8 @@ def test_get_or_compute_initial(tmp_path):
         "sndlib", "abilene", uav_cfg, ev_cfg, initial_algo="_test_cheapest",
         time_limit=5.0, initial_dir=tmp_path
     )
-    p = tmp_path / "rho0.4" / "sndlib" / "abilene.json"
-    assert p.exists()
+    p = tmp_path / "rho0.4_lp" / "sndlib" / "abilene.json"
+    assert p.exists() and meta1["lp_paths"] is True
     assert len(sol1.paths) > 0
 
     # Call again, should load from file directly without error

@@ -23,12 +23,16 @@ def test_run_scenario_one_row_per_event_and_algorithm(tmp_path):
     meta = {"events_config": ev_cfg, "uav_config": uav_cfg, "instance_seed": 0}
     save_scenario(replace(sc, meta=meta), scenario_path(ev_cfg, "sndlib", "abilene", "medium", 0, uav_cfg["rho"]))
     cfg = {**load_config("configs/experiments.yaml"), "time_limit": 2.0, "initial_time_limit": 5.0,
-           "algorithms": ["_test_cheapest"], "initial_algorithm": "_test_cheapest"}
+           "algorithms": ["_test_cheapest"], "initial_algorithm": "_test_cheapest",
+           "initial_dir": str(tmp_path / "initial")}  # never write a test S_0 into data/initial
     trace_rows: list[dict] = []
     rows = run_scenario("sndlib", "abilene", "medium", 0, cfg, ev_cfg, {}, {}, trace_rows)
     assert len(rows) == len(sc.events) and set(rows[0]) == set(FIELDS)
     assert {r["algorithm"] for r in rows} == {"_test_cheapest"}
     assert all(r["path_set_time"] > 0 and r["n_evals"] == 1 for r in rows)
+    assert all(r["lp_path_time"] > 0 for r in rows)  # D37: the LP paths are rebuilt at every event, timed apart
+    rows_yen = run_scenario("sndlib", "abilene", "medium", 0, {**cfg, "lp_paths": False}, ev_cfg, {}, {}, [])
+    assert all(r["lp_path_time"] == 0 for r in rows_yen)  # Yen-only variant (D38)
     assert all(r["n_flows"] == len(dem) for r in rows)
     assert all(r["t_feas"] is None or r["t_feas"] >= 0 for r in rows)
     # anytime trace: at least one point per (event, algorithm), times non-decreasing and objective improving
@@ -190,7 +194,7 @@ def test_k_paths_reaches_s0_and_every_candidate_set(tmp_path, monkeypatch):
     monkeypatch.setattr(run_mod, "update_candidates", spy_update)
     run = _small_run(tmp_path, overrides={"k_paths": 3})
     assert seen and set(seen) == {3}
-    assert (tmp_path / "initial" / "rho0.4_k3" / "sndlib" / "abilene.json").exists()
+    assert (tmp_path / "initial" / "rho0.4_k3_lp" / "sndlib" / "abilene.json").exists()
     assert (run / "sndlib" / "abilene" / "medium_seed0.csv").exists()
 
 

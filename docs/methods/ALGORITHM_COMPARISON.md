@@ -15,7 +15,7 @@ WIR-GA (sửa lời giải cũ rồi dùng GA cải thiện) có **nhanh hơn, g
 | Điều kiện | Cách làm | Trạng thái |
 |---|---|---|
 | Cùng đầu vào | Cùng file dữ liệu, cùng cách dựng mạng UAV (độ dài link haversine, `docs/datasets/UAV_MODEL.md`), cùng $\rho$ | Đã chốt |
-| Cùng nền Yen | Mọi thuật toán chọn trong cùng nền Yen $K=10$, tính một lần mỗi sự kiện (D2, D21); thuật toán dùng lời giải cũ được cộng thêm đường cũ nếu còn hợp lệ, thuật toán giải từ đầu thì không (D32) | Đã chốt |
+| Cùng nền Yen ∪ LP | Mọi thuật toán chọn trong cùng nền Yen $K=10$ cộng đường LP (D37), tính một lần mỗi sự kiện (D2, D21); thuật toán dùng lời giải cũ được cộng thêm đường cũ nếu còn hợp lệ, thuật toán giải từ đầu thì không (D32) | Đã chốt |
 | Cùng lời giải ban đầu $S_0$ | MILP giải trên $G_0$ với `initial_time_limit` $=60$ s, dùng chung cho mọi thuật toán của một kịch bản | Đã chốt |
 | Cùng kịch bản sự kiện | Sinh trước từ nghiệm LP, lưu file, mọi thuật toán đọc cùng file (mục 4) | Đã chốt |
 | Cùng hàm chấm điểm | Chỉ một hàm `evaluate`; cùng $M$ và $\lambda$ | Đã chốt |

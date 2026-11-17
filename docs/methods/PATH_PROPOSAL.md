@@ -1,6 +1,6 @@
 # Đề xuất: bổ sung đường LP vào tập đường ứng viên (Yen ∪ LP)
 
-**Trạng thái:** **Đã chốt 2026-11-17 làm tập đường chính** (D37, `DECISION_LOG.md` mục 52, 53): thay Yen thuần của D2 khi code I27 xong; `lp_paths: false` giữ lại làm biến thể Yen thuần để so sánh. Chưa cài, chưa đo. Phương pháp chính thức: `PATH_REPRESENTATION.md` mục 9; file này giữ lập luận, độ phức tạp, danh sách code và kế hoạch đo (mục 8 nay là kiểm tra hợp lý sau khi cài, không còn là điều kiện quyết định). Đề xuất gốc viết ngày 2026-11-10 (yuh3705).
+**Trạng thái:** **Đã chốt 2026-11-17 làm tập đường chính** (D37, `DECISION_LOG.md` mục 52, 53): thay Yen thuần của D2; `lp_paths: false` giữ lại làm biến thể Yen thuần để so sánh. **Đã cài 2026-11-17** (I27, `DECISION_LOG.md` mục 54) và đã kiểm tra hợp lý (V16, `scripts/check_lp_paths.py`). Phương pháp chính thức: `PATH_REPRESENTATION.md` mục 9; file này giữ lập luận, độ phức tạp, danh sách code và kế hoạch đo (mục 8 nay là kiểm tra hợp lý sau khi cài, không còn là điều kiện quyết định). Đề xuất gốc viết ngày 2026-11-10 (yuh3705).
 
 **Ban đầu đề xuất này chỉ thêm một biến thể (mặc định tắt); từ 2026-11-17 nó là tập chính. D2 (Yen $K=10$ + đường cũ cho thuật toán dùng lời giải cũ, D32; `docs/methods/PATH_REPRESENTATION.md`) vẫn là tập đường của thí nghiệm chính cho tới khi có số đo và bạn quyết định khác.
 
@@ -98,9 +98,9 @@ Phần thêm (LP + phân rã) dự kiến nhỏ hơn nhiều so với Yen ở m�
 | File | Thay đổi |
 |---|---|
 | `src/core/lp.py` | Hàm/trường mới trả luồng theo cung của từng nguồn và lượng bỏ của từng cặp. `solve_lp_bound` giữ nguyên giá trị cũ |
-| `src/core/lp_paths.py` (mới) | `lp_path_decomposition(network, demands, lp_flow) -> list[list[Path]]` theo mục 4.2 |
+| `src/core/lp_paths.py` (mới) | `decompose_flows`, `lp_path_decomposition(network, flows, min_flow) -> {(src, dst): paths}` theo mục 4.2, `build_lp_paths` (giải LP + phân rã, có thời gian), `path_lp_objective` (LP theo đường trên một tập, kiểm tra T2). Bản cài khác mục này ở một điểm: phần LP thêm bằng hàm riêng `add_lp_paths`, để runner giải LP một lần mỗi sự kiện và dùng chung cho mọi thuật toán |
 | `src/core/candidates.py` | `build_candidates(..., lp_paths=None)`: chèn phần LP giữa phần Yen và đường cũ. `CandidateSet` thêm `n_lp` (số đường LP thêm vào) và thời gian riêng của phần LP. `add_old_paths` không đổi (vẫn kiểm tra trùng với cả danh sách) |
-| `configs/candidates.yaml` | `lp_paths: false` (mặc định tắt, giữ D2), `lp_min_flow: 0.0` (tỉ lệ tối thiểu của $d_k$ một đường LP phải chở mới được lấy; 0 = lấy hết, để giữ tính chất T2) |
+| `configs/candidates.yaml` | `lp_paths: true` (mặc định bật từ D37; `false` = D2 cũ), `lp_min_flow: 0.0` (tỉ lệ tối thiểu của $d_k$ một đường LP phải chở mới được lấy; 0 = lấy hết, để giữ tính chất T2) |
 | `tests/test_lp_paths.py` (mới) | (1) phân rã khôi phục đúng tải từng cạnh và lượng giao từng cặp; (2) chi phí phân rã = chi phí LP; (3) có chu trình chi phí 0 thì bị khử, đường ra là đường đơn; (4) tất định; (5) thứ tự chi phí của $\Pi^{+}$ (T3); (6) `lp_paths: false` cho đúng tập D2 cũ từng bit; (7) LP theo đường trên $\Pi^{+}$ bằng cận dưới LP (T2) trên vài mạng nhỏ |
 
 Không sửa: `evaluate`, các thuật toán trong `src/algorithms/`, bộ sinh sự kiện, file kịch bản.
