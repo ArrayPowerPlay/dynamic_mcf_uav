@@ -537,6 +537,15 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
   - `data/initial/rho0.8/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
 - **Kiểm chứng tính tất định:** Thử nghiệm chạy lại với `--force` trên các mẫu mạng thuộc các rho và dataset khác nhau; mã băm SHA-256 hoàn toàn trùng khớp từng byte (byte-for-byte identical).
 
+## 47. Cập nhật 2026-11-17: GA chỉ dừng theo `time_limit` (bỏ dừng sớm của mục 44)
+
+- **Chốt (theo yêu cầu của bạn):** GA chỉ có một điều kiện dừng là hết `time_limit`, giống mục 37 ("ngân sách chỉ theo thời gian"). Bỏ `stall_generations` (dừng sau 100 thế hệ không cải thiện) và trạng thái `no_new_offspring` (dừng khi một thế hệ không có chromosome mới) mà mục 44 đã thêm.
+- **Lý do:** hai điều kiện đó là một điều kiện dừng thứ hai ngoài ngân sách thời gian. Chúng làm GA dừng sớm trên mạng nhỏ, nên GA không dùng hết 30 s như các thuật toán tìm kiếm khác, và có thể dừng khi đang kẹt tạm thời. `ALGORITHM_COMPARISON.md` mục 73 vốn đã nói "GA chạy đến hết ngân sách thời gian".
+- **Đã làm:** `ga_base.py` bỏ hai điều kiện và thông báo lỗi khi `time_limit` là `None` (GA không có cách dừng khác); `configs/ga.yaml` bỏ `stall_generations`; test dừng sớm đổi thành `test_stops_only_on_time_limit` (cả B3 và WIR-GA); sửa `BASELINE.md` mục 5.4, `HYPERPARAMETERS.md`, `WORKS.md`, `TASKS.md` (D35 chỉ còn ý "sửa khả thi từng cá thể").
+- **Giữ nguyên:** quy tắc ân hạn (cá thể greedy đầu tiên luôn được dựng và chấm dù vượt `time_limit`), vì thiếu nó GA có thể không trả về lời giải nào khi `time_limit` cực ngắn. Đây là ngoại lệ duy nhất còn lại và rất nhỏ (vài chục ms).
+- **D35 đã chốt (2026-11-17, theo bạn):** mọi GA sửa khả thi từng cá thể trước khi chấm, thay cho luật Deb của bản GA cũ. Lý do: chỉ số chính đòi `overload = 0`, B1, B2 và MILP luôn trả lời giải hợp lệ, và cách sửa tránh lỗi R1 (GA trả lời giải quá tải; geant: 5/20 sự kiện quá tải trước khi sửa, 0/20 sau). Giá: mỗi lần chấm tốn thêm thời gian sửa nên chấm được ít cá thể hơn, quần thể kém đa dạng hơn; B3 và WIR-GA cùng chịu nên so sánh vẫn công bằng. Đã xóa D35 khỏi `TASKS.md`.
+- **Hệ quả:** mục 44 phần "dừng sớm", "tự dừng sớm" và số liệu chạy thử về dừng sớm không còn hiệu lực (giữ làm lịch sử). Khi mọi con đã gặp, vòng lặp vẫn chạy đến hết giờ (tra bộ nhớ đệm rất rẻ).
+
 ## 48. Cập nhật 2026-11-17: B4 `milp_old` cài lại trên lớp `Algorithm`
 
 - **Đã làm:** `src/algorithms/milp_old.py` (tên đăng ký `milp_old`, B4), `configs/milp_old.yaml` (không có tham số riêng), `tests/test_milp_old.py` (12 test), thêm `milp_old` vào `configs/experiments.yaml`. Tác giả: nhánh `feat/milp-on-algorithm`; sửa cho khớp tài liệu ở lần duyệt PR #6 (xem dưới).
@@ -571,3 +580,28 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
   5. Tài liệu đặt ở `docs/` (phẳng) chuyển vào `docs/methods/` (`WIR_GA.md`, `PATH_PROPOSAL.md`), cập nhật cho khớp bản cài và đã sửa đường dẫn cũ. `PATH_PROPOSAL.md` là đề xuất riêng (thêm đường LP vào tập đường), chưa chốt, không phải một phần của WIR-GA: ghi thành `TASKS.md` D37.
 - **Chạy thử** (chỉ để kiểm tra chạy được: geant, mức nặng, 1 seed, `time_limit` 5 s, `repair`, `ga_scratch`, `wir_ga`, S₀ bằng MILP): trung bình `objective` 10 sự kiện: B2 1,38e6; B3 1,93e6; WIR-GA 1,09e6; WIR-GA không tệ hơn B2 ở mọi sự kiện đã xem và có lời giải khả thi đầu tiên sau khoảng 0,01–0,1 s. Một seed, chưa chỉnh, chưa kết luận.
 - **Chưa làm:** lưới chỉnh riêng 3 × 3, ablation, thí nghiệm chính (I14, D36); delta evaluation.
+
+## 51. Cập nhật 2026-11-17: D36 chốt, B3 và WIR-GA khác nhau ở đâu
+
+- **Chốt (theo bạn):** giữ cả ba thành phần W, I, R của WIR-GA và bộ nhớ giữa các sự kiện, lưới chỉnh riêng 3 × 3; delta evaluation không làm (chạm `evaluate` chung, phải cho B3 dùng; mở lại nếu thiếu thời gian chạy).
+- **Cách hiểu "quần thể đầu":** mọi thuật toán xuất phát từ **cùng một S₀** (MILP, tính một lần). Từ sự kiện 1, B3 dựng quần thể lại từ đầu (greedy + ngẫu nhiên, bỏ qua lời giải cũ); WIR-GA dựng quanh lời giải cũ đã sửa. Nhánh "không có lời giải cũ" của WIR-GA (quần thể kiểu B3) chỉ chạy trong test, bộ chạy không gọi.
+- **Sửa mâu thuẫn tài liệu:** `BASELINE.md` mục 5.6 từng ghi B3 và WIR-GA dùng "cùng toán tử" và chỉ khác quần thể đầu và tập đường; điều này không còn đúng vì WIR-GA có thêm đột biến tập trung (I) và bước sửa ưu tiên đuổi luồng vừa đổi gen. Mục 5.6 viết lại; phần nào có ích đọc từ ablation (`WIR_GA.md` mục 8), tắt hết thì WIR-GA là B3 (có test).
+- **Docs sửa:** `BASELINE.md` mục 5.6, `WIR_GA.md` (trạng thái, mục 11), `TASKS.md` (xóa D36).
+
+## 52. Cập nhật 2026-11-17: D37 chốt làm biến thể, đường LP vào tập đường
+
+- **Chốt (theo bạn):** áp dụng biến thể $\Pi^{+}$ = Yen ∪ đường LP (đề xuất `PATH_PROPOSAL.md` của thành viên 1) **như một biến thể mặc định tắt**, đo bước 1 trước. D2 vẫn là tập đường của thí nghiệm chính; không đổi mô hình bài toán.
+- **Lý do:** Yen bỏ qua dung lượng (ở mạng chật cả 10 đường có thể qua cùng cạnh đầy) và không đổi sau `congestion`; đường LP biết dung lượng và đổi theo sự kiện. Với $\Pi^{+}$, gap MILP so với cận dưới LP chỉ còn do không tách luồng. Rủi ro: LP vừa là cận dưới vừa là nguồn đường nên gap nhìn nhỏ hơn một phần (ghi ở `LIMITATIONS.md` P6); tập lớn hơn có thể làm GA chậm hơn; phải tính lại S₀ cho biến thể (cận trên 60 s mỗi mạng, đo thật 0,2–4,9 s ở mạng nhỏ và vừa).
+- **Tiêu chí đưa vào độ nhạy:** gap MILP hoặc số luồng bị bỏ giảm rõ ở mạng chật, thời gian thêm nhỏ, GA không tệ hơn rõ rệt cùng ngân sách. Không thêm vào lưới độ nhạy 8 biến thể cho tới khi có số đo.
+- **Docs sửa:** phương pháp chi tiết ở `docs/methods/PATH_REPRESENTATION.md` mục 9 (bản chính thức); `PATH_PROPOSAL.md` (trạng thái, giữ lập luận, độ phức tạp, code, kế hoạch đo); `HYPERPARAMETERS.md` (`lp_paths`, `lp_min_flow`); `LIMITATIONS.md` (P6); `DATA_LAYOUT.md` B.6 (thư mục S₀ `rho<ρ>_lp`); `docs/README.md`; `CLAUDE.md` mục 3; `TASKS.md` (xóa D37, thêm I27 cài đặt và V16 đo).
+- **Chưa làm:** toàn bộ code (I27) và phép đo (V16).
+
+## 53. Cập nhật 2026-11-17: D37 đổi, đường LP làm tập đường chính (thay D2)
+
+- **Chốt (theo bạn):** tập đường của thí nghiệm chính là **Yen ∪ đường LP** (mục 52 chỉ chốt làm biến thể mặc định tắt; mục này thay bằng "chính"). D2 đổi: nền Yen $K=10$ vẫn có, nhưng cộng thêm đường mà lời giải LP dùng (cách dựng ở `PATH_REPRESENTATION.md` mục 9). Quy tắc D32 (đường cũ chỉ cho thuật toán dùng lời giải cũ) và D21 (Yen cập nhật tăng dần) giữ nguyên; phần LP tính lại ở mọi sự kiện.
+- **Lý do:** như mục 52 (Yen bỏ qua dung lượng và không đổi sau `congestion`; với $\Pi^{+}$ gap MILP so với LP chỉ còn do không tách luồng).
+- **Hệ quả bạn đã biết (ghi lại):** (1) chưa có số đo nào trước khi đổi; bước 1 chạy sau khi cài như kiểm tra hợp lý (V16); (2) phải tính lại S₀ trên tập mới (`data/initial/rho<ρ>_lp/`, tối đa khoảng 1,9 giờ máy, thực tế ít hơn nhiều) rồi tuning GA rồi thí nghiệm chính; kết quả cũ trên Yen thuần không dùng cho bảng chính; (3) file kịch bản không đổi (sự kiện chọn theo tải LP, không theo tập đường); (4) rủi ro chưa đo: LP và phân rã ở mạng rất lớn, GA hội tụ chậm hơn trên tập lớn.
+- **Đã sửa docs:** `PATH_REPRESENTATION.md` (đầu file và mục 9), `PATH_PROPOSAL.md` (trạng thái), `HYPERPARAMETERS.md` (`lp_paths` mặc định `true`), `LIMITATIONS.md` (P1, P6), `DATA_LAYOUT.md` B.6, `CLAUDE.md` mục 3, `README.md`, `ALGORITHM_GUIDE.md`, `TASKS.md` (I27 chặn mọi thứ phía sau, V16 thành kiểm tra hợp lý, thêm D38).
+- **Chờ bạn chốt (D38):** có thêm biến thể "Yen thuần" vào độ nhạy hay không.
+- **Chưa làm:** toàn bộ code (I27).
+

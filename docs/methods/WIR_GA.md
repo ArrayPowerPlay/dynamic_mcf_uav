@@ -1,6 +1,6 @@
 # Thuật toán đề xuất: WIR-GA
 
-**Trạng thái:** Đề xuất viết ngày 2026-11-14 (thành viên 1). **Đã cài** trên khung GA chung `ga_base.py` (2026-11-17, `DECISION_LOG.md` mục 50); chỉ mới chạy thử nhỏ, chưa chỉnh, chưa ablation. Code: `src/algorithms/wir_ga.py`, `configs/wir_ga.yaml`, test `tests/test_wir_ga.py`; vòng lặp, toán tử và tham số GA dùng chung với B3 nằm ở `src/algorithms/ga_base.py` và `configs/ga.yaml`. Những điểm còn chờ bạn chốt ở mục 11 (mục `TASKS.md` D36); mặc định đang cài có thể đổi bằng config.
+**Trạng thái:** Đề xuất viết ngày 2026-11-14 (thành viên 1). **Đã cài** trên khung GA chung `ga_base.py` (2026-11-17, `DECISION_LOG.md` mục 50); chỉ mới chạy thử nhỏ, chưa chỉnh, chưa ablation. Code: `src/algorithms/wir_ga.py`, `configs/wir_ga.yaml`, test `tests/test_wir_ga.py`; vòng lặp, toán tử và tham số GA dùng chung với B3 nằm ở `src/algorithms/ga_base.py` và `configs/ga.yaml`. Các điểm ở mục 11 **đã chốt 2026-11-17** (D36, `DECISION_LOG.md` mục 51); mặc định đang cài đổi được bằng config.
 
 **Tên gọi:** **WIR-GA = Warm-start, Impact-focused, Repair Genetic Algorithm.** Tên "WIR-GA" có từ đầu dự án nhưng chưa gắn nghĩa; cách đọc này đặt ngày 2026-11-14 để mỗi chữ cái ứng với một thành phần, mỗi thành phần tắt được riêng để làm ablation:
 
@@ -276,12 +276,10 @@ Hình nên có trong báo cáo: đường cong anytime (objective theo thời gi
 
 ---
 
-## 11. Cần bạn chốt
+## 11. Đã chốt (D36, 2026-11-17)
 
-Đã cài theo mặc định của đề xuất (`TASKS.md` D36); đổi được bằng config.
-
-1. ~~Tên gọi~~ — đã chốt 2026-11-14: Warm-start, Impact-focused, Repair.
-2. **Ba thành phần W, I, R** như trên có được không; có muốn bỏ bớt (ví dụ bỏ bộ nhớ giữa các sự kiện, `memory_frac = 0`) không. Bộ nhớ đã cài dưới dạng trạng thái của đối tượng thuật toán trong chuỗi sự kiện (mục 3.4).
-3. **Sửa khả thi từng cá thể**: đã thành quy tắc chung cho mọi GA (D35), nên không còn là điểm riêng của WIR-GA; phần riêng là `prefer_changed`.
-4. **Delta evaluation** (mục 5): chưa làm; nếu làm thì có đồng ý cho cả B3 dùng.
-5. **Lưới chỉnh riêng** 9 cấu hình (`impact_weight` × `memory_frac`) có được không.
+1. ~~Tên gọi~~ — Warm-start, Impact-focused, Repair.
+2. **Giữ cả ba thành phần W, I, R** và bộ nhớ giữa các sự kiện (lưu trên đối tượng thuật toán, mục 3.4). B3 và WIR-GA khác nhau ở quần thể đầu sau mỗi sự kiện, tập đường (D32) và các cơ chế I, `prefer_changed`; mọi thuật toán xuất phát từ cùng S₀. Phần nào có ích đọc từ ablation (mục 8). Xem `BASELINE.md` mục 5.6.
+3. **Sửa khả thi từng cá thể** là quy tắc chung của mọi GA (D35, đã chốt); phần riêng của WIR-GA là `prefer_changed`.
+4. **Delta evaluation** (mục 5): không làm. Nó chạm `evaluate` chung và phải cho cả B3 dùng; mở lại nếu thiếu thời gian chạy.
+5. **Lưới chỉnh riêng** 9 cấu hình (`impact_weight` × `memory_frac`), chạy sau khi chỉnh B3.

@@ -21,12 +21,12 @@ Fitness: the `objective` of the shared evaluate(), obtained through `self.score`
 already seen are cached (keyed before repair) and not scored again.
 
 Loop: tournament selection, uniform crossover, per-gene mutation to a cheap-biased candidate (or a drop),
-elitism. Stops when the time limit is reached (status "time_limit"), when the best objective has not improved
-for `stall_generations` generations ("stalled"), or when a generation brings no unseen chromosome
-("no_new_offspring"). Grace rule: the first chromosome of the initial population is always built and scored,
-even if that alone takes longer than `time_limit` (one answer is always returned, as with MILP's greedy
-fallback); nothing else runs after the deadline. The early stops make small networks finish early; a run cut by the time limit depends on
-machine speed, so it is reproducible only up to the number of generations reached. Randomness: self.rng only.
+elitism. The only stop is the time limit (status "time_limit", DECISION_LOG section 47): no stagnation or
+"no new offspring" rule, so every GA uses the whole budget like the other time-limited algorithms. Grace rule:
+the first chromosome of the initial population is always built and scored, even if that alone takes longer than
+`time_limit` (one answer is always returned, as with MILP's greedy fallback); nothing else runs after the
+deadline. A run cut by the time limit depends on machine speed, so it is reproducible only up to the number of
+generations reached. Randomness: self.rng only.
 
 Config: configs/ga.yaml (shared by every subclass); fit_tol from configs/greedy.yaml, evict_rule from
 configs/repair.yaml (one source each, as in B2).
@@ -152,13 +152,12 @@ class GeneticAlgorithm(Algorithm):
 
     def _solve(self, network: Network, demands: list[Demand], old_solution: Solution | None,
                time_limit: float | None, params: EvalParams, candidates: CandidateSet) -> Solution:
-        """Evolve until the time limit, stagnation or no new offspring; return the best chromosome scored."""
+        """Evolve until the time limit; return the best chromosome scored."""
         c = self.config
-        self.deadline = math.inf if time_limit is None else time.perf_counter() + time_limit
+        if time_limit is None:
+            raise ValueError("time_limit is required: the GA stops only when the time limit is reached")
+        self.deadline = time.perf_counter() + time_limit
         self.params = params
-        stall_limit = c["stall_generations"]
-        if math.isinf(self.deadline) and stall_limit is None:
-            raise ValueError("set time_limit or stall_generations: with neither the GA never stops")
         counts = candidates.counts()
         n_dem, pop_size = len(demands), c["pop_size"]
         if n_dem == 0:
@@ -173,8 +172,8 @@ class GeneticAlgorithm(Algorithm):
         def out_of_time() -> bool:
             return time.perf_counter() >= self.deadline
 
-        def fitness(genes: np.ndarray, changed: np.ndarray | None = None) -> tuple[np.ndarray, float, bool]:
-            """(repaired genes, objective, was_new); only an unseen chromosome is repaired and scored.
+        def fitness(genes: np.ndarray, changed: np.ndarray | None = None) -> tuple[np.ndarray, float]:
+            """(repaired genes, objective); only an unseen chromosome is repaired and scored.
 
             `changed` marks the genes a child changed with respect to its first parent (evicted first if
             `prefer_changed`).
@@ -182,7 +181,7 @@ class GeneticAlgorithm(Algorithm):
             nonlocal best_obj, best_genes
             key = hashlib.blake2b(genes.tobytes(), digest_size=16).digest()
             if key in cache:
-                return (*cache[key], False)
+                return cache[key]
             prefer = set(np.flatnonzero(changed).tolist()) if self.prefer_changed and changed is not None else None
             sol = repair_solution(network, demands, decode(genes, candidates, counts), candidates, self.fit_tol,
                                   self.evict_rule, prefer)
@@ -191,7 +190,7 @@ class GeneticAlgorithm(Algorithm):
             cache[key] = (fixed, obj)
             if obj < best_obj:
                 best_obj, best_genes = obj, fixed
-            return fixed, obj, True
+            return fixed, obj
 
         # initial population: the subclass's rows, topped up with random ones while time is left
         first = np.asarray(self.initial_population(network, demands, old_solution, candidates, counts),
@@ -202,7 +201,7 @@ class GeneticAlgorithm(Algorithm):
         for i in range(len(pop)):
             if i > 0 and out_of_time():  # the first (most promising) row is always scored: one answer is needed
                 break
-            pop[i], obj[i], _ = fitness(pop[i])
+            pop[i], obj[i] = fitness(pop[i])
         n_gen = 0
         self.status = "time_limit"
         if len(pop) < pop_size:  # out of time before the population was complete: no generation can run
@@ -212,7 +211,6 @@ class GeneticAlgorithm(Algorithm):
 
         n_elite, n_child = c["n_elite"], pop_size - c["n_elite"]
         p_mut = self.mutation_rates(n_dem)
-        stall = 0
         while not out_of_time():
             elite = np.argsort(obj, kind="stable")[:n_elite]
             # tournament selection: two parents per child, the lower objective wins
@@ -227,25 +225,14 @@ class GeneticAlgorithm(Algorithm):
             mut = self.rng.random((n_child, n_dem)) < p_mut
             fresh = self.fresh_genes((n_child, n_dem), counts, order)
             child = np.where(mut, fresh, child)
-            before = best_obj
-            c_obj, n_new = np.full(n_child, math.inf), 0
+            c_obj = np.full(n_child, math.inf)
             for i in range(n_child):
                 if out_of_time():
                     break
-                child[i], c_obj[i], new = fitness(child[i], child[i] != pa[i])
-                n_new += new
+                child[i], c_obj[i] = fitness(child[i], child[i] != pa[i])
             pop = np.vstack([pop[elite], child])
             obj = np.concatenate([obj[elite], c_obj])
             n_gen += 1
-            stall = 0 if best_obj < before else stall + 1
-            if out_of_time():
-                break
-            if n_new == 0:
-                self.status = "no_new_offspring"  # every child was seen before: nothing new was sampled
-                break
-            if stall_limit is not None and stall >= stall_limit:
-                self.status = "stalled"
-                break
 
         self.meta.update({"generations": n_gen, "cache_size": len(cache)})
         self.finish_population(pop, obj, candidates, counts)

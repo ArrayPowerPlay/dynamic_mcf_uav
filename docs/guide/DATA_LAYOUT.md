@@ -260,6 +260,7 @@ data/initial/
       abilene.json                         # S₀ của mạng abilene ở rho = 0.4
       brain@K1000.json                     # scalability: mỗi mức K là một "mạng" riêng
   rho0.4_k5/ ...                           # biến thể k_paths khác mặc định có thư mục riêng (quyết định H4)
+  rho0.4_lp/ ...                           # S₀ tính trên Yen ∪ LP (D37, chưa cài): thư mục S₀ của thí nghiệm chính khi I27 xong; rho0.4/ là S₀ trên Yen thuần (cũ)
 ```
 
 - **Khóa của một file** là (ρ, mạng) và `k_paths` khi khác mặc định (10). Không phụ thuộc mức nặng/nhẹ hay seed, vì S₀ tính trước mọi sự kiện.
