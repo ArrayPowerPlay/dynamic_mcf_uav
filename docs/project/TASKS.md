@@ -16,6 +16,8 @@ Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn th
 | # | Việc | Ghi chú |
 |---|---|---|
 | D35 | **Xác nhận hai lựa chọn tự đặt khi cài khung GA và B3** (2026-11-15): (1) mọi GA sửa khả thi từng cá thể trước khi chấm (đuổi luồng khỏi cạnh quá tải rồi xếp lại bằng greedy, như B2), thay cho luật Deb của bản GA cũ; (2) GA dừng sớm sau `stall_generations` = 100 thế hệ không cải thiện | Lý do và số chạy thử: `DECISION_LOG.md` mục 44; mô tả: `BASELINE.md` mục 5.2, 5.4. Đổi so với câu cũ "B3 không có bước sửa riêng" |
+| D36 | **Xác nhận WIR-GA** (`WIR_GA.md` mục 11): giữ cả ba thành phần W, I, R và bộ nhớ giữa các sự kiện (lưu trên đối tượng thuật toán); lưới chỉnh riêng 3 × 3; delta evaluation (chưa làm) | Đã cài theo mặc định của đề xuất, đổi được bằng `configs/wir_ga.yaml` |
+| D37 | **Đề xuất thêm đường LP vào tập đường ứng viên** (`docs/methods/PATH_PROPOSAL.md`, của thành viên 1, 2026-11-10): chưa chốt, chưa cài, chưa đo; không thay D2 cho tới khi có số đo | Cần bạn quyết có đo thử hay không |
 
 D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
 
@@ -56,7 +58,7 @@ D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các v
 | I25 | **Runner cho thí nghiệm độ nhạy** (ρ, `lam_mult`, `k_paths`): mỗi biến thể phải áp đúng tham số của nó rồi mới ghi nhãn `variant`/`variant_params` | CLI `run_experiment.py` cố ý chưa nhận biến thể (`DECISION_LOG.md` mục 45); `run_experiment()` đã có sẵn tầng biến thể và `k_paths` dùng chung cho S₀ và tập đường |
 | I26 | S₀: kiểm tra cả `instance_seed` khi đọc file (`src/experiments/initial.py`) | Chỉ lệch khi đặt `num_demands` (chọn tập con luồng theo seed); mặc định `null` nên chưa ảnh hưởng. Việc của P4 |
 | I24 | Khi cài MILP từ đầu, B3 (giữ mặc định `uses_old_solution = False`) và B4, B5, WIR-GA (đặt `uses_old_solution = True`) theo D32 | Đã chốt 2026-11-14 (`DECISION_LOG.md` mục 36). Cờ, `solve()` và bộ chạy đã sửa; B1 (không dùng), B2 (dùng) và B3 (`ga_scratch`, không dùng, 2026-11-15) và B4 (`milp_old`, dùng, 2026-11-17) đã đúng. Chưa chạy lại thí nghiệm cũ |
-| I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
+| I14 | Thuật toán đề xuất WIR-GA: còn chỉnh lưới riêng 3 × 3, ablation, thí nghiệm chính | **Đã cài 2026-11-17** (`wir_ga.py`, `WIR_GA.md`, `DECISION_LOG.md` mục 50); chưa chạy thí nghiệm nào ngoài chạy thử nhỏ |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |
 | I18 | Cài baseline B5 (sửa rồi leo đồi), mô tả ở `docs/methods/BASELINE.md` mục 7 | Bạn đồng ý 2026-11-05 (D17); cài ở phiên khác. Điểm xuất phát (nghiệm B2) dựng bằng `repair.keep_old` + `repair.route_unrouted`; bước gỡ rồi đặt lại một luồng dùng `greedy.greedy_route(order=[k], base=...)` |

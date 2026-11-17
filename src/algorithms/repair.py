@@ -17,6 +17,7 @@ the greedy baseline's config (configs/greedy.yaml), so both use one value.
 """
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from ..core.candidates import CandidateSet
@@ -29,7 +30,8 @@ from .greedy import Greedy, greedy_route
 EVICT_RULES = ("largest", "smallest_sufficient", "most_edges", "most_edges_sufficient")
 
 
-def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: str) -> list[int]:
+def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: str,
+                     prefer: Collection[int] | None = None) -> list[int]:
     """Set flows in `kept` to None until no edge carries more than its capacity; returns the evicted indices.
 
     The threshold is the capacity itself (what evaluate checks), not the fit_tol margin used for new
@@ -41,7 +43,9 @@ def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: 
       smallest_sufficient    the smallest flow that alone removes the excess, else the largest;
       most_edges             the flow crossing the most overloaded edges, then the largest;
       most_edges_sufficient  the flow crossing the most overloaded edges, then as smallest_sufficient.
-    Remaining ties go to the lowest demand index. `kept` is modified in place.
+    Remaining ties go to the lowest demand index. With `prefer` (used by WIR-GA: the flows whose gene just
+    changed), flows in it leave first and `rule` only breaks ties inside each group; None keeps the plain rule.
+    `kept` is modified in place.
     """
     if rule not in EVICT_RULES:
         raise ValueError(f"evict rule must be one of {EVICT_RULES}, got {rule!r}")
@@ -53,12 +57,15 @@ def evict_overloaded(network: Network, demands: list[Demand], kept: list, rule: 
             load[e] += demands[k].value
             users.setdefault(e, set()).add(k)
 
-    def key(j: int, excess: float) -> tuple:
+    def base_key(j: int, excess: float) -> tuple:
         v = demands[j].value
         size = (-v, j) if rule in ("largest", "most_edges") else ((0, v, j) if v >= excess else (1, -v, j))
         if rule.startswith("most_edges"):
             return (-sum(load[f] > cap[f] for f in kept[j]), *size)
         return size
+
+    def key(j: int, excess: float) -> tuple:
+        return base_key(j, excess) if prefer is None else (j not in prefer, *base_key(j, excess))
 
     evicted: list[int] = []
     for e in sorted((e for e in users if load[e] > cap[e]), key=lambda e: (cap[e] - load[e], e)):
