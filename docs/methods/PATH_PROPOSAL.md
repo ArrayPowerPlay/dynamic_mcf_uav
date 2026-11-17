@@ -1,8 +1,8 @@
 # Đề xuất: bổ sung đường LP vào tập đường ứng viên (Yen ∪ LP)
 
-**Trạng thái:** **Đã chốt 2026-11-17 làm một biến thể** (D37, `DECISION_LOG.md` mục 52): cài với `lp_paths: false` mặc định, đo bước 1 trước (mục 8), D2 vẫn là tập đường của thí nghiệm chính cho tới khi số đo đạt tiêu chí. Chưa cài, chưa đo. Phiên bản ngắn của phương pháp, dùng làm tài liệu chính thức: `PATH_REPRESENTATION.md` mục 9; file này giữ lập luận, độ phức tạp, danh sách code và kế hoạch đo. Đề xuất gốc viết ngày 2026-11-10 (yuh3705).
+**Trạng thái:** **Đã chốt 2026-11-17 làm tập đường chính** (D37, `DECISION_LOG.md` mục 52, 53): thay Yen thuần của D2 khi code I27 xong; `lp_paths: false` giữ lại làm biến thể Yen thuần để so sánh. Chưa cài, chưa đo. Phương pháp chính thức: `PATH_REPRESENTATION.md` mục 9; file này giữ lập luận, độ phức tạp, danh sách code và kế hoạch đo (mục 8 nay là kiểm tra hợp lý sau khi cài, không còn là điều kiện quyết định). Đề xuất gốc viết ngày 2026-11-10 (yuh3705).
 
-**Không thay D2.** Đề xuất này thêm một **biến thể** của tập đường, bật/tắt bằng cấu hình (mặc định tắt). D2 (Yen $K=10$ + đường cũ cho thuật toán dùng lời giải cũ, D32; `docs/methods/PATH_REPRESENTATION.md`) vẫn là tập đường của thí nghiệm chính cho tới khi có số đo và bạn quyết định khác.
+**Ban đầu đề xuất này chỉ thêm một biến thể (mặc định tắt); từ 2026-11-17 nó là tập chính. D2 (Yen $K=10$ + đường cũ cho thuật toán dùng lời giải cũ, D32; `docs/methods/PATH_REPRESENTATION.md`) vẫn là tập đường của thí nghiệm chính cho tới khi có số đo và bạn quyết định khác.
 
 ## 1. Tóm tắt
 

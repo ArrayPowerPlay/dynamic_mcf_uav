@@ -13,7 +13,13 @@ Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn th
 
 ## 1. Cần bạn chốt
 
-Hiện không có việc nào đang chờ bạn chốt ngay (D35, D36, D37 đã chốt 2026-11-17, `DECISION_LOG.md` mục 44, 51, 52). D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
+D35, D36, D37 đã chốt 2026-11-17 (`DECISION_LOG.md` mục 44, 51, 52, 53). D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25).
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| D38 | **Thêm biến thể "Yen thuần" (`lp_paths: false`) vào thí nghiệm độ nhạy?** Hiện độ nhạy có 8 biến thể (gốc, ρ 0,6 và 0,8, λ 0 / 0,5 / 2, `k_paths` 5 / 20); thêm 1 là 9, tốn thêm khoảng 1/8 giờ máy của phần độ nhạy | Lợi: cho báo cáo một phép so Yen thuần với Yen ∪ LP trên cùng thuật toán. S₀ của biến thể này đã có sẵn ở `data/initial/rho0.4/` |
+
+Còn các việc "chốt sau" dưới đây.
 
 **Chốt sau** (bạn quyết định 2026-11-05):
 
@@ -39,7 +45,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D35, D36, D37 đã 
 | V10 | Thí nghiệm riêng về "UAV tự ngắt" (nếu cần thêm bằng chứng) | Chỉ 5/26 mạng SNDlib và không mạng REPETITA nào có loại sự kiện này |
 | V11 | Vì sao `Roedunet#2` ghi 1560 luồng trong `configs/network_split.yaml` nhưng chỉ còn 1524 sau `build_instance` | Chưa tìm hiểu (hoãn 2026-11-05). Có thể do bước làm sạch bỏ luồng; kiểm tra xem các mạng khác có lệch số luồng không |
 | V14 | **Đo khi chạy 7 tiến trình mỗi máy (giả định 8 lõi):** (a) thời gian một kịch bản chạy một mình so với lúc đầy tải, có lệch không; (b) RAM trên mạng lớn ($K \ge 1000$). Số lõi thật của 5 máy khác nhau | Cần trước khi chạy full; kèm V13 |
-| V16 | **Đo bước 1 của biến thể đường LP** (`PATH_REPRESENTATION.md` mục 9, D37): trên 2–3 mạng SNDlib chật (ρ cao), 1–3 seed, mọi sự kiện: số đường LP thêm cho mỗi luồng (trung bình, lớn nhất, tỉ lệ luồng có đường mới), thời gian LP + phân rã so với Yen, kiểm tra LP theo đường trên tập mới bằng cận dưới LP | Chưa cần thuật toán nào, chỉ cần I27 xong. Kết quả quyết định có đưa biến thể vào độ nhạy hay không (tiêu chí ở `PATH_PROPOSAL.md` mục 8) |
+| V16 | **Kiểm tra hợp lý tập Yen ∪ LP sau khi cài** (`PATH_REPRESENTATION.md` mục 9): trên 2–3 mạng SNDlib chật (ρ cao), 1–3 seed, mọi sự kiện: số đường LP thêm cho mỗi luồng, thời gian LP + phân rã so với Yen (kể cả mạng lớn), LP theo đường trên tập mới bằng cận dưới LP; chạy thử MILP, B2, B3, WIR-GA xem GA có chậm rõ rệt không | Không còn là điều kiện quyết định; nếu số đo bất thường thì mở lại D37 |
 | V15 | **`path_set_time` của sự kiện `congestion` lớn bất thường** | Thấy khi chạy thử B1, B2 2026-11-11 (abilene, medium, seed 0): khoảng 3,6–4,7 s với `congestion` so với khoảng 0,015 s với `link_failure`. Cột này đo `update_candidates` trong `run.py`, không thuộc thuật toán. Chưa điều tra |
 
 ## 3. Cần cài đặt
@@ -53,7 +59,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D35, D36, D37 đã 
 | I25 | **Runner cho thí nghiệm độ nhạy** (ρ, `lam_mult`, `k_paths`): mỗi biến thể phải áp đúng tham số của nó rồi mới ghi nhãn `variant`/`variant_params` | CLI `run_experiment.py` cố ý chưa nhận biến thể (`DECISION_LOG.md` mục 45); `run_experiment()` đã có sẵn tầng biến thể và `k_paths` dùng chung cho S₀ và tập đường |
 | I26 | S₀: kiểm tra cả `instance_seed` khi đọc file (`src/experiments/initial.py`) | Chỉ lệch khi đặt `num_demands` (chọn tập con luồng theo seed); mặc định `null` nên chưa ảnh hưởng. Việc của P4 |
 | I24 | Khi cài MILP từ đầu, B3 (giữ mặc định `uses_old_solution = False`) và B4, B5, WIR-GA (đặt `uses_old_solution = True`) theo D32 | Đã chốt 2026-11-14 (`DECISION_LOG.md` mục 36). Cờ, `solve()` và bộ chạy đã sửa; B1 (không dùng), B2 (dùng) và B3 (`ga_scratch`, không dùng, 2026-11-15) và B4 (`milp_old`, dùng, 2026-11-17) đã đúng. Chưa chạy lại thí nghiệm cũ |
-| I27 | **Cài biến thể đường LP** (D37, chốt 2026-11-17): `src/core/lp.py` trả luồng theo cạnh, `src/core/lp_paths.py` phân rã, `build_candidates(..., lp_paths=...)`, `configs/candidates.yaml: lp_paths: false`, thư mục S₀ riêng `rho<ρ>_lp`, cột `lp_path_time`, test | Danh sách file và test: `PATH_PROPOSAL.md` mục 7. Mặc định tắt, D2 không đổi. Chạm `candidates.py`, `lp.py` nên cần người điều phối duyệt |
+| I27 | **Cài tập đường Yen ∪ LP làm tập chính** (D37, chốt 2026-11-17): `src/core/lp.py` trả luồng theo cạnh, `src/core/lp_paths.py` phân rã, `build_candidates(..., lp_paths=...)`, `configs/candidates.yaml: lp_paths: true`, S₀ lưu ở `rho<ρ>_lp`, cột `lp_path_time`, test (kể cả `lp_paths: false` cho đúng tập D2 cũ) | **Chặn mọi thứ phía sau:** S₀ phải tính lại trên tập mới, rồi tuning GA, rồi thí nghiệm chính. Danh sách file và test: `PATH_PROPOSAL.md` mục 7. Chạm `candidates.py`, `lp.py` nên cần người điều phối duyệt |
 | I14 | Thuật toán đề xuất WIR-GA: còn chỉnh lưới riêng 3 × 3, ablation, thí nghiệm chính | **Đã cài 2026-11-17** (`wir_ga.py`, `WIR_GA.md`, `DECISION_LOG.md` mục 50); chưa chạy thí nghiệm nào ngoài chạy thử nhỏ |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |
