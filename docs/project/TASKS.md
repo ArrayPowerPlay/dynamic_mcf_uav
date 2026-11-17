@@ -9,17 +9,21 @@ Khác nhau giữa hai file:
 | `docs/project/TASKS.md` (file này) | Việc đang chờ: cần chốt, cần đo, cần cài |
 | `docs/project/DECISION_LOG.md` | Quyết định đã đưa ra và những gì đã làm, kèm lý do |
 
-Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-14 (D9 đã chốt ở mục 39; D11, D15, I24 bỏ chi tiết GA, mục 40); trước đó 2026-11-11 (B1, B2 cài lại trên lớp `Algorithm`; sửa V12, I18; thêm V15; xem `DECISION_LOG.md` mục 34); trước đó 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
+Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-15 (I19 xong và xóa, I23 phần lớn xong, D11 chốt, I12 có script: mục 45; thêm D35: lựa chọn tự đặt của khung GA và B3, mục 44); trước đó 2026-11-14 (D9 đã chốt ở mục 39; D11, D15, I24 bỏ chi tiết GA, mục 40); trước đó 2026-11-11 (B1, B2 cài lại trên lớp `Algorithm`; sửa V12, I18; thêm V15; xem `DECISION_LOG.md` mục 34); trước đó 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
 
 ## 1. Cần bạn chốt
 
-Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã chốt 2026-11-05, ghi ở `DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
+| # | Việc | Ghi chú |
+|---|---|---|
+| D35 | **Xác nhận hai lựa chọn tự đặt khi cài khung GA và B3** (2026-11-15): (1) mọi GA sửa khả thi từng cá thể trước khi chấm (đuổi luồng khỏi cạnh quá tải rồi xếp lại bằng greedy, như B2), thay cho luật Deb của bản GA cũ; (2) GA dừng sớm sau `stall_generations` = 100 thế hệ không cải thiện | Lý do và số chạy thử: `DECISION_LOG.md` mục 44; mô tả: `BASELINE.md` mục 5.2, 5.4. Đổi so với câu cũ "B3 không có bước sửa riêng" |
+
+D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
 
 **Chốt sau** (bạn quyết định 2026-11-05):
 
 | # | Việc | Khi nào chốt |
 |---|---|---|
-| D11 | **Lưới chỉnh GA** | tham số nào chỉnh và lưới giá trị do người code GA (P2) đề xuất (`HYPERPARAMETERS.md` mục 5.2). Ví dụ lưới 9 cấu hình × 11 mạng chỉnh (4 SNDlib + 7 Zoo, D31) × 5 seed × 10 sự kiện × 30 s tốn tối đa khoảng 41 giờ máy (27 cấu hình: khoảng 124 giờ) | Cùng lúc với I12. **Chốt 2026-11-09:** người code GA (P2) tự quyết dùng lưới 9 hay 27 cấu hình; không cần chờ bạn |
+| D11 | ~~**Lưới chỉnh GA**~~ **Đã chốt 2026-11-15** (người code GA): 9 cấu hình, `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4}, các tham số GA khác cố định (`configs/tuning.yaml`, `DECISION_LOG.md` mục 45) | Xong; xóa dòng này ở lần dọn sau |
 | D15 | **Xác nhận các lựa chọn tôi tự đặt khi cài baseline**: (1) greedy và MILP từ chối luồng vừa khít dung lượng (`fit_tol`); (2) B4 chọn lời giải theo luật Deb (khả thi trước) thay vì tăng hệ số phạt; (3) B2 thử định tuyến lại luồng đã bị bỏ ở bước trước; (4) B2 không đổi đường của luồng còn hợp lệ; (5) B4 chỉ có một dạng: MILP phạt đổi đường (`DECISION_LOG.md` mục 30, 33); (6) B4 trả lời giải tốt hơn giữa MILP và B2. Chi tiết: `DECISION_LOG.md` mục 6, 7, 9, 10 | Sau khi cài và chạy thử từng thuật toán |
 | D26 | **Hạn nộp thật và phân công P1–P4** (đề xuất mới 2026-11-08, mỗi người một thuật toán: P1 WIR-GA + mã hóa GA, P2 B3 + tuning/độ nhạy, P3 B2 + B5 + vận hành máy, P4 MILP/B4/LP + hạ tầng, thống kê, phần chung bài báo) | `WORKS.md` đang giả định hạn 29/11/2026 và phân công như trên; chưa được xác nhận | Họp nhóm đầu tuần 1 |
 | D27 | ~~Thứ tự các bước tuning~~ **Đã chốt 2026-11-09** (`DECISION_LOG.md` mục 33): bỏ bước kiểm tra ρ; pha tuning còn hai bước: (1) lưới GA ở ρ = 0,4 và λ = 1 × c̄ (sau I19), (2) tham số riêng của WIR-GA và B5. Độ nhạy chạy sau, không chỉnh lại | Xong; xóa dòng này ở lần dọn sau |
@@ -45,12 +49,13 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | Sau D11 (D10 đã chốt) |
-| I19 | Tính $\lambda$ theo $\bar c$ (chi phí trung bình một luồng của lời giải ban đầu) cho mỗi kịch bản | D12 chốt 2026-11-05 (`HYPERPARAMETERS.md` mục 2); cần trước thí nghiệm Pha 2 |
+| I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | **Script đã có 2026-11-15** (`scripts/tune_ga.py`, lưới ở `configs/tuning.yaml`: `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4}, D11 chốt 9 cấu hình). Còn: chạy đủ lưới (tối đa 33,4 giờ CPU, khoảng 4,8 giờ với 7 tiến trình), chép cấu hình thắng vào `configs/ga.yaml`, ghi vào `DECISION_LOG.md` |
 | I13 | `src/experiments/`: chạy 20 seed (D13), kiểm định thống kê, lưu CSV, vẽ hình | **Một phần cài 2026-11-07:** bộ chạy `src/experiments/run.py` + `scripts/run_experiment.py` + `configs/experiments.yaml` (chuỗi riêng mỗi thuật toán, tập đường cập nhật tăng dần, CSV có `path_set_time`, 1 test); chỉ mới chạy thử Abilene 1 seed (time_limit 3 s). Còn: kiểm định thống kê, vẽ hình, WIR-GA, B5, chạy đủ 20 seed. Ghi chú cũ: Mỗi thuật toán chạy chuỗi sự kiện của riêng nó (`PATH_REPRESENTATION.md` mục 7). Mỗi kịch bản chạy mỗi thuật toán một lần, seed thuật toán = chỉ số seed kịch bản (`DECISION_LOG.md` mục 25) |
 | I22 | Bộ chạy chia việc cho 5 máy **theo seed** (máy $m$ lấy các seed của mình trên mọi mạng, chia theo số tiến trình nếu máy khác nhau), mọi thuật toán của một kịch bản chạy cùng một máy, mỗi máy ghi CSV riêng rồi gộp, bỏ qua khóa (mạng, mức, seed, thuật toán) đã có để chạy tiếp được | Quyết định 2026-11-08 (`DECISION_LOG.md` mục 30); **chuyển sang P4 ở tuần 2** (hạn 17/11, mục 33) |
-| I23 | **Cài cấu trúc output đã chốt 2026-11-09** (`DECISION_LOG.md` mục 32; đặc tả `docs/guide/DATA_LAYOUT.md` mục B.5): thư mục `results/<thí nghiệm>/<run>/<biến thể>/...`, ba cột `experiment`/`variant`/`variant_params`, `run_meta.yaml`; lưu S₀ ra `data/initial/`; `--resume` (**`--resume` và `run_meta.yaml` tối thiểu đã cài 2026-11-16**, `DECISION_LOG.md` mục 44) | **Chuyển sang P2** (2026-11-09, mục 33); chạm `run.py`, `base.py` nên cần người điều phối duyệt thay đổi |
-| I24 | Khi cài MILP từ đầu, B3 (giữ mặc định `uses_old_solution = False`) và B4, B5, WIR-GA (đặt `uses_old_solution = True`) theo D32 | Đã chốt 2026-11-14 (`DECISION_LOG.md` mục 36). Cờ, `solve()` và bộ chạy đã sửa; B1 (không dùng) và B2 (dùng) đã đúng. Chưa chạy lại thí nghiệm cũ |
+| I23 | **Phần còn lại của cấu trúc output** (`DATA_LAYOUT.md` mục B.5) | Cấu trúc thư mục, `run_meta.yaml`, ba cột `experiment`/`variant`/`variant_params` đã cài 2026-11-15 (P2, `DECISION_LOG.md` mục 45); S₀ đã cài (P4, nhánh `feat/milp-on-algorithm`). `--resume` và ghi file qua tên tạm đã cài 2026-11-17 (P3, `DECISION_LOG.md` mục 49). I23 xong, xóa dòng này ở lần dọn sau |
+| I25 | **Runner cho thí nghiệm độ nhạy** (ρ, `lam_mult`, `k_paths`): mỗi biến thể phải áp đúng tham số của nó rồi mới ghi nhãn `variant`/`variant_params` | CLI `run_experiment.py` cố ý chưa nhận biến thể (`DECISION_LOG.md` mục 45); `run_experiment()` đã có sẵn tầng biến thể và `k_paths` dùng chung cho S₀ và tập đường |
+| I26 | S₀: kiểm tra cả `instance_seed` khi đọc file (`src/experiments/initial.py`) | Chỉ lệch khi đặt `num_demands` (chọn tập con luồng theo seed); mặc định `null` nên chưa ảnh hưởng. Việc của P4 |
+| I24 | Khi cài MILP từ đầu, B3 (giữ mặc định `uses_old_solution = False`) và B4, B5, WIR-GA (đặt `uses_old_solution = True`) theo D32 | Đã chốt 2026-11-14 (`DECISION_LOG.md` mục 36). Cờ, `solve()` và bộ chạy đã sửa; B1 (không dùng), B2 (dùng) và B3 (`ga_scratch`, không dùng, 2026-11-15) và B4 (`milp_old`, dùng, 2026-11-17) đã đúng. Chưa chạy lại thí nghiệm cũ |
 | I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |

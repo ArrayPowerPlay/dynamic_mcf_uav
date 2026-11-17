@@ -1,0 +1,9 @@
+# GA tuning grid (scripts/tune_ga.py, src/experiments/tuning.py; HYPERPARAMETERS.md section 5.2, D11)
+algorithm: ga_scratch     # B3; WIR-GA reuses the chosen values (HYPERPARAMETERS.md 5.3)
+grid:                     # swept keys of configs/ga.yaml; 3 x 3 = 9 configurations, every other GA parameter stays fixed
+  pop_size: [20, 50, 100]          # exploration (bigger) vs generations per second (smaller)
+  mutation_genes: [1.0, 2.0, 4.0]  # expected mutated genes per child: step size of the search
+severity: medium          # main level only (HYPERPARAMETERS.md 5.2 step 3)
+n_seeds: 5                # scenario seeds 0..4 per network
+first_seed: 0
+lam_mult: 1.0             # lambda = 1 x cbar during tuning (D27)

@@ -94,19 +94,19 @@ Thông thường bạn **không cần** làm việc này; runner lo. Chỉ dùng
 
 ### B.1 Cây thư mục
 
-Mỗi lần chạy `scripts/run_experiment.py` tạo **một thư mục mới**, bên trong mỗi kịch bản có **một file CSV**:
+Mỗi lần chạy `scripts/run_experiment.py` tạo **một thư mục mới** dưới `results/<thí nghiệm>/` (cài 2026-11-15, mục B.5), bên trong mỗi kịch bản có **một file CSV**:
 
 ```
 results/
-  <name>_<timestamp>/                      # một lần chạy, ví dụ main_20261109_120000
-    run_meta.yaml                          # lệnh chạy, commit git, bản chụp config (xem B.1b)
+  main/<name>_<timestamp>/                 # một lần chạy, ví dụ main/main_20261109_120000 (tuning, sensitivity: thêm tầng <biến thể>/)
+    run_meta.yaml                          # lệnh chạy, commit git, lam_mult, bản chụp mọi file configs/*.yaml
     <dataset>/
       <instance>/
         <mức>_seed<k>.csv                  # một kịch bản: mọi sự kiện × mọi thuật toán
         <mức>_seed<k>_trace.csv            # trace anytime đầy đủ của kịch bản đó (xem B.2b)
 ```
 
-Ví dụ: `results/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
+Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 
 | Thành phần | Ý nghĩa |
 |---|---|
@@ -115,25 +115,26 @@ Ví dụ: `results/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 | `<dataset>/<instance>/<mức>_seed<k>` | Đặt tên giống thư mục kịch bản (phần A), nhưng **không** có `rho<ρ>` và `<split>`. |
 
 **Quy tắc:**
-- Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ. Ngoại lệ duy nhất là `--resume` (mục B.1b): chạy tiếp trong thư mục cũ nhưng chỉ thêm file còn thiếu, không đụng file đã có.
+- Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ. Ngoại lệ duy nhất là `--resume` (mục B.1b): chạy tiếp trong thư mục cũ nhưng chỉ thêm file còn thiếu, không đụng file đã có. Gặp file đã có mà không dùng `--resume` thì dừng với lỗi trước khi chạy.
 - Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
-- Hiện cấu trúc này (không có tầng `main/` và biến thể) là bản đang chạy. Cấu trúc đã chốt cho main, tuning, sensitivity và scalability nằm ở mục B.5 và sẽ được cài.
+- Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15).
 - Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
 
-### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-16, đã cài)
+### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-17, đã cài)
 
 Khi một lần chạy bị ngắt (Ctrl+C, mất điện, lỗi giữa chừng), chạy lại **đúng lệnh cũ**, bỏ `--name`, thêm `--resume <thư mục run>`:
 
 ```
-python scripts/run_experiment.py --dataset sndlib --split test --n-seeds 20 --algorithms greedy repair        --resume results/main_20261109_120000
+python scripts/run_experiment.py --dataset sndlib --split test --n-seeds 20 --algorithms greedy repair \
+       --resume results/main/main_20261109_120000
 ```
 
-- Kịch bản nào đã có file CSV chính thì bỏ qua (in `done, skipped`); kịch bản còn thiếu chạy và ghi vào cùng thư mục. Có thể dùng `--resume` để mở rộng lưới (thêm seed, thêm mạng) miễn là cấu hình giống.
-- `run_meta.yaml` được ghi lúc tạo thư mục: `command`, `git_commit`, `git_dirty`, `experiments_config` (đã áp các cờ ghi đè như `--time-limit`, `--algorithms`), `events_config`. Khi chạy tiếp, runner so hai bản chụp config với config hiện tại (bỏ qua `results_dir`); **lệch thì dừng với lỗi**, vì ghép dòng của hai cấu hình vào một thư mục sẽ làm sai thống kê. Muốn đổi cấu hình thì mở lần chạy mới.
-- Mỗi lần chạy tiếp được nối vào danh sách `resumed` (giờ, lệnh, commit). Nếu commit khác lần đầu hoặc có thay đổi chưa commit thì chỉ in cảnh báo, không dừng.
-- Thư mục tạo trước ngày 2026-11-16 không có `run_meta.yaml` nên không chạy tiếp được.
-- **Giới hạn hiện tại:** S₀ chưa lưu ra file (mục B.6 chưa cài), nên khi chạy tiếp S₀ được tính lại bằng `initial_algorithm`. Với greedy thì giống hệt; với MILP có giới hạn thời gian thì S₀ có thể khác lần đầu nếu HiGHS dừng vì hết giờ. Khi B.6 được cài thì giới hạn này hết.
+- Kịch bản nào đã có file CSV chính thì bỏ qua (in `done, skipped`); kịch bản còn thiếu chạy và ghi vào cùng thư mục. Có thể dùng để mở rộng lưới (thêm seed, thêm mạng) miễn là cấu hình giống.
+- Khi chạy tiếp, bộ chạy so `run_meta.yaml` với hiện tại: `experiments_config` (đã áp các cờ ghi đè như `--time-limit`, `--algorithms`, `--lam-mult`; bỏ qua `results_dir`) và bản chụp từng file `configs/*.yaml`. **Lệch thì dừng với lỗi nêu tên khóa lệch**, vì ghép dòng của hai cấu hình vào một thư mục sẽ làm sai thống kê. Muốn đổi cấu hình thì mở lần chạy mới. Commit git khác chỉ in cảnh báo.
+- Mỗi lần chạy tiếp được nối vào danh sách `resumed` (giờ, lệnh, commit) trong `run_meta.yaml`.
+- Chỉ chạy tiếp được lần chạy `main` hoặc `scalability`; tuning và sensitivity (nhiều biến thể trong một thư mục) chưa hỗ trợ. Thư mục chạy trước 2026-11-15 không có `run_meta.yaml` đủ nên không chạy tiếp được.
+- S₀ đọc từ `data/initial/` (mục B.6), nên chạy tiếp xuất phát từ đúng cùng S₀ với lần đầu.
 
 ### B.2b File trace anytime (2026-11-14)
 
@@ -226,9 +227,9 @@ Khi tổng hợp, nhớ các điểm sau (chi tiết trong `docs/evaluation/EVAL
 - `t_feas` trống thì **giữ** dòng đó và tính là NR trong tỉ lệ đạt; đừng bỏ dòng.
 - Kịch bản có thể có ít hơn 10 sự kiện (thậm chí 0 ở mức nặng với ρ = 0,8); đừng giả định đủ 10.
 
-### B.5 Cấu trúc đã chốt cho các thí nghiệm (2026-11-09, **chưa cài**; P4 cài, xem `WORKS.md` mục 6)
+### B.5 Cấu trúc cho các thí nghiệm (chốt 2026-11-09; **đã cài 2026-11-15**, `--resume` cài 2026-11-17, `DECISION_LOG.md` mục 45, 49)
 
-Các mục B.1–B.4 mô tả cấu trúc **đang chạy**. Cấu trúc dưới đây là bản đã chốt sẽ thay thế; trước khi nó được cài thì cứ dùng B.1.
+Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và cờ `--experiment main|scalability` của `scripts/run_experiment.py`; tuning chạy bằng `scripts/tune_ga.py`. Tuning và sensitivity bắt buộc có biến thể kèm `variant_params`; tên biến thể phải là một tên thư mục (chữ, số, `. _ + -`), main và scalability không được có. Thêm biến thể vào một lần chạy có sẵn thì thí nghiệm phải trùng với `run_meta.yaml`. `k_paths` (nếu ghi đè) dùng chung cho S₀ và tập đường Yen của mọi sự kiện. **Sensitivity chưa có runner:** CLI chưa nhận biến thể, vì nhãn biến thể phải khớp đúng tham số thật đã chạy (ρ, `lam_mult`, `k_paths`). Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. **Chưa cài:** `--resume` và ghi file qua tên tạm (việc của P3).
 
 ```
 results/
@@ -245,10 +246,10 @@ results/
 - **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/`. Không có tầng biến thể.
 - **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**, ví dụ `{"rho": 0.6, "lam": 1.0, "k_paths": 10}`).
 - **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
-- **Chạy tiếp được (đã cài 2026-11-16, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn. `run_meta.yaml` hiện có lệnh chạy, commit git và bản chụp `experiments.yaml`, `events.yaml`; khi cài cấu trúc này thì bổ sung các config còn lại.
+- **Chạy tiếp được (đã cài 2026-11-17, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
 - Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
 
-### B.6 Lời giải ban đầu S₀ (`data/initial/`) (2026-11-09, **chưa cài**; đề xuất, P2 và P4 chốt định dạng chi tiết)
+### B.6 Lời giải ban đầu S₀ (`data/initial/`) (chốt 2026-11-09; đã cài trong `src/experiments/initial.py`)
 
 S₀ là lời giải tính trên mạng $G_0$ trước khi có sự kiện nào. Mọi thuật toán phải xuất phát từ **cùng một S₀**, nên S₀ được tính **một lần** rồi lưu ra file, các lần chạy sau chỉ đọc lại.
 
@@ -269,13 +270,13 @@ data/initial/
 - **Quy tắc:** không ghi đè S₀ đã có (muốn đổi thì xóa tay có chủ ý, vì mọi kết quả đã chạy phụ thuộc vào nó). Ghi ra tên tạm rồi đổi tên khi xong, để chạy trên nhiều máy không đọc phải file dở.
 - S₀ cũng là đầu vào tính $\bar c$ (chi phí trung bình một luồng) để đặt $\lambda = m \times \bar c$ (I19; $m$ là hệ số nhân, cách lưu xem B.7).
 
-### B.7 Hệ số phạt đổi đường λ (2026-11-09, **chưa cài**; I19, P2 làm)
+### B.7 Hệ số phạt đổi đường λ (chốt 2026-11-09; **đã cài 2026-11-15**: `src/experiments/lam.py`, `compute_lambda`)
 
 λ **không lưu thành một con số riêng**. Mỗi mạng có $\bar c$ khác nhau nên λ khác nhau; độ nhạy lại quét hệ số nhân (0; 0,5; 1; 2). Vì vậy λ được **tính lại từ S₀ mỗi lần chạy**:
 
 $$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số luồng S}_0 \text{ chở được}}, \qquad \lambda = m \times \bar c$$
 
-- **Cấu hình:** `configs/experiments.yaml` đổi `lam: 0.0` thành `lam_mult: 0.0` ($m$; Pha 1 là 0, Pha 2 là 1). Tên khớp với `lam1` trong tên biến thể (mục B.5): đó là hệ số nhân, không phải λ thật.
+- **Cấu hình:** `configs/experiments.yaml` đổi `lam: 0.0` thành `lam_mult` ($m$; Pha 1 là 0, Pha 2 là 1; hiện đặt `1.0` theo phân công tuần 8; ghi đè bằng cờ `--lam-mult`). Bộ chạy báo lỗi nếu config còn khóa `lam` cũ. Tên khớp với `lam1` trong tên biến thể (mục B.5): đó là hệ số nhân, không phải λ thật.
 - **Một hàm duy nhất** tính $\bar c$ và λ (ví dụ `compute_lambda(s0, ..., mult)`). Chi phí lấy từ hàm `evaluate` chung, chỉ tính phần chi phí đường đi (không tính phạt). Mẫu số chỉ đếm luồng được chở nên luồng bị bỏ không kéo $\bar c$ xuống. Mọi thuật toán nhận λ qua `EvalParams`, không ai tự tính.
 - **Runner** gọi hàm này một lần cho mỗi kịch bản, sau khi đọc S₀. S₀ không cần λ (chưa có lời giải cũ nên churn bằng 0) nên không có vòng phụ thuộc.
 - **Ghi vết:** CSV kết quả thêm cột `lam` và `cbar`; `run_meta.yaml` ghi `lam_mult`. Đọc CSV là biết kịch bản dùng λ nào.
