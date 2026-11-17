@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả chi tiết cách project biểu diễn đường đi của mỗi luồng. Quyết định chốt ngày 2026-10-27 (D2, xem `docs/project/DECISION_LOG.md`), bổ sung ngày 2026-11-04 về cách chạy chuỗi sự kiện (mục 7). **Sửa ngày 2026-11-14 (D32):** đường cũ chỉ được chèn cho thuật toán *dùng* lời giải cũ (B2, B4, B5, WIR-GA); thuật toán giải từ đầu (B1, MILP từ đầu, B3) nhận danh sách Yen thuần.
 
-> **Cập nhật 2026-11-17 (D37):** tập đường của thí nghiệm chính sẽ là **Yen ∪ đường LP** (mục 9) khi code I27 xong; các mục 1–8 mô tả phần Yen và đường cũ, vẫn đúng cho hai phần đó.
+> **Cập nhật 2026-11-17 (D37):** tập đường của thí nghiệm chính là **Yen ∪ đường LP** (mục 9, đã cài); các mục 1–8 mô tả phần Yen và đường cũ, vẫn đúng cho hai phần đó.
 >
 > **Điều cần nhớ nhất:** Mọi thuật toán chọn trong cùng một **nền Yen** (K=10 đường rẻ nhất, giống hệt nhau). Hàm dựng danh sách không biết tên thuật toán; nó chỉ nhận `old_solution` hay không. **Thuật toán dùng lời giải cũ** (B2, B4, B5, WIR-GA) nhận thêm đường cũ của chính mình; **thuật toán giải từ đầu** (B1, MILP từ đầu, B3) nhận danh sách Yen thuần, không thấy lời giải cũ. Chi tiết ở mục 4.
 
@@ -120,7 +120,7 @@ Lý do chọn: câu hỏi của đề là sửa nhanh từ lời giải cũ có 
 - Cập nhật tăng dần (D21) đã cài ở `update_candidates` nhưng chưa được nối vào chương trình chạy thí nghiệm (chưa có), và chưa đo lợi ích trên mạng lớn.
 - Danh sách đầy đủ các hạn chế: `docs/project/LIMITATIONS.md` mục 4.
 
-## 9. Tập đường chính: Yen ∪ đường LP (D37, chốt 2026-11-17, chưa cài)
+## 9. Tập đường chính: Yen ∪ đường LP (D37, chốt và cài 2026-11-17)
 
 **Vì sao.** Yen xếp đường chỉ theo chi phí, bỏ qua dung lượng. Ở mạng chật, 10 đường rẻ nhất của một luồng thường cùng đi qua một cạnh đã đầy, nên luồng bị bỏ dù còn đường vòng nằm ngoài top-10. Sự kiện `congestion` (giảm dung lượng) cũng **không đổi** phần Yen (mục 6), nên sau nghẽn thuật toán không có đường vòng mới. Lời giải LP (bản cho phép tách luồng, đã dùng làm cận dưới) thì biết dung lượng và đổi theo sự kiện.
 
@@ -134,11 +134,11 @@ Lý do chọn: câu hỏi của đề là sửa nhanh từ lời giải cũ có 
 **Tính chất.** (T1) $\Pi_k \subseteq \Pi_k^{+}$ nên MILP trên $\Pi^{+}$ không tệ hơn trên $\Pi$ (GA và greedy không có đảm bảo này). (T2) Nghiệm LP biểu diễn được trong $\Pi^{+}$ với cùng chi phí và tải, nên gap của MILP so với cận dưới LP chỉ còn do ràng buộc không tách luồng (và giới hạn thời gian), không lẫn với phần "thiếu đường". (T3) LP chỉ phụ thuộc mạng và luồng, không phụ thuộc tên thuật toán, ngân sách hay seed, nên mọi thuật toán vẫn chọn trong cùng một nền (D2); phần LP được dựng lại ở **mọi** sự kiện, kể cả `congestion`, trong khi phần Yen vẫn cập nhật tăng dần (D21). Tất định với phiên bản HiGHS đã ghim ở `uv.lock`.
 
 **Cách dùng trong dự án (chốt 2026-11-17: đây là tập đường của thí nghiệm chính, thay cho Yen thuần của D2).**
-- **Cấu hình:** `configs/candidates.yaml: lp_paths: true` là mặc định sau khi I27 xong. Đặt `false` thì ra đúng tập D2 cũ (Yen + đường cũ), từng bit giống (có test); đó là biến thể "Yen thuần" để so sánh trong độ nhạy (chờ bạn chốt, `TASKS.md` D38).
-- **Chưa đo trước khi đổi:** bước 1 (V16: số đường LP thêm, thời gian, kiểm tra T2) chạy ngay sau khi cài, như một **kiểm tra hợp lý** chứ không còn là điều kiện để quyết định. Nếu số đo bất thường (LP quá chậm ở mạng lớn, GA chậm rõ rệt vì tập lớn) thì mở lại quyết định.
-- **Cả pipeline phải làm lại trên tập mới:** lời giải ban đầu S₀ (tính lại trên $\Pi^{+}$, lưu ở `data/initial/rho<ρ>_lp/`, mạng nhỏ vài giây, cận trên 60 s mỗi mạng, 113 file tối đa khoảng 1,9 giờ máy), tuning GA, mọi thí nghiệm. File kịch bản (sự kiện, `lp_bounds`) **không đổi**: sự kiện chọn theo tải LP, không phụ thuộc tập đường. Kết quả cũ trên Yen thuần không dùng được cho bảng chính.
+- **Cấu hình:** `configs/candidates.yaml: lp_paths: true` là mặc định. Đặt `false` thì ra đúng tập D2 cũ (Yen + đường cũ), từng bit giống (có test); đó là biến thể "Yen thuần" để so sánh trong độ nhạy (chờ bạn chốt, `TASKS.md` D38).
+- **Kiểm tra hợp lý V16 (đã chạy 2026-11-17, `DECISION_LOG.md` mục 54):** số đường LP thêm rất ít (trung bình 0,05–0,3 đường mỗi luồng ở mạng chật, tối đa 3), LP + phân rã chỉ 0,01–0,4 s mỗi sự kiện (Yen cập nhật tới 9 s ở `ta2`), tính chất T2 đúng (sai số tương đối $\le 3\cdot 10^{-15}$), và GA không chậm rõ rệt cùng ngân sách. Không có số đo bất thường nên quyết định D37 giữ nguyên.
+- **Cả pipeline phải làm lại trên tập mới:** lời giải ban đầu S₀ (**đã tính lại 2026-11-17** trên $\Pi^{+}$ cho đủ 113 file, lưu ở `data/initial/rho<ρ>_lp/`), còn lại tuning GA và mọi thí nghiệm. File kịch bản (sự kiện, `lp_bounds`) **không đổi**: sự kiện chọn theo tải LP, không phụ thuộc tập đường. Kết quả cũ trên Yen thuần không dùng được cho bảng chính.
 - **Thời gian:** dựng phần LP ghi ở cột riêng `lp_path_time`, không trừ vào `time_limit` (như D24). Phần Yen vẫn cập nhật tăng dần (D21); phần LP tính lại ở mọi sự kiện.
-- **Rủi ro cần theo dõi:** LP và phân rã ở mạng rất lớn (scalability, $K$ tới 14.311) chưa đo; tập lớn hơn có thể làm GA hội tụ chậm hơn và MILP có nhiều biến hơn (đo ở V16 và khi chạy thử).
+- **Rủi ro cần theo dõi:** đã đo LP + phân rã ở `brain` ($K$ = 14.311, mạng gốc): 0,4 s + 0,2 s; chưa đo trên chuỗi sự kiện của các mức scalability. Tập lớn hơn có thể làm GA hội tụ chậm hơn và MILP có nhiều biến hơn; ở V16 chưa thấy.
 - **Báo cáo phải ghi:** LP vừa là cận dưới vừa là nguồn đường, nên gap trên $\Pi^{+}$ nhìn nhỏ hơn một phần do cách dựng tập (`LIMITATIONS.md` P6).
 
-Chi tiết lập luận, độ phức tạp, danh sách file code cần sửa và kế hoạch đo: `PATH_PROPOSAL.md`. Việc cài và đo: `TASKS.md` I27, V16.
+Chi tiết lập luận, độ phức tạp, danh sách file code cần sửa và kế hoạch đo: `PATH_PROPOSAL.md`. Việc cài và đo: `DECISION_LOG.md` mục 54 (I27, V16).

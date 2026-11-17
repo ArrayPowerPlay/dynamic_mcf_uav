@@ -10,7 +10,7 @@
 | | `BASELINE.md` | Các baseline (LP, MILP, B1–B5) |
 | | `HYPERPARAMETERS.md` | Siêu tham số nhóm A/B/C, quy trình chỉnh, tập chỉnh/test |
 | | `WIR_GA.md` | Thuật toán đề xuất WIR-GA: ba thành phần W, I, R, tính chất, tham số, ablation |
-| | `PATH_PROPOSAL.md` | Biến thể đường LP (D37, đã chốt làm biến thể, chưa cài): lập luận, độ phức tạp, code, kế hoạch đo; bản ngắn ở `PATH_REPRESENTATION.md` mục 9 |
+| | `PATH_PROPOSAL.md` | Đường LP trong tập đường chính (D37, đã cài, I27): lập luận, độ phức tạp, code, kế hoạch đo; bản ngắn ở `PATH_REPRESENTATION.md` mục 9 |
 | | `ALGORITHM_COMPARISON.md` | Cách so sánh thuật toán công bằng, số seed, chi phí chạy, khác biệt so với đề xuất của nhóm |
 | `evaluation/` | `EVAL_METHODS.md` | Các độ đo (gap, FFR, churn, runtime) |
 | | `STATISTICAL_TESTING_PLAN.md` | Kế hoạch kiểm định thống kê |
