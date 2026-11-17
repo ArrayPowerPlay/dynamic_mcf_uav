@@ -7,7 +7,7 @@ configs/experiments.yaml. Modules in this package are auto-imported, so nothing 
 The public entry point is `Algorithm.solve(network, demands, old_solution, time_limit, params, candidates)`
 -> SolveResult. It is shared by all algorithms and handles the common work, so results are comparable:
 - builds the candidate set if none is passed: with the old solution's path added only when the subclass sets
-  `uses_old_solution = True` (warm-start algorithms); from-scratch algorithms get the plain Yen set (D32);
+  `uses_old_solution = True` (warm-start algorithms); from-scratch algorithms get the set without old paths (D32);
   its build time is never counted in `runtime` (D24);
 - rejects a partial candidate set unless the subclass sets `needs_full_candidates = False`;
 - times `_solve` (`runtime`), counts fitness calls (`n_evals`) and records the anytime `trace`.
@@ -66,7 +66,7 @@ class Algorithm(ABC):
         needs_full_candidates: False if the algorithm only routes some demands and accepts a partial set.
         uses_old_solution: True for warm-start algorithms (B2, B4, B5, WIR-GA): their candidate set also holds
             the old path of each demand. False (default) for from-scratch algorithms (B1, MILP, B3): they get
-            the plain Yen set and never see the old solution (D32).
+            the set without old paths and never see the old solution (D32).
     Attributes available inside `_solve`:
         self.seed, self.config (parameters), self.rng (seeded numpy Generator),
         self.status / self.meta (optional; copied into the SolveResult), self.score(solution).
