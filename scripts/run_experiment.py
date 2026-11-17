@@ -1,10 +1,14 @@
-"""Run the main experiment on stored scenarios and write results/<name>_<timestamp>/<dataset>/<instance>/<severity>_seed<N>.csv.
+"""Run an experiment on stored scenarios; write results/<experiment>/<name>_<timestamp>/[<variant>/]<dataset>/<instance>/<severity>_seed<N>.csv.
 
 Usage: python scripts/run_experiment.py --dataset sndlib --instances abilene --severities light medium heavy
        --n-seeds 20 [--first-seed 0] [--name main]
        (or --split tuning|sensitivity|test instead of --instances, see configs/network_split.yaml)
-Resume an interrupted run: repeat the same command (without --name) plus --resume results/<name>_<timestamp>; scenarios
-whose CSV exists are skipped, and the configs (with the same overrides) must match the folder's run_meta.yaml.
+       [--experiment main|scalability] [--lam-mult M]
+       Resume an interrupted run: repeat the same command (without --name) plus --resume results/<experiment>/<name>_<timestamp>;
+       scenarios whose CSV exists are skipped, and the settings (with the same overrides) must match the folder's run_meta.yaml.
+       Tuning runs use scripts/tune_ga.py (each grid point is a variant, DATA_LAYOUT.md B.5). Sensitivity runs
+       (rho, lam_mult, k_paths) need a runner that applies every swept value; not written yet, so this script
+       does not take a variant: a variant label that does not match the effective settings would be wrong.
 
 Scenarios must exist (scripts/make_scenarios.py). Algorithms and budgets: configs/experiments.yaml.
 Try a small run first (one instance, 1-2 seeds, small time_limit) before the full grid.
@@ -12,7 +16,6 @@ Try a small run first (one instance, 1-2 seeds, small time_limit) before the ful
 from __future__ import annotations
 
 import argparse
-import shlex
 import sys
 from pathlib import Path
 
@@ -38,9 +41,13 @@ def main() -> None:
     ap.add_argument("--time-limit", type=float, help="override time_limit (trial runs)")
     ap.add_argument("--algorithms", nargs="*", help="override the algorithm list (trial runs)")
     ap.add_argument("--initial-algorithm", help="override initial_algorithm (builds the starting solution on G_0)")
+    ap.add_argument("--experiment", default="main", choices=["main", "scalability"],
+                    help="tuning: scripts/tune_ga.py; sensitivity: runner not written yet")
+    ap.add_argument("--lam-mult", type=float, help="override lam_mult (lambda = lam_mult * cbar of S_0)")
     args = ap.parse_args()
     overrides = {k: v for k, v in (("time_limit", args.time_limit), ("algorithms", args.algorithms),
-                                   ("initial_algorithm", args.initial_algorithm)) if v}
+                                   ("initial_algorithm", args.initial_algorithm), ("lam_mult", args.lam_mult))
+                 if v is not None}
     if args.instances and args.split:
         ap.error("--instances and --split are mutually exclusive")
     if args.resume and args.name:
@@ -53,9 +60,9 @@ def main() -> None:
         instances = args.instances or list(list_instances(args.dataset))
     severities = args.severities or list(load_config("configs/events.yaml")["severities"])
     seeds = range(args.first_seed, args.first_seed + args.n_seeds)
-    command = shlex.join(["python", *sys.argv])
     print("wrote", run_experiment(args.dataset, instances, severities, seeds, args.name or "main", overrides,
-                                  resume=args.resume, command=command))
+                                  args.experiment, run_dir=Path(args.resume) if args.resume else None,
+                                  resume=bool(args.resume)))
 
 
 if __name__ == "__main__":
