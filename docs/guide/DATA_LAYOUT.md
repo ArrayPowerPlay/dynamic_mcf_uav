@@ -115,11 +115,26 @@ Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 | `<dataset>/<instance>/<mức>_seed<k>` | Đặt tên giống thư mục kịch bản (phần A), nhưng **không** có `rho<ρ>` và `<split>`. |
 
 **Quy tắc:**
-- Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ.
-- Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn.
+- Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ. Ngoại lệ duy nhất là `--resume` (mục B.1b): chạy tiếp trong thư mục cũ nhưng chỉ thêm file còn thiếu, không đụng file đã có. Gặp file đã có mà không dùng `--resume` thì dừng với lỗi trước khi chạy.
+- Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
-- Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15, trừ `--resume`).
+- Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15).
 - Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
+
+### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-17, đã cài)
+
+Khi một lần chạy bị ngắt (Ctrl+C, mất điện, lỗi giữa chừng), chạy lại **đúng lệnh cũ**, bỏ `--name`, thêm `--resume <thư mục run>`:
+
+```
+python scripts/run_experiment.py --dataset sndlib --split test --n-seeds 20 --algorithms greedy repair \
+       --resume results/main/main_20261109_120000
+```
+
+- Kịch bản nào đã có file CSV chính thì bỏ qua (in `done, skipped`); kịch bản còn thiếu chạy và ghi vào cùng thư mục. Có thể dùng để mở rộng lưới (thêm seed, thêm mạng) miễn là cấu hình giống.
+- Khi chạy tiếp, bộ chạy so `run_meta.yaml` với hiện tại: `experiments_config` (đã áp các cờ ghi đè như `--time-limit`, `--algorithms`, `--lam-mult`; bỏ qua `results_dir`) và bản chụp từng file `configs/*.yaml`. **Lệch thì dừng với lỗi nêu tên khóa lệch**, vì ghép dòng của hai cấu hình vào một thư mục sẽ làm sai thống kê. Muốn đổi cấu hình thì mở lần chạy mới. Commit git khác chỉ in cảnh báo.
+- Mỗi lần chạy tiếp được nối vào danh sách `resumed` (giờ, lệnh, commit) trong `run_meta.yaml`.
+- Chỉ chạy tiếp được lần chạy `main` hoặc `scalability`; tuning và sensitivity (nhiều biến thể trong một thư mục) chưa hỗ trợ. Thư mục chạy trước 2026-11-15 không có `run_meta.yaml` đủ nên không chạy tiếp được.
+- S₀ đọc từ `data/initial/` (mục B.6), nên chạy tiếp xuất phát từ đúng cùng S₀ với lần đầu.
 
 ### B.2b File trace anytime (2026-11-14)
 
@@ -212,7 +227,7 @@ Khi tổng hợp, nhớ các điểm sau (chi tiết trong `docs/evaluation/EVAL
 - `t_feas` trống thì **giữ** dòng đó và tính là NR trong tỉ lệ đạt; đừng bỏ dòng.
 - Kịch bản có thể có ít hơn 10 sự kiện (thậm chí 0 ở mức nặng với ρ = 0,8); đừng giả định đủ 10.
 
-### B.5 Cấu trúc cho các thí nghiệm (chốt 2026-11-09; **đã cài 2026-11-15** trừ `--resume`, `DECISION_LOG.md` mục 45)
+### B.5 Cấu trúc cho các thí nghiệm (chốt 2026-11-09; **đã cài 2026-11-15**, `--resume` cài 2026-11-17, `DECISION_LOG.md` mục 45, 49)
 
 Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và cờ `--experiment main|scalability` của `scripts/run_experiment.py`; tuning chạy bằng `scripts/tune_ga.py`. Tuning và sensitivity bắt buộc có biến thể kèm `variant_params`; tên biến thể phải là một tên thư mục (chữ, số, `. _ + -`), main và scalability không được có. Thêm biến thể vào một lần chạy có sẵn thì thí nghiệm phải trùng với `run_meta.yaml`. `k_paths` (nếu ghi đè) dùng chung cho S₀ và tập đường Yen của mọi sự kiện. **Sensitivity chưa có runner:** CLI chưa nhận biến thể, vì nhãn biến thể phải khớp đúng tham số thật đã chạy (ρ, `lam_mult`, `k_paths`). Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. **Chưa cài:** `--resume` và ghi file qua tên tạm (việc của P3).
 
@@ -231,7 +246,7 @@ results/
 - **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/`. Không có tầng biến thể.
 - **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**, ví dụ `{"rho": 0.6, "lam": 1.0, "k_paths": 10}`).
 - **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
-- **Chạy tiếp được:** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
+- **Chạy tiếp được (đã cài 2026-11-17, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
 - Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
 
 ### B.6 Lời giải ban đầu S₀ (`data/initial/`) (chốt 2026-11-09; đã cài trong `src/experiments/initial.py`)
