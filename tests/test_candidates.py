@@ -1,4 +1,6 @@
 """Tests for the shared candidate path set (src/core/candidates.py)."""
+import pytest
+
 from src.core.candidates import build_candidates
 from src.core.loaders.sndlib import load_sndlib
 from src.core.network import Demand, Solution
@@ -6,6 +8,12 @@ from src.core.uav import UavConfig, build_instance
 from src.core.utils import load_config
 from src.events.generator import Event, apply_event
 from tests.test_core import ABILENE, square
+
+
+@pytest.fixture(autouse=True)
+def yen_only_by_default(monkeypatch):
+    """These tests check the Yen part and the old-path rule; the LP part is tested in test_lp_paths.py."""
+    monkeypatch.setattr("src.core.candidates.lp_paths_enabled", lambda override=None: bool(override))
 
 
 def test_candidates_cost_sorted_and_costs_match():
@@ -95,7 +103,6 @@ def test_update_candidates_matches_full_rebuild_along_an_event_chain():
 
 
 def test_update_candidates_rejects_a_subset_and_falls_back_when_an_edge_returns():
-    import pytest
     from src.core.candidates import update_candidates
     net, dem = square(), [Demand("a", 0, 2, 1.0)]
     dead = apply_event(net, Event("link_failure", edges=(0,)))

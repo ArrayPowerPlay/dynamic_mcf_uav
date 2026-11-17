@@ -19,7 +19,7 @@ P = EvalParams(lam=0.0, drop_penalty=1e3, overload_penalty=1e3)
 
 @pytest.fixture(scope="module")
 def abilene():
-    """Abilene G_0, its scenario-style penalties and the plain Yen set (B3 is from scratch, D32)."""
+    """Abilene G_0, its scenario-style penalties and the set without old paths (B3 is from scratch, D32)."""
     net, dem = build_scenario_instance("sndlib", "abilene", load_config("configs/uav.yaml"), 0)
     params = default_params(net, dem, factor=10.0)
     return net, dem, params, build_candidates(net, dem, inject_old_path=False)

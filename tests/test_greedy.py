@@ -82,7 +82,7 @@ def test_solve_builds_plain_yen_set_for_from_scratch_and_old_paths_for_warm_star
     seen = []
     real = base.build_candidates
     monkeypatch.setattr(base, "build_candidates",
-                        lambda net, dem, k, old=None: seen.append(old) or real(net, dem, k, old))
+                        lambda net, dem, k, old=None, **kw: seen.append(old) or real(net, dem, k, old, **kw))
     net = square()
     dem = [Demand("a", 0, 2, 1.0)]
     old = Solution(((4,),))

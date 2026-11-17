@@ -3,6 +3,10 @@
 S_0 is computed once per (rho, network) on G_0 before any event happens, saved to disk,
 and reloaded by every algorithm and runner so all algorithms start from the exact same solution
 (DATA_LAYOUT.md section B.6, DECISION_LOG section 32).
+
+S_0 is chosen from the candidate set, so it depends on the set: files made on the Yen ∪ LP set (D37) live
+in `rho<rho>_lp`, files made on the plain Yen set in `rho<rho>` (the older ones). `lp_paths=None` means
+the `lp_paths` flag of configs/candidates.yaml.
 """
 from __future__ import annotations
 
@@ -12,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from ..algorithms.base import get_algorithm
-from ..core.candidates import build_candidates
+from ..core.candidates import build_candidates, lp_paths_enabled
 from ..core.evaluate import EvalParams, default_params, evaluate
 from ..core.network import Demand, Network, Solution
 from ..core.uav import UavConfig, build_instance
@@ -20,22 +24,23 @@ from ..core.utils import ROOT
 from .instances import list_instances
 
 
-def initial_folder(rho: float, k_paths: int = 10) -> str:
-    """Return the folder name under data/initial, e.g. 'rho0.4' or 'rho0.4_k5'."""
-    base = f"rho{rho}"
-    return base if k_paths == 10 else f"{base}_k{k_paths}"
+def initial_folder(rho: float, k_paths: int = 10, lp_paths: bool | None = None) -> str:
+    """Return the folder name under data/initial, e.g. 'rho0.4', 'rho0.4_k5', 'rho0.4_lp' or 'rho0.4_k5_lp'."""
+    base = f"rho{rho}" if k_paths == 10 else f"rho{rho}_k{k_paths}"
+    return f"{base}_lp" if lp_paths_enabled(lp_paths) else base
 
 
 def initial_path(dataset: str, instance: str, rho: float, k_paths: int = 10,
-                 root: Path | None = None, initial_dir: Path | str | None = None) -> Path:
-    """Return path: <root>/data/initial/rho<rho>[_k<k>]/<dataset>/<instance>.json.
+                 root: Path | None = None, initial_dir: Path | str | None = None,
+                 lp_paths: bool | None = None) -> Path:
+    """Return path: <root>/data/initial/rho<rho>[_k<k>][_lp]/<dataset>/<instance>.json.
 
-    If `initial_dir` is provided, returns <initial_dir>/rho<rho>[_k<k>]/<dataset>/<instance>.json.
+    If `initial_dir` is provided, returns <initial_dir>/rho<rho>[_k<k>][_lp]/<dataset>/<instance>.json.
     """
     if initial_dir is not None:
-        base_dir = Path(initial_dir) / initial_folder(rho, k_paths) / dataset
+        base_dir = Path(initial_dir) / initial_folder(rho, k_paths, lp_paths) / dataset
     else:
-        base_dir = (root or ROOT) / "data" / "initial" / initial_folder(rho, k_paths) / dataset
+        base_dir = (root or ROOT) / "data" / "initial" / initial_folder(rho, k_paths, lp_paths) / dataset
     return base_dir / f"{instance}.json"
 
 
@@ -56,8 +61,9 @@ def save_initial(solution: Solution, path: Path, meta: dict[str, Any]) -> None:
 
 def load_initial(path: Path, expected_demands: int | None = None,
                  expected_rho: float | None = None,
-                 expected_k_paths: int | None = None) -> tuple[Solution, dict[str, Any]]:
-    """Load an initial solution from `path` and validate its metadata."""
+                 expected_k_paths: int | None = None,
+                 expected_lp_paths: bool | None = None) -> tuple[Solution, dict[str, Any]]:
+    """Load an initial solution from `path` and validate its metadata (a file without `lp_paths` is a plain-Yen one)."""
     if not path.exists():
         raise FileNotFoundError(f"initial solution file not found: {path}")
     with open(path, "r", encoding="utf-8") as f:
@@ -78,17 +84,23 @@ def load_initial(path: Path, expected_demands: int | None = None,
             raise ValueError(
                 f"{path}: expected k_paths={expected_k_paths}, but file has k_paths={meta['k_paths']}"
             )
+    if expected_lp_paths is not None and bool(meta.get("lp_paths", False)) != bool(expected_lp_paths):
+        raise ValueError(
+            f"{path}: expected lp_paths={expected_lp_paths}, but file has lp_paths={meta.get('lp_paths', False)}"
+        )
     return Solution(paths), meta
 
 
 def compute_initial(network: Network, demands: list[Demand], initial_algo: str = "milp",
                     time_limit: float | None = 60.0, params: EvalParams | None = None,
                     k_paths: int = 10, seed: int = 0, dataset: str = "",
-                    instance: str = "", rho: float = 0.4) -> tuple[Solution, dict[str, Any]]:
-    """Compute the starting solution S_0 on G_0 using `initial_algo`."""
+                    instance: str = "", rho: float = 0.4,
+                    lp_paths: bool | None = None) -> tuple[Solution, dict[str, Any]]:
+    """Compute the starting solution S_0 on G_0 using `initial_algo`, choosing from the Yen (∪ LP) set."""
     if params is None:
         params = default_params(network, demands)
-    cset = build_candidates(network, demands, k_paths=k_paths, old_solution=None)
+    lp_paths = lp_paths_enabled(lp_paths)
+    cset = build_candidates(network, demands, k_paths=k_paths, old_solution=None, lp_paths=lp_paths, params=params)
     algo = get_algorithm(initial_algo, seed=seed)
     res = algo.solve(network, demands, None, time_limit, params, cset)
     ev = evaluate(network, demands, res.solution, None, params)
@@ -97,6 +109,7 @@ def compute_initial(network: Network, demands: list[Demand], initial_algo: str =
         "instance": instance,
         "rho": float(rho),
         "k_paths": int(k_paths),
+        "lp_paths": lp_paths,
         "algorithm": initial_algo,
         "time_limit": float(time_limit) if time_limit is not None else None,
         "instance_seed": int(seed),
@@ -122,12 +135,15 @@ def get_or_compute_initial(
     force: bool = False,
     root: Path | None = None,
     initial_dir: Path | str | None = None,
+    lp_paths: bool | None = None,
 ) -> tuple[Solution, dict[str, Any]]:
     """Get the S_0 solution from disk if available, otherwise compute and save it."""
     rho = float(uav_cfg.get("rho", 0.4))
-    path = initial_path(dataset, instance, rho, k_paths=k_paths, root=root, initial_dir=initial_dir)
+    lp_paths = lp_paths_enabled(lp_paths)
+    path = initial_path(dataset, instance, rho, k_paths=k_paths, root=root, initial_dir=initial_dir,
+                        lp_paths=lp_paths)
     if path.exists() and not force:
-        return load_initial(path, expected_rho=rho, expected_k_paths=k_paths)
+        return load_initial(path, expected_rho=rho, expected_k_paths=k_paths, expected_lp_paths=lp_paths)
 
     raw = list_instances(dataset)[instance]()
     net, dem = build_instance(raw, UavConfig.from_dict(uav_cfg), instance_seed)
@@ -136,7 +152,7 @@ def get_or_compute_initial(
     sol, meta = compute_initial(
         net, dem, initial_algo=initial_algo, time_limit=time_limit,
         params=params, k_paths=k_paths, seed=instance_seed,
-        dataset=dataset, instance=instance, rho=rho
+        dataset=dataset, instance=instance, rho=rho, lp_paths=lp_paths
     )
     save_initial(sol, path, meta)
     return sol, meta

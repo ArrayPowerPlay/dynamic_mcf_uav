@@ -2,8 +2,8 @@
 
 Same loop, repair, operators and parameters as every GA (ga_base.py); only the initial population is specific:
 one greedy chromosome (B1), followed by cheap-biased random ones. Because the best chromosome scored is
-returned, B3 is never worse than greedy. B3 is from scratch (D32): its candidate set is plain Yen without the
-old path, and it never reads `old_solution` (the churn term still enters the shared objective through
+returned, B3 is never worse than greedy. B3 is from scratch (D32): its candidate set has no old path, only the shared Yen and LP paths,
+and it never reads `old_solution` (the churn term still enters the shared objective through
 self.score). Each event starts a new population; nothing is carried over from the previous event.
 
 Config: configs/ga.yaml (shared GA parameters); greedy fit_tol from configs/greedy.yaml.

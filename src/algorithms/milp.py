@@ -217,6 +217,6 @@ def solve(
     SolveResult whose solution has one Path (tuple of edge ids) or None per demand.
     """
     if candidates is None and k_paths is not None:
-        candidates = build_candidates(network, demands, k_paths, None)  # plain Yen set (D32)
+        candidates = build_candidates(network, demands, k_paths, None, params=params)  # no old paths (D32)
     return Milp().solve(network, demands, old_solution, time_limit, params, candidates)
 

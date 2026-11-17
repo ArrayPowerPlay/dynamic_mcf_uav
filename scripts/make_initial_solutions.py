@@ -1,12 +1,15 @@
-"""Generate and store initial solutions S_0 on G_0 (data/initial/rho<rho>/<dataset>/<instance>.json).
+"""Generate and store initial solutions S_0 on G_0 (data/initial/rho<rho>[_lp]/<dataset>/<instance>.json).
 
 Usage:
     python scripts/make_initial_solutions.py --dataset sndlib --instances abilene
     python scripts/make_initial_solutions.py --dataset sndlib --rho 0.4
     python scripts/make_initial_solutions.py --dataset all --rho 0.4
     python scripts/make_initial_solutions.py --dataset all --rho all
+    python scripts/make_initial_solutions.py --dataset all --rho all --shard 0/8   # run 8 of these in parallel (0/8 ... 7/8)
 
-Existing files are skipped by default (use --force to overwrite).
+Existing files are skipped by default (use --force to overwrite). S_0 is chosen from the Yen + LP candidate set
+(D37, folder rho<rho>_lp) when `lp_paths` is true in configs/candidates.yaml; --yen-only gives the old plain-Yen
+set (folder rho<rho>).
 """
 from __future__ import annotations
 
@@ -18,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from src.core.candidates import lp_paths_enabled  # noqa: E402
 from src.core.evaluate import default_params  # noqa: E402
 from src.core.split import split_of  # noqa: E402
 from src.core.uav import UavConfig, build_instance  # noqa: E402
@@ -41,6 +45,8 @@ def parse_args() -> argparse.Namespace:
                     help="time limit in seconds (default: initial_time_limit in configs/experiments.yaml)")
     ap.add_argument("--k-paths", type=int, default=10, help="number of candidate paths (default: 10)")
     ap.add_argument("--instance-seed", type=int, default=0, help="seed passed to build_instance (default: 0)")
+    ap.add_argument("--shard", default="0/1", help="I/N: process only every N-th task starting at I (parallel runs)")
+    ap.add_argument("--yen-only", action="store_true", help="plain Yen candidate set, no LP paths (old folder rho<rho>)")
     ap.add_argument("--raw-dir", type=Path, help="topology_zoo raw repetita directory (optional)")
     ap.add_argument("--force", action="store_true", help="overwrite existing initial solution files")
     return ap.parse_args()
@@ -58,6 +64,7 @@ def main() -> None:
     k_paths = args.k_paths
     instance_seed = args.instance_seed
     penalty_factor = float(ev_cfg.get("penalty_factor", 10.0))
+    lp_paths = lp_paths_enabled(False if args.yen_only else None)
 
     datasets = ["sndlib", "topology_zoo"] if args.dataset == "all" else [args.dataset]
     rho_list = [0.4, 0.6, 0.8] if args.rho == "all" else [float(args.rho)]
@@ -86,16 +93,20 @@ def main() -> None:
             for name in inst_names:
                 tasks.append((rho, ds, name))
 
+    shard, n_shards = (int(x) for x in args.shard.split("/"))
+    if not 0 <= shard < n_shards:
+        sys.exit(f"--shard {args.shard}: need 0 <= I < N")
+    tasks = tasks[shard::n_shards]
     if not tasks:
         print("No instances to process.")
         return
 
-    print(f"Found {len(tasks)} instance tasks to process with algorithm '{initial_algo}' (time_limit={time_limit}s)...")
+    print(f"Found {len(tasks)} instance tasks to process with algorithm '{initial_algo}' (time_limit={time_limit}s, lp_paths={lp_paths})...")
     skipped, done = 0, 0
     t_start = time.time()
 
     for idx, (rho, ds, name) in enumerate(tasks, 1):
-        target_path = initial_path(ds, name, rho, k_paths=k_paths)
+        target_path = initial_path(ds, name, rho, k_paths=k_paths, lp_paths=lp_paths)
         if target_path.exists() and not args.force:
             skipped += 1
             continue
@@ -111,7 +122,7 @@ def main() -> None:
         sol, meta = compute_initial(
             net, dem, initial_algo=initial_algo, time_limit=time_limit,
             params=params, k_paths=k_paths, seed=instance_seed,
-            dataset=ds, instance=name, rho=rho
+            dataset=ds, instance=name, rho=rho, lp_paths=lp_paths
         )
         save_initial(sol, target_path, meta)
         done += 1

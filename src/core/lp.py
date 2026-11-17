@@ -16,6 +16,9 @@ as empty as possible"; its optimum z* is what the hyperparameter rho (load level
 Demands with the same source are aggregated into one commodity (valid for splittable flow because
 the cost is linear and there are no per-demand constraints), so the LP has one flow variable per
 (distinct source, arc).
+
+`solve_lp_flows` returns the same optimum together with the per-arc flows, which core/lp_paths.py
+decomposes into the paths of the candidate set (decision D37).
 """
 from __future__ import annotations
 
@@ -45,6 +48,24 @@ class LpResult:
     overload: float
     edge_load: np.ndarray
     node_load: np.ndarray
+
+
+@dataclass(frozen=True)
+class LpFlows:
+    """Optimal arc flows of the LP, in LP units (volumes and capacities divided by `scale`).
+
+    f[i, a]: flow of source `sources[i]` on arc a; arcs 0..mu-1 go edge_u -> edge_v of edge `eid[a]`,
+    arcs mu..2mu-1 go the other way, where eid are the usable edges. `delivered[(s, t)]` is the volume of
+    the pair (s, t) the LP actually carries (pair volume minus its drop), also divided by `scale`.
+    """
+
+    sources: tuple[int, ...]
+    eid: np.ndarray
+    tail: np.ndarray
+    head: np.ndarray
+    f: np.ndarray
+    delivered: dict[tuple[int, int], float]
+    scale: float
 
 
 @dataclass(frozen=True)
@@ -122,15 +143,17 @@ def _flow_system(network: Network, demands: list[Demand]) -> _FlowSystem | None:
     return _FlowSystem(eid, pairs, vol, scale, n_src, n_flow, tail, head, a_flow, a_drop, b_eq, cap_flow)
 
 
-def solve_lp_bound(network: Network, demands: list[Demand], params: EvalParams) -> LpResult:
-    """Solve the splittable LP on the usable part of `network` (see module docstring)."""
-    n, m = network.n_nodes, network.n_edges
+def _solve_lp(network: Network, demands: list[Demand], params: EvalParams
+              ) -> tuple[_FlowSystem, np.ndarray, float] | None:
+    """Solve the splittable LP; return (system, solution vector, objective), both in LP units.
+
+    None if there is no demand. Variables, in order: arc flows, drop[pair], overload[usable edge].
+    """
     sys_ = _flow_system(network, demands)
     if sys_ is None:
-        return LpResult(0.0, 0.0, 0.0, 0.0, np.zeros(m), np.zeros(n))
+        return None
     eid, scale, n_flow = sys_.eid, sys_.scale, sys_.n_flow
     mu, n_pair = len(eid), len(sys_.pairs)
-    n_var = n_flow + n_pair + mu  # flows, then drop[pair], overload[usable edge]
 
     a_eq = hstack([sys_.a_flow, sys_.a_drop, csr_matrix((sys_.a_flow.shape[0], mu))], format="csr")
     # Capacity per usable edge: load minus the overload valve.
@@ -143,16 +166,42 @@ def solve_lp_bound(network: Network, demands: list[Demand], params: EvalParams) 
                   bounds=bounds, method="highs")
     if res.status != 0:
         raise RuntimeError(f"LP failed: {res.message}")
+    return sys_, res.x, float(res.fun)
 
-    x = res.x * scale  # back to original units
+
+def solve_lp_bound(network: Network, demands: list[Demand], params: EvalParams) -> LpResult:
+    """Solve the splittable LP on the usable part of `network` (see module docstring)."""
+    n, m = network.n_nodes, network.n_edges
+    solved = _solve_lp(network, demands, params)
+    if solved is None:
+        return LpResult(0.0, 0.0, 0.0, 0.0, np.zeros(m), np.zeros(n))
+    sys_, x_lp, fun = solved
+    eid, scale, n_flow = sys_.eid, sys_.scale, sys_.n_flow
+    mu = len(eid)
+
+    x = x_lp * scale  # back to original units
     f = x[:n_flow].reshape(sys_.n_src, 2 * mu)
     edge_load = np.zeros(m)
     edge_load[eid] = f[:, :mu].sum(axis=0) + f[:, mu:].sum(axis=0)
     node_load = np.bincount(sys_.head, weights=f.sum(axis=0), minlength=n)
-    dropped = float(x[n_flow:n_flow + n_pair].sum())
-    overload = float(x[n_flow + n_pair:].sum())
+    dropped = float(x[n_flow:n_flow + len(sys_.pairs)].sum())
+    overload = float(x[n_flow + len(sys_.pairs):].sum())
     cost = float((np.tile(network.cost[eid], 2) * f.sum(axis=0)).sum())
-    return LpResult(float(res.fun) * scale, cost, dropped, overload, edge_load, node_load)
+    return LpResult(fun * scale, cost, dropped, overload, edge_load, node_load)
+
+
+def solve_lp_flows(network: Network, demands: list[Demand], params: EvalParams) -> LpFlows | None:
+    """Solve the same LP as `solve_lp_bound` and return its arc flows (None if there is no demand)."""
+    solved = _solve_lp(network, demands, params)
+    if solved is None:
+        return None
+    sys_, x, _ = solved
+    n_flow = sys_.n_flow
+    drop = x[n_flow:n_flow + len(sys_.pairs)]
+    delivered = {p: max(sys_.vol[p] / sys_.scale - float(drop[i]), 0.0) for i, p in enumerate(sys_.pairs)}
+    sources = tuple(sorted({s for s, _ in sys_.pairs}))
+    return LpFlows(sources, sys_.eid, sys_.tail, sys_.head, x[:n_flow].reshape(sys_.n_src, -1),
+                   delivered, sys_.scale)
 
 
 def min_max_utilization(network: Network, demands: list[Demand]) -> float:
