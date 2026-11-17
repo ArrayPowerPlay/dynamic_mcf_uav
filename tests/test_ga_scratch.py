@@ -88,18 +88,11 @@ def test_never_worse_than_greedy(abilene):
             <= evaluate(net, dem, greedy, None, params).objective)
 
 
-def test_stops_on_time_without_stall_rule(abilene):
+def test_stops_only_on_time_limit(abilene):
+    """No other stop rule: even where greedy is already best, the GA runs until the time limit."""
     net, dem, params, cands = abilene
-    res = ga(stall_generations=None).solve(net, dem, None, 0.3, params, cands)
-    assert res.status == "time_limit" and res.runtime <= 0.3 + 0.2
-
-
-def test_stops_after_exactly_stall_generations(abilene):
-    """On abilene G_0 greedy is already the best routing found, so no generation improves: stop after exactly 3."""
-    net, dem, params, cands = abilene
-    res = ga(stall_generations=3).solve(net, dem, None, 30.0, params, cands)
-    assert res.status == "stalled" and res.meta["generations"] == 3 and res.runtime < 30.0
-    assert res.meta["cache_size"] == res.n_evals
+    res = ga().solve(net, dem, None, 0.5, params, cands)
+    assert res.status == "time_limit" and 0.5 <= res.runtime <= 0.5 + 0.2
 
 
 def test_out_of_time_after_slow_start_scores_only_the_first_row(abilene):
@@ -151,7 +144,7 @@ def test_rejects_bad_settings(abilene):
     with pytest.raises(ValueError):
         ga(cheap_bias=0.0)
     with pytest.raises(ValueError):
-        ga(stall_generations=None).solve(net, dem, None, None, params, cands)
+        ga().solve(net, dem, None, None, params, cands)  # no time limit: the GA would never stop
 
 
 def test_shared_loop_is_abstract():

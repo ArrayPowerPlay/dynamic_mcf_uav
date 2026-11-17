@@ -90,8 +90,10 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 
 | Tham số | Nghĩa | Giá trị | Lý do | Trạng thái |
 |---|---|---|---|---|
-| `k_paths` (`candidates.yaml`) | Số đường Yen rẻ nhất mỗi luồng | $10$ | Quyết định D2. Độ nhạy: $5 / 10 / 20$ | Đã chốt |
+| `k_paths` (`candidates.yaml`) | Số đường Yen rẻ nhất mỗi luồng (phần Yen của tập đường) | $10$ | Quyết định D2; từ D37 tập đường còn thêm đường LP. Độ nhạy: $5 / 10 / 20$ | Đã chốt |
 | `inject_old_path` (`candidates.yaml`) | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Lời giải cũ biểu diễn được cho thuật toán dùng nó (B2, B4, B5, WIR-GA); thuật toán giải từ đầu không nhận đường cũ (D2, D32) | Đã chốt |
+| `lp_paths` (`candidates.yaml`, chưa cài) | Thêm các đường mà lời giải LP dùng vào tập đường ($\Pi^{+}$ = Yen ∪ LP) | `true` | D37 (chốt 2026-11-17): tập đường chính; `false` = Yen thuần của D2, dùng làm biến thể so sánh | Đã chốt (chưa cài) |
+| `lp_min_flow` (`candidates.yaml`, chưa cài) | Tỉ lệ tối thiểu của lưu lượng luồng một đường LP phải chở mới được lấy | $0$ (lấy hết) | Giữ tính chất "nghiệm LP biểu diễn được". Tăng lên chỉ để thu nhỏ tập nếu GA chậm, đổi lại mất tính chất đó | Đã chốt (chưa cài) |
 | Ngân sách mỗi sự kiện: `time_limit` (`experiments.yaml`) | Thời gian tối đa (giây) cho `_solve`, **không** tính dựng tập đường (D24, cột `path_set_time`) | $30$ | Mọi thuật toán cùng giới hạn, cố định cho mọi mạng (`DECISION_LOG.md` mục 39) | Đã chốt (2026-11-14) |
 | `fit_tol` (`greedy.yaml`, `milp.yaml`) | Biên an toàn: một đường chỉ được nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Chống sai số làm tròn so với phép kiểm `overload == 0` của `evaluate`. B2 dùng cùng giá trị khi đặt luồng mới | Đã chốt |
 
@@ -108,7 +110,6 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 | | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (tỉ lệ mỗi gen = giá trị / $K$) | $2$ | **Trong lưới chỉnh** {1, 2, 4} (D11) | Đề xuất |
 | | `cheap_bias` | Tham số phân phối hình học khi rút chỉ số đường (lớn = thiên về đường rẻ hơn) | $0{,}5$ | Cố định (không trong lưới D11) | Đề xuất |
 | | `mutation_drop_prob` | Xác suất gen đột biến thành "bỏ luồng" | $0{,}02$ | Cố định | Đề xuất |
-| | `stall_generations` | Dừng sau chừng này thế hệ liền không cải thiện (`null` = chỉ dừng theo giờ) | $100$ | Cố định; chạy thử: abilene, polska dừng sau dưới 0,5 s, geant khoảng 1,7 s ở $G_0$ | Đề xuất (D35) |
 | WIR-GA (`wir_ga.yaml`) | `impact_weight`, `memory_frac` | Trọng số đột biến tầng T1, T2; tỉ lệ quần thể lấy từ bộ nhớ | $(16, 4)$; $0{,}3$ | **Trong lưới chỉnh riêng** 3 × 3 = 9 cấu hình, sau khi chỉnh B3 (mục 5.3) | Đề xuất (2026-11-17) |
 | | `hot_util`, `perturb_max`, `immigrant_frac`, `revert_prob` | Cạnh nóng, cỡ nhiễu quanh neo, tỉ lệ ngẫu nhiên, xác suất về đường cũ | $0{,}8$; $8$; $0{,}1$; $0{,}2$ | Cố định | Đề xuất (2026-11-17); chi tiết `WIR_GA.md` mục 6 |
 

@@ -2,6 +2,8 @@
 
 Tài liệu này mô tả chi tiết cách project biểu diễn đường đi của mỗi luồng. Quyết định chốt ngày 2026-10-27 (D2, xem `docs/project/DECISION_LOG.md`), bổ sung ngày 2026-11-04 về cách chạy chuỗi sự kiện (mục 7). **Sửa ngày 2026-11-14 (D32):** đường cũ chỉ được chèn cho thuật toán *dùng* lời giải cũ (B2, B4, B5, WIR-GA); thuật toán giải từ đầu (B1, MILP từ đầu, B3) nhận danh sách Yen thuần.
 
+> **Cập nhật 2026-11-17 (D37):** tập đường của thí nghiệm chính sẽ là **Yen ∪ đường LP** (mục 9) khi code I27 xong; các mục 1–8 mô tả phần Yen và đường cũ, vẫn đúng cho hai phần đó.
+>
 > **Điều cần nhớ nhất:** Mọi thuật toán chọn trong cùng một **nền Yen** (K=10 đường rẻ nhất, giống hệt nhau). Hàm dựng danh sách không biết tên thuật toán; nó chỉ nhận `old_solution` hay không. **Thuật toán dùng lời giải cũ** (B2, B4, B5, WIR-GA) nhận thêm đường cũ của chính mình; **thuật toán giải từ đầu** (B1, MILP từ đầu, B3) nhận danh sách Yen thuần, không thấy lời giải cũ. Chi tiết ở mục 4.
 
 Code liên quan: `src/core/paths.py` (Yen), `src/core/candidates.py` (dựng và chèn đường cũ), cấu hình `configs/candidates.yaml`.
@@ -117,3 +119,26 @@ Lý do chọn: câu hỏi của đề là sửa nhanh từ lời giải cũ có 
 - Mạng rất đông luồng sinh danh sách chậm: `brain` (14.311 luồng) mất 92 s mỗi lần (đo 2026-11-04). Không dùng `brain` (D8, `DECISION_LOG.md` mục 19).
 - Cập nhật tăng dần (D21) đã cài ở `update_candidates` nhưng chưa được nối vào chương trình chạy thí nghiệm (chưa có), và chưa đo lợi ích trên mạng lớn.
 - Danh sách đầy đủ các hạn chế: `docs/project/LIMITATIONS.md` mục 4.
+
+## 9. Tập đường chính: Yen ∪ đường LP (D37, chốt 2026-11-17, chưa cài)
+
+**Vì sao.** Yen xếp đường chỉ theo chi phí, bỏ qua dung lượng. Ở mạng chật, 10 đường rẻ nhất của một luồng thường cùng đi qua một cạnh đã đầy, nên luồng bị bỏ dù còn đường vòng nằm ngoài top-10. Sự kiện `congestion` (giảm dung lượng) cũng **không đổi** phần Yen (mục 6), nên sau nghẽn thuật toán không có đường vòng mới. Lời giải LP (bản cho phép tách luồng, đã dùng làm cận dưới) thì biết dung lượng và đổi theo sự kiện.
+
+**Tập mới $\Pi_k^{+}$.** Ở mỗi trạng thái mạng $G_t$:
+
+1. Giải LP tham chiếu trên $G_t$ (cùng bài toán, cùng van xả và hệ số phạt như `solve_lp_bound`), lấy **luồng theo cạnh** của từng nguồn $s$ (LP gộp các luồng cùng nguồn thành một commodity).
+2. **Phân rã** luồng của mỗi nguồn thành các đường đơn $s \to t$ kèm lưu lượng $\delta > 0$. Với mỗi nguồn $s$, mỗi đích $t$ cần nhận $r(t)$ = lưu lượng cặp $(s,t)$ trừ phần LP bỏ. Lặp khi còn đích có $r(t) > 0$: đi từ $s$ theo các cung còn luồng dương (chọn tất định cung có chỉ số nhỏ nhất); gặp lại một nút đã đi qua thì có chu trình, trừ lưu lượng nhỏ nhất trên chu trình khỏi mọi cung của nó rồi đi lại; tới đích $t$ có $r(t) > 0$ thì được một đường $P$, ghi $(s, t, P, \delta)$ với $\delta = \min(\text{luồng nhỏ nhất trên } P,\ r(t))$ và trừ $\delta$ khỏi luồng trên $P$ và khỏi $r(t)$. Chu trình chi phí 0 bỏ đi không đổi chi phí hay tải, nên các đường ra đều là đường đơn.
+3. $\mathrm{LP}(k)$ = các đường của cặp $(s_k, t_k)$ có lưu lượng vượt `lp_min_flow` (0 = lấy hết), **bỏ các đường đã có trong $\mathrm{Yen}_{10}(k)$**. Các luồng trùng cặp $(s,t)$ dùng chung $\mathrm{LP}(k)$.
+4. **Thứ tự trong danh sách:** phần Yen (như mục 2) → phần LP (xếp theo chi phí tăng dần, hòa theo dãy chỉ số cạnh) → đường cũ chèn thêm (mục 2, chỉ cho thuật toán dùng lời giải cũ, D32, chỉ khi chưa có ở hai phần trước). Vì một đường đơn ngoài top-10 Yen đắt hơn đường hạng 10, cả danh sách vẫn xếp theo chi phí tăng dần (trừ đường cũ ở cuối).
+
+**Tính chất.** (T1) $\Pi_k \subseteq \Pi_k^{+}$ nên MILP trên $\Pi^{+}$ không tệ hơn trên $\Pi$ (GA và greedy không có đảm bảo này). (T2) Nghiệm LP biểu diễn được trong $\Pi^{+}$ với cùng chi phí và tải, nên gap của MILP so với cận dưới LP chỉ còn do ràng buộc không tách luồng (và giới hạn thời gian), không lẫn với phần "thiếu đường". (T3) LP chỉ phụ thuộc mạng và luồng, không phụ thuộc tên thuật toán, ngân sách hay seed, nên mọi thuật toán vẫn chọn trong cùng một nền (D2); phần LP được dựng lại ở **mọi** sự kiện, kể cả `congestion`, trong khi phần Yen vẫn cập nhật tăng dần (D21). Tất định với phiên bản HiGHS đã ghim ở `uv.lock`.
+
+**Cách dùng trong dự án (chốt 2026-11-17: đây là tập đường của thí nghiệm chính, thay cho Yen thuần của D2).**
+- **Cấu hình:** `configs/candidates.yaml: lp_paths: true` là mặc định sau khi I27 xong. Đặt `false` thì ra đúng tập D2 cũ (Yen + đường cũ), từng bit giống (có test); đó là biến thể "Yen thuần" để so sánh trong độ nhạy (chờ bạn chốt, `TASKS.md` D38).
+- **Chưa đo trước khi đổi:** bước 1 (V16: số đường LP thêm, thời gian, kiểm tra T2) chạy ngay sau khi cài, như một **kiểm tra hợp lý** chứ không còn là điều kiện để quyết định. Nếu số đo bất thường (LP quá chậm ở mạng lớn, GA chậm rõ rệt vì tập lớn) thì mở lại quyết định.
+- **Cả pipeline phải làm lại trên tập mới:** lời giải ban đầu S₀ (tính lại trên $\Pi^{+}$, lưu ở `data/initial/rho<ρ>_lp/`, mạng nhỏ vài giây, cận trên 60 s mỗi mạng, 113 file tối đa khoảng 1,9 giờ máy), tuning GA, mọi thí nghiệm. File kịch bản (sự kiện, `lp_bounds`) **không đổi**: sự kiện chọn theo tải LP, không phụ thuộc tập đường. Kết quả cũ trên Yen thuần không dùng được cho bảng chính.
+- **Thời gian:** dựng phần LP ghi ở cột riêng `lp_path_time`, không trừ vào `time_limit` (như D24). Phần Yen vẫn cập nhật tăng dần (D21); phần LP tính lại ở mọi sự kiện.
+- **Rủi ro cần theo dõi:** LP và phân rã ở mạng rất lớn (scalability, $K$ tới 14.311) chưa đo; tập lớn hơn có thể làm GA hội tụ chậm hơn và MILP có nhiều biến hơn (đo ở V16 và khi chạy thử).
+- **Báo cáo phải ghi:** LP vừa là cận dưới vừa là nguồn đường, nên gap trên $\Pi^{+}$ nhìn nhỏ hơn một phần do cách dựng tập (`LIMITATIONS.md` P6).
+
+Chi tiết lập luận, độ phức tạp, danh sách file code cần sửa và kế hoạch đo: `PATH_PROPOSAL.md`. Việc cài và đo: `TASKS.md` I27, V16.

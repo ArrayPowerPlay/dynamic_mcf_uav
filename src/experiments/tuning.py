@@ -27,7 +27,7 @@ import yaml
 from ..events.store import load_scenario, scenario_path
 
 SHORT = {"pop_size": "pop", "mutation_genes": "mut", "cheap_bias": "bias", "tournament": "tour",
-         "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop", "stall_generations": "stall"}
+         "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop"}
 
 
 def _fmt(v: Any) -> str:
