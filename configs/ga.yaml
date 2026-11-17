@@ -6,4 +6,3 @@ crossover_prob: 0.9       # chance a child mixes both parents gene by gene (unif
 mutation_genes: 2.0       # expected number of mutated genes per child (per-gene rate = mutation_genes / K)
 cheap_bias: 0.5           # geometric parameter for drawing a candidate index (higher = more weight on cheaper paths)
 mutation_drop_prob: 0.02  # chance that a mutated gene drops its demand
-stall_generations: 100    # stop after this many generations without a better objective (null = only time_limit)

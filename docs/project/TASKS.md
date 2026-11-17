@@ -15,7 +15,7 @@ Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn th
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| D35 | **Xác nhận hai lựa chọn tự đặt khi cài khung GA và B3** (2026-11-15): (1) mọi GA sửa khả thi từng cá thể trước khi chấm (đuổi luồng khỏi cạnh quá tải rồi xếp lại bằng greedy, như B2), thay cho luật Deb của bản GA cũ; (2) GA dừng sớm sau `stall_generations` = 100 thế hệ không cải thiện | Lý do và số chạy thử: `DECISION_LOG.md` mục 44; mô tả: `BASELINE.md` mục 5.2, 5.4. Đổi so với câu cũ "B3 không có bước sửa riêng" |
+| D35 | **Xác nhận lựa chọn tự đặt khi cài khung GA và B3** (2026-11-15): mọi GA sửa khả thi từng cá thể trước khi chấm (đuổi luồng khỏi cạnh quá tải rồi xếp lại bằng greedy, như B2), thay cho luật Deb của bản GA cũ. (Ý thứ hai, dừng sớm khi trì trệ, đã bỏ 2026-11-17: GA chỉ dừng theo `time_limit`, `DECISION_LOG.md` mục 47) | Lý do và số chạy thử: `DECISION_LOG.md` mục 44; mô tả: `BASELINE.md` mục 5.2, 5.4. Đổi so với câu cũ "B3 không có bước sửa riêng" |
 
 D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
 
