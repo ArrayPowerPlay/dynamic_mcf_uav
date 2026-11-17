@@ -15,7 +15,6 @@ Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn th
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| D35 | **Xác nhận lựa chọn tự đặt khi cài khung GA và B3** (2026-11-15): mọi GA sửa khả thi từng cá thể trước khi chấm (đuổi luồng khỏi cạnh quá tải rồi xếp lại bằng greedy, như B2), thay cho luật Deb của bản GA cũ. (Ý thứ hai, dừng sớm khi trì trệ, đã bỏ 2026-11-17: GA chỉ dừng theo `time_limit`, `DECISION_LOG.md` mục 47) | Lý do và số chạy thử: `DECISION_LOG.md` mục 44; mô tả: `BASELINE.md` mục 5.2, 5.4. Đổi so với câu cũ "B3 không có bước sửa riêng" |
 | D36 | **Xác nhận WIR-GA** (`WIR_GA.md` mục 11): giữ cả ba thành phần W, I, R và bộ nhớ giữa các sự kiện (lưu trên đối tượng thuật toán); lưới chỉnh riêng 3 × 3; delta evaluation (chưa làm) | Đã cài theo mặc định của đề xuất, đổi được bằng `configs/wir_ga.yaml` |
 | D37 | **Đề xuất thêm đường LP vào tập đường ứng viên** (`docs/methods/PATH_PROPOSAL.md`, của yuh3705, 2026-11-10): chưa chốt, chưa cài, chưa đo; không thay D2 cho tới khi có số đo | Cần bạn quyết có đo thử hay không |
 
