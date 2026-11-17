@@ -129,7 +129,7 @@ class Algorithm(ABC):
         if self.needs_full_candidates:
             require_full(candidates, len(demands))
         cands = candidates if candidates is not None else build_candidates(
-            network, demands, None, old_solution if self.uses_old_solution else None)
+            network, demands, None, old_solution if self.uses_old_solution else None, params=params)
         self._reset()
         self._ctx = (network, demands, old_solution, params)
         self._t0 = time.perf_counter()

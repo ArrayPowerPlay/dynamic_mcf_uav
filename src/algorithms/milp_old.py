@@ -102,5 +102,5 @@ def solve(
     not charged, D24). Without one, the set is built from Yen plus the old paths, as the runner does for B4.
     """
     if candidates is None and k_paths is not None:
-        candidates = build_candidates(network, demands, k_paths, old_solution)
+        candidates = build_candidates(network, demands, k_paths, old_solution, params=params)
     return MilpOld().solve(network, demands, old_solution, time_limit, params, candidates)

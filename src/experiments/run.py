@@ -5,8 +5,11 @@ checked against the config snapshot saved in the scenario file), a starting solu
 instance on G_0 by the algorithm `initial_algorithm`, and then, for each event t:
 - the Yen candidate set is updated incrementally (core/candidates.update_candidates, D21), once per event
   and shared by all algorithms (D2); its time is logged in `path_set_time`, NOT in `runtime` (D24);
+- the LP paths (D37, `lp_paths` of configs/candidates.yaml or cfg) are solved again on every event (capacities
+  changed, so even `congestion` changes them), added to that set once for everyone (add_lp_paths); their time is
+  logged in `lp_path_time`, also outside `runtime`;
 - a warm-start algorithm (`uses_old_solution`) gets that set with its own old paths added (add_old_paths);
-  a from-scratch algorithm gets the plain Yen set (D32). Each solves, and its result becomes
+  a from-scratch algorithm gets it without old paths (D32). Each solves, and its result becomes
   its old solution for event t+1 (decision "one chain per algorithm", PATH_REPRESENTATION.md section 7).
 Every solve is scored by the one shared evaluate() with the scenario's penalties. The algorithm seed equals
 the scenario seed index (DECISION_LOG section 25). Each scenario gets its own CSV in a new run folder (never overwritten),
@@ -45,8 +48,10 @@ from typing import Any
 import yaml
 
 from ..algorithms.base import get_algorithm
-from ..core.candidates import CandidateSet, add_old_paths, build_candidates, update_candidates
+from ..core.candidates import (CandidateSet, add_lp_paths, add_old_paths, build_candidates, lp_paths_enabled,
+                               update_candidates)
 from ..core.evaluate import EvalParams, evaluate
+from ..core.lp_paths import build_lp_paths
 from ..core.network import Demand, Network, Solution
 from ..core.uav import UavConfig, build_instance
 from ..core.utils import ROOT, load_config
@@ -58,7 +63,7 @@ from .lam import compute_lambda
 
 FIELDS = ["experiment", "variant", "variant_params", "dataset", "instance", "severity", "seed", "t", "event_kind",
           "algorithm", "objective", "lp_bound", "ratio", "cost", "overload", "n_dropped", "n_invalid", "churn",
-          "lam", "cbar", "feasible", "runtime", "path_set_time", "t_feas", "t_1pct", "status", "n_evals", "n_flows",
+          "lam", "cbar", "feasible", "runtime", "path_set_time", "lp_path_time", "t_feas", "t_1pct", "status", "n_evals", "n_flows",
           "n_nodes", "n_edges"]
 
 TRACE_FIELDS = ["experiment", "variant", "dataset", "instance", "severity", "seed", "t", "algorithm", "time",
@@ -103,12 +108,16 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
         raise ValueError("config key 'lam' was replaced by 'lam_mult' (lambda = lam_mult * cbar, DATA_LAYOUT B.7)")
     params0 = EvalParams(0.0, sc.drop_penalty, sc.overload_penalty)  # S_0 has no old solution: no churn term
     # one k for S_0 and for the candidate sets of every event (a k_paths sensitivity run must change both)
-    k_paths = int(cfg.get("k_paths") or load_config("configs/candidates.yaml")["k_paths"])
+    cand_cfg = load_config("configs/candidates.yaml")
+    k_paths = int(cfg.get("k_paths") or cand_cfg["k_paths"])
+    use_lp = lp_paths_enabled(cfg.get("lp_paths"))  # D37; cfg["lp_paths"] = False gives the plain-Yen variant
     if instance not in initial:
         rho = float(uav_cfg["rho"])
-        s0_path = initial_path(dataset, instance, rho, k_paths=k_paths, initial_dir=cfg.get("initial_dir"))
+        s0_path = initial_path(dataset, instance, rho, k_paths=k_paths, initial_dir=cfg.get("initial_dir"),
+                               lp_paths=use_lp)
         if s0_path.exists():
-            sol, _ = load_initial(s0_path, expected_demands=len(dem), expected_rho=rho, expected_k_paths=k_paths)
+            sol, _ = load_initial(s0_path, expected_demands=len(dem), expected_rho=rho, expected_k_paths=k_paths,
+                                  expected_lp_paths=use_lp)
             initial[instance] = sol
         else:
             init_algo = cfg.get("initial_algorithm", "milp")
@@ -123,6 +132,7 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
                 dataset=dataset,
                 instance=instance,
                 rho=rho,
+                lp_paths=use_lp,
             )
             save_initial(sol, s0_path, meta)
             initial[instance] = sol
@@ -133,12 +143,13 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
     tag = {"experiment": cfg.get("experiment", "main"), "variant": cfg.get("variant") or "",
            "variant_params": json.dumps(cfg["variant_params"], sort_keys=True) if cfg.get("variant_params") else ""}
     olds = {a: initial[instance] for a in solvers}
-    yen = build_candidates(net0, dem, k_paths=k_paths, inject_old_path=False)  # not timed: the chain's t = 0 state
+    yen = build_candidates(net0, dem, k_paths=k_paths, inject_old_path=False, lp_paths=False)  # Yen only; t = 0 state, not timed
     prev, rows = net0, []
     for t, (net_t, ev) in enumerate(zip(replay(net0, sc.events), sc.events), 1):
         yen = update_candidates(yen, prev, net_t, dem, k_paths=k_paths)
+        base = add_lp_paths(net_t, dem, yen, build_lp_paths(net_t, dem, params, cand_cfg["lp_min_flow"])) if use_lp else yen
         for algo, alg in solvers.items():
-            cands = add_old_paths(net_t, dem, yen, olds[algo]) if alg.uses_old_solution else yen
+            cands = add_old_paths(net_t, dem, base, olds[algo]) if alg.uses_old_solution else base
             res = alg.solve(net_t, dem, olds[algo], cfg["time_limit"], params, cands)
             e = evaluate(net_t, dem, res.solution, olds[algo], params)
             lb = sc.lp_bounds[t]
@@ -149,6 +160,7 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
                          "overload": e.overload, "n_dropped": e.n_dropped, "n_invalid": e.n_invalid,
                          "churn": e.churn, "lam": lam, "cbar": cbar,
                          "feasible": e.feasible, "runtime": res.runtime, "path_set_time": yen.build_time,
+                         "lp_path_time": base.lp_time,
                          "t_feas": first_time(res.trace, full),
                          "t_1pct": first_time(res.trace, lambda pt: full(pt) and pt.objective <= GAP_1PCT * lb),
                          "status": res.status, "n_evals": res.n_evals, "n_flows": len(dem),

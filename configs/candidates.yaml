@@ -1,3 +1,5 @@
-# Shared candidate path set (src/core/candidates.py); every algorithm picks paths from this same Yen base (D2); only warm-start algorithms also get the old path (D32)
+# Shared candidate path set (src/core/candidates.py); every algorithm picks paths from this same base: Yen + LP paths (D2, D37); only warm-start algorithms also get the old path (D32)
 k_paths: 10            # Yen k cheapest simple paths per demand (all paths tied with the k-th are kept too), computed on the usable network after each event
 inject_old_path: true  # append the old solution's path of a demand if it is still valid and not already listed (warm-start algorithms only, D32)
+lp_paths: true         # add the paths the splittable LP optimum uses for each demand's (src, dst) pair (D37, core/lp_paths.py); false = plain Yen set of D2
+lp_min_flow: 0.0       # an LP path must carry at least this fraction of the pair's LP-delivered volume (0 = keep all, so the LP solution stays representable)
