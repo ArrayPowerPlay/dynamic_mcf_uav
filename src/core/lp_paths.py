@@ -22,6 +22,7 @@ import time
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.optimize import linprog
 
 from .evaluate import EvalParams
 from .lp import LpFlows, solve_lp_flows
@@ -121,3 +122,35 @@ def build_lp_paths(network: Network, demands: list[Demand], params: EvalParams, 
     flows = solve_lp_flows(network, demands, params)
     paths = {} if flows is None else lp_path_decomposition(network, flows, min_flow)
     return LpPaths(paths, time.perf_counter() - t0)
+
+
+def path_lp_objective(network: Network, demands: list[Demand], cset, params: EvalParams) -> float:
+    """Optimum of the splittable LP restricted to the paths of `cset` (a full CandidateSet), same valves as the arc LP.
+
+    Check of property T2 (PATH_REPRESENTATION.md section 9): on a set that holds the LP paths this equals the arc LP
+    objective `solve_lp_bound(...).objective`; on a Yen-only set it can only be larger. Demands of one (src, dst) pair
+    are merged, as in the arc LP.
+    """
+    pairs: dict[tuple[int, int], list[int]] = {}
+    for k, d in enumerate(demands):
+        pairs.setdefault((d.src, d.dst), []).append(k)
+    keys = list(pairs)
+    cols = [(pi, path) for pi, key in enumerate(keys) for path in cset.paths[pairs[key][0]]]
+    m, n_col, n_pair = network.n_edges, len(cols), len(keys)
+    c = np.concatenate([[path_unit_cost(network, path) for _, path in cols], np.full(n_pair, params.drop_penalty),
+                        np.full(m, params.overload_penalty)])
+    volume = [sum(demands[k].value for k in pairs[key]) for key in keys]
+    a_eq = np.zeros((n_pair, n_col + n_pair + m))
+    for j, (pi, _) in enumerate(cols):
+        a_eq[pi, j] = 1.0
+    a_eq[np.arange(n_pair), n_col + np.arange(n_pair)] = 1.0  # drop valve of each pair
+    a_ub = np.zeros((m, n_col + n_pair + m))
+    for j, (_, path) in enumerate(cols):
+        for e in path:
+            a_ub[e, j] = 1.0
+    a_ub[np.arange(m), n_col + n_pair + np.arange(m)] = -1.0  # overload valve of each edge
+    res = linprog(c, A_ub=a_ub, b_ub=np.where(network.usable_mask(), network.capacity, 0.0), A_eq=a_eq,
+                  b_eq=volume, bounds=[(0, None)] * (n_col + n_pair + m), method="highs")
+    if res.status != 0:
+        raise RuntimeError(f"path LP failed: {res.message}")
+    return float(res.fun)
