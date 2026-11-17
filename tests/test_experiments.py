@@ -202,3 +202,85 @@ def test_algorithm_config_overrides_are_merged_and_checked():
     assert merged == {**GAScratch.default_config(), "pop_size": 20}
     with pytest.raises(KeyError, match="unknown parameter"):
         algorithm_config("ga_scratch", {"algorithm_configs": {"ga_scratch": {"pop": 20}}})
+
+
+def _fake_scenario(calls: list, fail_on: tuple | None = None):
+    """Stand-in for run_scenario: records the scenario, optionally raises on one to simulate an interruption."""
+    def fake(dataset, instance, severity, seed, cfg, ev_cfg, initial, cache, trace_rows=None):
+        if (severity, seed) == fail_on:
+            raise KeyboardInterrupt
+        calls.append((severity, seed))
+        trace_rows.append({k: 0 for k in TRACE_FIELDS})
+        return [{**{k: 0 for k in FIELDS}, "severity": severity, "seed": seed}]
+    return fake
+
+
+def _grid_run(tmp_path, **kwargs):
+    """run_experiment over 2 severities x 2 seeds of abilene (run_scenario is monkeypatched by the caller)."""
+    from src.experiments.run import run_experiment
+    overrides = {"algorithms": ["_test_cheapest"], "results_dir": str(tmp_path / "results"),
+                 **kwargs.pop("overrides", {})}
+    return run_experiment("sndlib", ["abilene"], ["light", "medium"], [0, 1], name="t", overrides=overrides,
+                          **kwargs)
+
+
+def test_resume_skips_finished_scenarios_and_writes_atomically(tmp_path, monkeypatch):
+    """An interrupted run continues in the same folder; finished CSVs are kept, no .tmp is left behind."""
+    import yaml
+    import src.experiments.run as run_mod
+
+    calls: list = []
+    monkeypatch.setattr(run_mod, "run_scenario", _fake_scenario(calls, fail_on=("medium", 0)))
+    with pytest.raises(KeyboardInterrupt):
+        _grid_run(tmp_path)
+    (run_dir,) = (tmp_path / "results" / "main").iterdir()
+    done = run_dir / "sndlib" / "abilene"
+    assert calls == [("light", 0), ("light", 1)]
+    assert sorted(p.name for p in done.iterdir()) == ["light_seed0.csv", "light_seed0_trace.csv",
+                                                       "light_seed1.csv", "light_seed1_trace.csv"]
+    (done / "medium_seed0.csv.tmp").write_text("partial")  # stale temp file of an interrupted write
+
+    calls.clear()
+    monkeypatch.setattr(run_mod, "run_scenario", _fake_scenario(calls))
+    assert _grid_run(tmp_path, run_dir=run_dir, resume=True) == run_dir
+    assert calls == [("medium", 0), ("medium", 1)]  # finished scenarios were not run again
+    assert not list(done.glob("*.tmp")) and len(list(done.glob("*_seed?.csv"))) == 4
+    meta = yaml.safe_load((run_dir / "run_meta.yaml").read_text(encoding="utf-8"))
+    assert len(meta["resumed"]) == 1 and {"time", "command", "git_commit"} <= set(meta["resumed"][0])
+
+
+def test_resume_refuses_other_settings_and_bad_use(tmp_path, monkeypatch):
+    """Rows of two setups must not share a folder; resume needs a run folder; variants are not resumable."""
+    import yaml
+    import src.experiments.run as run_mod
+
+    monkeypatch.setattr(run_mod, "run_scenario", _fake_scenario([]))
+    run_dir = _grid_run(tmp_path)
+    with pytest.raises(ValueError, match="experiments_config.time_limit"):
+        _grid_run(tmp_path, overrides={"time_limit": 1.0}, run_dir=run_dir, resume=True)
+    meta_path = run_dir / "run_meta.yaml"
+    meta = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
+    meta["configs"]["events.yaml"]["n_events"] = 99  # a config file changed since the first run
+    meta_path.write_text(yaml.safe_dump(meta), encoding="utf-8")
+    with pytest.raises(ValueError, match="configs/events.yaml"):
+        _grid_run(tmp_path, run_dir=run_dir, resume=True)
+    with pytest.raises(ValueError, match="needs the run folder"):
+        _grid_run(tmp_path, resume=True)
+    with pytest.raises(FileNotFoundError, match="no run_meta.yaml"):
+        _grid_run(tmp_path, run_dir=tmp_path, resume=True)
+    tuning = _grid_run(tmp_path, experiment="tuning", variant="v", variant_params={"a": 1})
+    with pytest.raises(ValueError, match="not supported"):
+        _grid_run(tmp_path, experiment="tuning", variant="w", variant_params={"a": 2}, run_dir=tuning, resume=True)
+
+
+def test_existing_scenario_without_resume_is_an_error_before_any_work(tmp_path, monkeypatch):
+    """Never overwrite: a finished scenario stops a normal run before it spends time on it."""
+    import src.experiments.run as run_mod
+
+    calls: list = []
+    monkeypatch.setattr(run_mod, "run_scenario", _fake_scenario(calls))
+    run_dir = _grid_run(tmp_path)
+    calls.clear()
+    with pytest.raises(FileExistsError, match="--resume"):
+        _grid_run(tmp_path, run_dir=run_dir)
+    assert calls == []

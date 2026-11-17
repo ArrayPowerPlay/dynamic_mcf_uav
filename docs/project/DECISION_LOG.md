@@ -549,3 +549,11 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
   2. Có chế độ `fix` và `needs_full_candidates = False`, trái với mục 37 (đã dọn B4 `fix`); bỏ cả hai.
   3. Mục nhật ký gốc ghi sai cấu hình (`mip_rel_gap 0.01`, `evict_rule "all"`, `time_limit` trong `milp_old.yaml`) và dùng đường dẫn Windows; viết lại cho đúng, đánh lại số mục.
   4. Xung đột `configs/experiments.yaml` với `main` (thêm `ga_scratch`); commit S₀ trong nhánh trùng với PR #3 đã merge nên không còn khác biệt.
+
+## 49. Cập nhật 2026-11-17: `--resume` và ghi file qua tên tạm (I23 phần cuối)
+
+- **Đã làm:** `scripts/run_experiment.py --resume <thư mục run>` chạy tiếp trong thư mục cũ, bỏ qua kịch bản đã có CSV chính; `--name` và `--resume` không dùng cùng nhau. Mọi file CSV ghi qua `*.tmp` rồi `os.replace`; file trace đổi tên trước, file chính sau cùng, nên file chính có mặt là kịch bản trọn vẹn. File đã có mà không `--resume` thì báo `FileExistsError` ngay, trước khi tốn thời gian chạy. Cách dùng: `DATA_LAYOUT.md` B.1b. Tác giả gốc: PR #4 (nhánh `feat/resume`).
+- **Kiểm tra khi chạy tiếp:** `run_meta.yaml` (do `write_run_meta` của mục 45 ghi) phải khớp hiện tại về `experiments_config` (có cờ ghi đè) và bản chụp từng `configs/*.yaml`; lệch thì dừng và nêu khóa lệch. Commit git khác chỉ cảnh báo. Mỗi lần chạy tiếp thêm một bản ghi vào `resumed`.
+- **Giới hạn:** chưa chạy tiếp được tuning và sensitivity (nhiều biến thể trong một thư mục); S₀ đã lưu file nên không còn giới hạn "S₀ có thể khác" của bản PR gốc.
+- **Đã sửa khi duyệt PR #4:** bản gốc viết trên `run.py` cũ (trước mục 45): xung đột 6 file với `main` vì mục 45 đã tự làm `run_meta.yaml` và cấu trúc `results/<thí nghiệm>/...`; mục nhật ký trùng số 44. Viết lại phần resume trên `run.py` mới (`resume_meta`, `_write_atomic`, `_write_csv`, tham số `resume`), bỏ `run_meta.yaml` thứ hai của bản gốc, đánh lại số mục.
+- **Kiểm tra:** 3 test mới (ngắt giữa lưới rồi chạy tiếp, từ chối cấu hình lệch và cách dùng sai, không ghi đè khi thiếu `--resume`); chạy thử CLI abilene mức vừa: seed 0 rồi `--resume` với 2 seed thì seed 0 bỏ qua, seed 1 chạy; đổi `--time-limit` thì bị từ chối.
