@@ -13,10 +13,7 @@ Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn th
 
 ## 1. Cần bạn chốt
 
-| # | Việc | Ghi chú |
-|---|---|---|
-
-D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
+Hiện không có việc nào đang chờ bạn chốt ngay (D35, D36, D37 đã chốt 2026-11-17, `DECISION_LOG.md` mục 44, 51, 52). D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
 
 **Chốt sau** (bạn quyết định 2026-11-05):
 
