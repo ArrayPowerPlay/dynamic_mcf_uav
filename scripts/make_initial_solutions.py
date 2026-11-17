@@ -5,6 +5,7 @@ Usage:
     python scripts/make_initial_solutions.py --dataset sndlib --rho 0.4
     python scripts/make_initial_solutions.py --dataset all --rho 0.4
     python scripts/make_initial_solutions.py --dataset all --rho all
+    python scripts/make_initial_solutions.py --dataset all --rho all --shard 0/8   # run 8 of these in parallel (0/8 ... 7/8)
 
 Existing files are skipped by default (use --force to overwrite). S_0 is chosen from the Yen + LP candidate set
 (D37, folder rho<rho>_lp) when `lp_paths` is true in configs/candidates.yaml; --yen-only gives the old plain-Yen
@@ -44,6 +45,7 @@ def parse_args() -> argparse.Namespace:
                     help="time limit in seconds (default: initial_time_limit in configs/experiments.yaml)")
     ap.add_argument("--k-paths", type=int, default=10, help="number of candidate paths (default: 10)")
     ap.add_argument("--instance-seed", type=int, default=0, help="seed passed to build_instance (default: 0)")
+    ap.add_argument("--shard", default="0/1", help="I/N: process only every N-th task starting at I (parallel runs)")
     ap.add_argument("--yen-only", action="store_true", help="plain Yen candidate set, no LP paths (old folder rho<rho>)")
     ap.add_argument("--raw-dir", type=Path, help="topology_zoo raw repetita directory (optional)")
     ap.add_argument("--force", action="store_true", help="overwrite existing initial solution files")
@@ -91,6 +93,10 @@ def main() -> None:
             for name in inst_names:
                 tasks.append((rho, ds, name))
 
+    shard, n_shards = (int(x) for x in args.shard.split("/"))
+    if not 0 <= shard < n_shards:
+        sys.exit(f"--shard {args.shard}: need 0 <= I < N")
+    tasks = tasks[shard::n_shards]
     if not tasks:
         print("No instances to process.")
         return

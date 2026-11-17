@@ -1,13 +1,12 @@
 """Tests for the LP part of the candidate set (src/core/lp_paths.py, candidates.add_lp_paths; decision D37)."""
 import numpy as np
 import pytest
-from scipy.optimize import linprog
 
 from src.core.candidates import add_lp_paths, build_candidates, update_candidates
 from src.core.evaluate import EvalParams, default_params
 from src.core.loaders.sndlib import load_sndlib
 from src.core.lp import LpFlows, solve_lp_bound, solve_lp_flows
-from src.core.lp_paths import build_lp_paths, decompose_flows, lp_path_decomposition
+from src.core.lp_paths import build_lp_paths, decompose_flows, path_lp_objective
 from src.core.network import Demand
 from src.core.paths import candidate_paths, path_unit_cost
 from src.core.uav import UavConfig, build_instance
@@ -92,37 +91,6 @@ def test_list_stays_in_non_decreasing_cost_after_the_yen_part():
         assert list(costs) == sorted(costs)
 
 
-def _path_lp_objective(net, dem, cset, params) -> float:
-    """Splittable LP restricted to the candidate paths (per (src, dst) pair, with the same drop/overload valves)."""
-    vol: dict = {}
-    for k, d in enumerate(dem):
-        vol.setdefault((d.src, d.dst), []).append(k)
-    pairs = list(vol)
-    cols, owner = [], []
-    for pi, p in enumerate(pairs):
-        for path in cset.paths[vol[p][0]]:
-            cols.append(path)
-            owner.append(pi)
-    nvar = len(cols) + len(pairs) + net.n_edges
-    c = np.concatenate([[d for d in (path_unit_cost(net, x) for x in cols)], np.full(len(pairs), params.drop_penalty),
-                        np.full(net.n_edges, params.overload_penalty)])
-    total = [sum(dem[k].value for k in vol[p]) for p in pairs]
-    a_eq = np.zeros((len(pairs), nvar))
-    for j, pi in enumerate(owner):
-        a_eq[pi, j] = 1
-    for pi in range(len(pairs)):
-        a_eq[pi, len(cols) + pi] = 1
-    a_ub = np.zeros((net.n_edges, nvar))
-    for j, path in enumerate(cols):
-        for e in path:
-            a_ub[e, j] = 1
-    a_ub[np.arange(net.n_edges), len(cols) + len(pairs) + np.arange(net.n_edges)] = -1
-    res = linprog(c, A_ub=a_ub, b_ub=np.where(net.usable_mask(), net.capacity, 0.0), A_eq=a_eq, b_eq=total,
-                  bounds=[(0, None)] * nvar, method="highs")
-    assert res.status == 0
-    return float(res.fun)
-
-
 @pytest.mark.parametrize("rho", [0.4, 0.8])
 def test_lp_over_the_new_set_equals_the_lower_bound_but_not_over_yen(rho):
     """T2: the LP solution is representable, so the path-LP on Yen + LP paths equals the arc LP."""
@@ -132,8 +100,8 @@ def test_lp_over_the_new_set_equals_the_lower_bound_but_not_over_yen(rho):
     bound = solve_lp_bound(net, dem, params).objective
     plus = build_candidates(net, dem, k_paths=2, inject_old_path=False, lp_paths=True, params=params)
     yen = build_candidates(net, dem, k_paths=2, inject_old_path=False, lp_paths=False)
-    assert _path_lp_objective(net, dem, plus, params) == pytest.approx(bound, rel=1e-6)
-    assert _path_lp_objective(net, dem, yen, params) >= bound * (1 - 1e-9)
+    assert path_lp_objective(net, dem, plus, params) == pytest.approx(bound, rel=1e-6)
+    assert path_lp_objective(net, dem, yen, params) >= bound * (1 - 1e-9)
 
 
 def test_subset_gets_the_same_lp_paths_as_the_full_build():
