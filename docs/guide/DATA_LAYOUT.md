@@ -185,6 +185,7 @@ Mỗi dòng ứng với **một cặp (sự kiện `t`, thuật toán)** trong m
 |---|---|
 | `runtime` | Giây chạy của `_solve`. **Không** gồm thời gian dựng/cập nhật tập đường (D24). |
 | `path_set_time` | Giây cập nhật tập đường Yen sau sự kiện này. Dùng chung mọi thuật toán nên mọi dòng cùng `t` có giá trị giống nhau. |
+| `lp_path_time` | Giây giải LP và phân rã thành đường LP sau sự kiện này (D37), tính lại ở mọi sự kiện, ngoài `runtime`. Bằng 0 khi `lp_paths: false`. Cũng chung mọi thuật toán. |
 | `t_feas` | Giây (tính từ lúc bắt đầu `_solve`) đến lời giải **khả thi đầy đủ** đầu tiên (không đường sai, không quá tải, không bỏ luồng). **Để trống** nếu chưa đạt, gọi là NR (not reached). |
 | `t_1pct` | Giây đến lời giải khả thi đầy đủ đầu tiên có `objective ≤ 1,01 × lp_bound`. Để trống nếu không đạt. |
 | `status` | Trạng thái do thuật toán đặt (`done`, `optimal`, `time_limit`, ...). |
@@ -260,7 +261,7 @@ data/initial/
       abilene.json                         # S₀ của mạng abilene ở rho = 0.4
       brain@K1000.json                     # scalability: mỗi mức K là một "mạng" riêng
   rho0.4_k5/ ...                           # biến thể k_paths khác mặc định có thư mục riêng (quyết định H4)
-  rho0.4_lp/ ...                           # S₀ tính trên Yen ∪ LP (D37, chưa cài): thư mục S₀ của thí nghiệm chính khi I27 xong; rho0.4/ là S₀ trên Yen thuần (cũ)
+  rho0.4_lp/ ...                           # S₀ tính trên Yen ∪ LP (D37, đã cài và đã tính đủ 113 file): thư mục S₀ của thí nghiệm chính; rho0.4/ là S₀ trên Yen thuần (cũ, giữ để so sánh và cho biến thể `lp_paths: false`)
 ```
 
 - **Khóa của một file** là (ρ, mạng) và `k_paths` khi khác mặc định (10). Không phụ thuộc mức nặng/nhẹ hay seed, vì S₀ tính trước mọi sự kiện.
