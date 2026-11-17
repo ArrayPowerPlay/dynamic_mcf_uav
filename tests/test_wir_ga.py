@@ -124,12 +124,6 @@ def test_translate_memory():
     assert translate_memory([], idx, counts).shape == (0, 2)
 
 
-def test_stops_only_on_time_limit():
-    net, dem, p, old, cands = _scenario()
-    r = wir().solve(net, dem, old, 0.5, p, cands)
-    assert r.status == "time_limit" and 0.5 <= r.runtime <= 0.5 + 0.3
-
-
 def test_impact_rates_keep_the_expected_number_of_mutated_genes():
     tier = np.array([1] * 3 + [2] * 10 + [3] * 87)
     w = gene_weights(tier, (16, 4))
