@@ -536,3 +536,16 @@ Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 
   - `data/initial/rho0.6/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
   - `data/initial/rho0.8/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
 - **Kiểm chứng tính tất định:** Thử nghiệm chạy lại với `--force` trên các mẫu mạng thuộc các rho và dataset khác nhau; mã băm SHA-256 hoàn toàn trùng khớp từng byte (byte-for-byte identical).
+
+## 48. Cập nhật 2026-11-17: B4 `milp_old` cài lại trên lớp `Algorithm`
+
+- **Đã làm:** `src/algorithms/milp_old.py` (tên đăng ký `milp_old`, B4), `configs/milp_old.yaml` (không có tham số riêng), `tests/test_milp_old.py` (12 test), thêm `milp_old` vào `configs/experiments.yaml`. Tác giả: nhánh `feat/milp-on-algorithm`; sửa cho khớp tài liệu ở lần duyệt PR #6 (xem dưới).
+- **Một dạng duy nhất (D15 ý 5, mục 37):** giải lại mọi luồng, phạt `lam * churn` ngay trong mô hình (`solve_model(old=..., lam=params.lam)`); chọn đường cũ hoặc giữ nguyên trạng thái "bỏ" thì được giảm `lam`. Không có chế độ `fix`.
+- **Nghiệm xuất phát là B2 (D33, mục 42):** `keep_old` + `route_unrouted` dựng trước; HiGHS chạy với thời gian còn lại; trả nghiệm tốt hơn theo luật Deb (khả thi trước, rồi `objective` có `lam`). B4 không bao giờ tệ hơn B2. `meta["picked"]` là `milp` hoặc `repair`, `meta["fallback"] = "repair"` khi solver không có nghiệm.
+- **`uses_old_solution = True` (D32, I24):** tập đường của B4 có thêm đường cũ còn hợp lệ. Test `test_old_path_outside_the_yen_top_k_is_in_its_candidate_set` kiểm chứng.
+- **Dùng chung với MILP:** `time_limit`, `mip_rel_gap`, `fit_tol` đọc từ `configs/milp.yaml`; `evict_rule` từ `configs/repair.yaml`; `fit_tol` của greedy từ `configs/greedy.yaml`; tất cả đọc một lần trong `__init__`. Chọn nghiệm cuối gọi `evaluate` trực tiếp giống `milp.py`; kết quả trả về chấm đúng một lần qua `self.score`.
+- **Đã sửa khi duyệt PR #6 (so với bản gốc của PR):**
+  1. Thiếu `uses_old_solution = True`: B4 sẽ không nhận đường cũ nằm ngoài top-10 Yen trong thí nghiệm thật.
+  2. Có chế độ `fix` và `needs_full_candidates = False`, trái với mục 37 (đã dọn B4 `fix`); bỏ cả hai.
+  3. Mục nhật ký gốc ghi sai cấu hình (`mip_rel_gap 0.01`, `evict_rule "all"`, `time_limit` trong `milp_old.yaml`) và dùng đường dẫn Windows; viết lại cho đúng, đánh lại số mục.
+  4. Xung đột `configs/experiments.yaml` với `main` (thêm `ga_scratch`); commit S₀ trong nhánh trùng với PR #3 đã merge nên không còn khác biệt.
