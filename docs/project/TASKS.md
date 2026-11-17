@@ -9,19 +9,22 @@ Khác nhau giữa hai file:
 | `docs/project/TASKS.md` (file này) | Việc đang chờ: cần chốt, cần đo, cần cài |
 | `docs/project/DECISION_LOG.md` | Quyết định đã đưa ra và những gì đã làm, kèm lý do |
 
-Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-11 (B1, B2 cài lại trên lớp `Algorithm`; sửa V12, I18; thêm V15; xem `DECISION_LOG.md` mục 33); trước đó 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
+Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-15 (I19 xong và xóa, I23 phần lớn xong, D11 chốt, I12 có script: mục 45; thêm D35: lựa chọn tự đặt của khung GA và B3, mục 44); trước đó 2026-11-14 (D9 đã chốt ở mục 39; D11, D15, I24 bỏ chi tiết GA, mục 40); trước đó 2026-11-11 (B1, B2 cài lại trên lớp `Algorithm`; sửa V12, I18; thêm V15; xem `DECISION_LOG.md` mục 34); trước đó 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
 
 ## 1. Cần bạn chốt
 
-Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã chốt 2026-11-05, ghi ở `DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
+| # | Việc | Ghi chú |
+|---|---|---|
+| D35 | **Xác nhận hai lựa chọn tự đặt khi cài khung GA và B3** (2026-11-15): (1) mọi GA sửa khả thi từng cá thể trước khi chấm (đuổi luồng khỏi cạnh quá tải rồi xếp lại bằng greedy, như B2), thay cho luật Deb của bản GA cũ; (2) GA dừng sớm sau `stall_generations` = 100 thế hệ không cải thiện | Lý do và số chạy thử: `DECISION_LOG.md` mục 44; mô tả: `BASELINE.md` mục 5.2, 5.4. Đổi so với câu cũ "B3 không có bước sửa riêng" |
+
+D10 và D20 đã chốt 2026-11-05 (`DECISION_LOG.md` mục 24, 25). Còn các việc "chốt sau" dưới đây.
 
 **Chốt sau** (bạn quyết định 2026-11-05):
 
 | # | Việc | Khi nào chốt |
 |---|---|---|
-| D9 | **Ngân sách mỗi sự kiện** (`time_limit`, `max_evals`) | Phải chốt trước khi chỉnh GA (`HYPERPARAMETERS.md` mục 3). Hiện đặt tạm 30 s và 5000 lần gọi fitness | Sau khi chạy thử V13 (3 mạng, 1 seed) để biết thời gian thật |
-| D11 | **Lưới chỉnh GA** (các tham số cố định đã chốt 2026-11-05) | `pop_size` $\{20, 50, 100\}$ × `mutation_genes` $\{1, 2, 4\}$, tùy chọn `cheap_bias` $\{0{,}3;\ 0{,}5;\ 0{,}7\}$ (`HYPERPARAMETERS.md` mục 5.2). Chạy lưới 9 cấu hình × 11 mạng chỉnh (4 SNDlib + 7 Zoo, D31) × 5 seed × 10 sự kiện × 30 s tốn tối đa khoảng 41 giờ máy (27 cấu hình: khoảng 124 giờ) | Sau D9, cùng lúc với I12. **Chốt 2026-11-09:** người code GA (P2) tự quyết dùng lưới 9 hay 27 cấu hình; không cần chờ bạn |
-| D15 | **Xác nhận các lựa chọn tôi tự đặt khi cài baseline**: (1) GA có lời giải greedy trong quần thể đầu; (2) greedy và MILP từ chối luồng vừa khít dung lượng (`fit_tol`); (3) GA tự cài bằng NumPy, không dùng DEAP; (4) GA và B4 chọn lời giải theo luật Deb (khả thi trước) thay vì tăng hệ số phạt; (5) B2 thử định tuyến lại luồng đã bị bỏ ở bước trước; (6) B2 không đổi đường của luồng còn hợp lệ; (7) ~~B4 làm cả hai chế độ~~ **đã chốt:** B4 chỉ là `churn` (`DECISION_LOG.md` mục 30, 33); (8) B4 trả lời giải tốt hơn giữa MILP và B2. Chi tiết: `DECISION_LOG.md` mục 6, 7, 9, 10 | Sau khi cài và chạy thử từng thuật toán |
+| D11 | ~~**Lưới chỉnh GA**~~ **Đã chốt 2026-11-15** (người code GA): 9 cấu hình, `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4}, các tham số GA khác cố định (`configs/tuning.yaml`, `DECISION_LOG.md` mục 45) | Xong; xóa dòng này ở lần dọn sau |
+| D15 | **Xác nhận các lựa chọn tôi tự đặt khi cài baseline**: (1) greedy và MILP từ chối luồng vừa khít dung lượng (`fit_tol`); (2) B4 chọn lời giải theo luật Deb (khả thi trước) thay vì tăng hệ số phạt; (3) B2 thử định tuyến lại luồng đã bị bỏ ở bước trước; (4) B2 không đổi đường của luồng còn hợp lệ; (5) B4 chỉ có một dạng: MILP phạt đổi đường (`DECISION_LOG.md` mục 30, 33); (6) B4 trả lời giải tốt hơn giữa MILP và B2. Chi tiết: `DECISION_LOG.md` mục 6, 7, 9, 10 | Sau khi cài và chạy thử từng thuật toán |
 | D26 | **Hạn nộp thật và phân công P1–P4** (đề xuất mới 2026-11-08, mỗi người một thuật toán: P1 WIR-GA + mã hóa GA, P2 B3 + tuning/độ nhạy, P3 B2 + B5 + vận hành máy, P4 MILP/B4/LP + hạ tầng, thống kê, phần chung bài báo) | `WORKS.md` đang giả định hạn 29/11/2026 và phân công như trên; chưa được xác nhận | Họp nhóm đầu tuần 1 |
 | D27 | ~~Thứ tự các bước tuning~~ **Đã chốt 2026-11-09** (`DECISION_LOG.md` mục 33): bỏ bước kiểm tra ρ; pha tuning còn hai bước: (1) lưới GA ở ρ = 0,4 và λ = 1 × c̄ (sau I19), (2) tham số riêng của WIR-GA và B5. Độ nhạy chạy sau, không chỉnh lại | Xong; xóa dòng này ở lần dọn sau |
 
@@ -30,7 +33,7 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 | # | Việc | Ghi chú |
 |---|---|---|
 | V12 | **(Tùy chọn, làm nếu còn thời gian)** Đo lại luật đuổi của B2 (`evict_rule`) ở cấu hình sự kiện hiện tại | Đã chốt giữ `largest` (2026-11-09), không chặn việc nào. Bản so cũ chạy ở cấu hình sự kiện cũ nên đã xóa. `scripts/compare_evict_rules.py` đã bị xóa (commit `6107c45`); nếu làm thì viết lại trên lớp `Repair`, đổi luật bằng `get_algorithm("repair", config={"evict_rule": ...})`. Không làm thì báo cáo ghi rõ là chưa đo lại |
-| V13 | **Chạy thử 3 mạng của tập tuning (nhỏ, vừa, lớn), 1 seed** để đo thời gian thật trước khi chỉnh GA | Cần cho D9 |
+| V13 | **Chạy thử 3 mạng của tập tuning (nhỏ, vừa, lớn), 1 seed** để đo thời gian thật trước khi chỉnh GA | Để biết thời gian chạy thật trước khi chạy lớn (ngân sách 30 s đã chốt, D39) |
 | V4 | Số sự kiện thực hiện được khi chỉ yêu cầu các đầu cuối liên thông | Đã đo số sự kiện thực tế của toàn bộ kịch bản hiện tại (`EVENTS_GENERATION.md` mục 7.2, chấp nhận ít sự kiện). Còn lại: chưa đo khi chỉ yêu cầu đầu cuối liên thông |
 | V5 | Số cầu và nút lá thay đổi thế nào sau khi bỏ nút (0, 0) | |
 | V6 | Đối chiếu sha256 các file SNDlib với bản chính thức | Hiện lấy từ bản sao GitHub vì trang chính thức lỗi chứng chỉ |
@@ -46,15 +49,17 @@ Hiện không có việc nào đang chờ bạn chốt ngay (D10 và D20 đã ch
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | Sau D9, D11 (D10 đã chốt) |
-| I19 | Tính $\lambda$ theo $\bar c$ (chi phí trung bình một luồng của lời giải ban đầu) cho mỗi kịch bản | D12 chốt 2026-11-05 (`HYPERPARAMETERS.md` mục 2); cần trước thí nghiệm Pha 2 |
+| I12 | Chỉnh tham số GA theo `HYPERPARAMETERS.md` mục 5 | **Script đã có 2026-11-15** (`scripts/tune_ga.py`, lưới ở `configs/tuning.yaml`: `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4}, D11 chốt 9 cấu hình). Còn: chạy đủ lưới (tối đa 33,4 giờ CPU, khoảng 4,8 giờ với 7 tiến trình), chép cấu hình thắng vào `configs/ga.yaml`, ghi vào `DECISION_LOG.md` |
 | I13 | `src/experiments/`: chạy 20 seed (D13), kiểm định thống kê, lưu CSV, vẽ hình | **Một phần cài 2026-11-07:** bộ chạy `src/experiments/run.py` + `scripts/run_experiment.py` + `configs/experiments.yaml` (chuỗi riêng mỗi thuật toán, tập đường cập nhật tăng dần, CSV có `path_set_time`, 1 test); chỉ mới chạy thử Abilene 1 seed (time_limit 3 s). Còn: kiểm định thống kê, vẽ hình, WIR-GA, B5, chạy đủ 20 seed. Ghi chú cũ: Mỗi thuật toán chạy chuỗi sự kiện của riêng nó (`PATH_REPRESENTATION.md` mục 7). Mỗi kịch bản chạy mỗi thuật toán một lần, seed thuật toán = chỉ số seed kịch bản (`DECISION_LOG.md` mục 25) |
 | I22 | Bộ chạy chia việc cho 5 máy **theo seed** (máy $m$ lấy các seed của mình trên mọi mạng, chia theo số tiến trình nếu máy khác nhau), mọi thuật toán của một kịch bản chạy cùng một máy, mỗi máy ghi CSV riêng rồi gộp, bỏ qua khóa (mạng, mức, seed, thuật toán) đã có để chạy tiếp được | Quyết định 2026-11-08 (`DECISION_LOG.md` mục 30); **chuyển sang P4 ở tuần 2** (hạn 17/11, mục 33) |
-| I23 | **Cài cấu trúc output đã chốt 2026-11-09** (`DECISION_LOG.md` mục 32; đặc tả `docs/guide/DATA_LAYOUT.md` mục B.5): thư mục `results/<thí nghiệm>/<run>/<biến thể>/...`, ba cột `experiment`/`variant`/`variant_params`, `run_meta.yaml`; lưu S₀ ra `data/initial/`; `--resume` | **Chuyển sang P2** (2026-11-09, mục 33); chạm `run.py`, `base.py` nên cần người điều phối duyệt thay đổi |
+| I23 | **Phần còn lại của cấu trúc output** (`DATA_LAYOUT.md` mục B.5) | Cấu trúc thư mục, `run_meta.yaml`, ba cột `experiment`/`variant`/`variant_params` đã cài 2026-11-15 (P2, `DECISION_LOG.md` mục 45); S₀ đã cài (P4, nhánh `feat/milp-on-algorithm`). Còn `--resume` và ghi file qua tên tạm (P3) |
+| I25 | **Runner cho thí nghiệm độ nhạy** (ρ, `lam_mult`, `k_paths`): mỗi biến thể phải áp đúng tham số của nó rồi mới ghi nhãn `variant`/`variant_params` | CLI `run_experiment.py` cố ý chưa nhận biến thể (`DECISION_LOG.md` mục 45); `run_experiment()` đã có sẵn tầng biến thể và `k_paths` dùng chung cho S₀ và tập đường |
+| I26 | S₀: kiểm tra cả `instance_seed` khi đọc file (`src/experiments/initial.py`) | Chỉ lệch khi đặt `num_demands` (chọn tập con luồng theo seed); mặc định `null` nên chưa ảnh hưởng. Việc của P4 |
+| I24 | Khi cài MILP từ đầu, B3 (giữ mặc định `uses_old_solution = False`) và B4, B5, WIR-GA (đặt `uses_old_solution = True`) theo D32 | Đã chốt 2026-11-14 (`DECISION_LOG.md` mục 36). Cờ, `solve()` và bộ chạy đã sửa; B1 (không dùng), B2 (dùng) và B3 (`ga_scratch`, không dùng, 2026-11-15) và B4 (`milp_old`, dùng, 2026-11-17) đã đúng. Chưa chạy lại thí nghiệm cũ |
 | I14 | Thuật toán đề xuất WIR-GA | Pha 2 |
 | I16 | Cập nhật tập đường tăng dần giữa hai sự kiện (chỉ tính lại luồng bị ảnh hưởng) | Ý tưởng cho Pha 2, có thể là một phần của WIR-GA (`DECISION_LOG.md` mục 7) |
 | I17 | Đưa các script đo tạm (đang nằm ngoài repo) vào `scripts/` | Đã thêm `scripts/scenario_stats.py` (2026-11-05). Còn các script đo ở `EVENTS_GENERATION.md` mục 7.1 và `DATA_PREPARATION.md` mục 6 |
 | I18 | Cài baseline B5 (sửa rồi leo đồi), mô tả ở `docs/methods/BASELINE.md` mục 7 | Bạn đồng ý 2026-11-05 (D17); cài ở phiên khác. Điểm xuất phát (nghiệm B2) dựng bằng `repair.keep_old` + `repair.route_unrouted`; bước gỡ rồi đặt lại một luồng dùng `greedy.greedy_route(order=[k], base=...)` |
-| I20 | Chuyển MILP và B4 sang `highspy` để warm start thật (đưa lời giải greedy / B2 cho solver) | `highspy` đã thêm 2026-11-05 (D18); bạn để sau |
+| I20 | Chuyển MILP và B4 sang `highspy` để warm start thật (đưa lời giải B2 (D33) cho solver) | `highspy` đã thêm 2026-11-05 (D18); bạn để sau |
 | I21 | Tăng tốc dựng tập đường, dùng chung cho mọi thuật toán (D21): lưu tập đường ở mạng lúc đầu một lần cho mỗi instance; sau mỗi sự kiện chỉ tính lại Yen cho luồng có đường ứng viên đi qua cạnh/nút bị mất | Đã chốt 2026-11-05 (`DECISION_LOG.md` mục 22). **Đã cài 2026-11-07:** `update_candidates` + test khớp dựng lại, D24 trong `solve`, cột `path_set_time` trong bộ chạy. Còn lại: đo lợi ích trên mạng lớn (trên Abilene gần như không nhanh hơn). Yêu cầu gốc, cần test: kết quả giống hệt dựng lại từ đầu. Cách tính thời gian đã chốt (D24, mục 23): thời gian cập nhật tập đường ghi ở cột riêng, không trừ vào 30 s; cần thêm cột này vào CSV kết quả |
 | I8 | Viết các giả định và hạn chế vào báo cáo (U7) | Danh sách ở `docs/project/LIMITATIONS.md` và `docs/datasets/DATA_PREPARATION.md` mục 7 |

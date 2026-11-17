@@ -91,9 +91,8 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 | Tham số | Nghĩa | Giá trị | Lý do | Trạng thái |
 |---|---|---|---|---|
 | `k_paths` (`candidates.yaml`) | Số đường Yen rẻ nhất mỗi luồng | $10$ | Quyết định D2. Độ nhạy: $5 / 10 / 20$ | Đã chốt |
-| `inject_old_path` (`candidates.yaml`) | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Lời giải cũ luôn biểu diễn được; tập đường không phụ thuộc thuật toán (D2) | Đã chốt |
-| Ngân sách mỗi sự kiện: `time_limit` (`milp.yaml`, `ga.yaml`) | Thời gian tối đa (giây), tính cả dựng tập đường | $30$ | Mọi thuật toán cùng giới hạn | **Chưa chốt** |
-| Ngân sách mỗi sự kiện: `max_evals` (`ga.yaml`) | Số lần gọi fitness tối đa | $5000$ | Mọi thuật toán tiến hóa cùng giá trị. Có thể quá ít khi có nhiều luồng (mỗi lần fitness tốn thời gian tỉ lệ với số luồng); chưa đo ở code hiện tại | **Chưa chốt** |
+| `inject_old_path` (`candidates.yaml`) | Thêm đường cũ vào tập đường nếu còn hợp lệ | `true` | Lời giải cũ biểu diễn được cho thuật toán dùng nó (B2, B4, B5, WIR-GA); thuật toán giải từ đầu không nhận đường cũ (D2, D32) | Đã chốt |
+| Ngân sách mỗi sự kiện: `time_limit` (`experiments.yaml`) | Thời gian tối đa (giây) cho `_solve`, **không** tính dựng tập đường (D24, cột `path_set_time`) | $30$ | Mọi thuật toán cùng giới hạn, cố định cho mọi mạng (`DECISION_LOG.md` mục 39) | Đã chốt (2026-11-14) |
 | `fit_tol` (`greedy.yaml`, `milp.yaml`) | Biên an toàn: một đường chỉ được nhận nếu `tải + d <= dung lượng·(1 − fit_tol)` | $10^{-9}$ | Chống sai số làm tròn so với phép kiểm `overload == 0` của `evaluate`. B2 dùng cùng giá trị khi đặt luồng mới | Đã chốt |
 
 ## 4. Nhóm C: Tham số thuật toán
@@ -102,14 +101,14 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 |---|---|---|---|---|---|
 | B2 repair (`repair.yaml`) | `evict_rule` | Luồng nào bị đuổi khỏi cạnh quá tải | `largest` | Đã chốt giữ `largest` (2026-11-09). Bản so bốn luật chạy ở cấu hình sự kiện cũ nên đã xóa; đo lại là việc tùy chọn (`TASKS.md` V12). | Đã chốt, đo lại tùy chọn |
 | MILP, B4 (`milp.yaml`) | `mip_rel_gap` | Khoảng cách tương đối để HiGHS dừng và coi là tối ưu | $10^{-4}$ | Cố định (mặc định của HiGHS). Chỉ MILP và B4 dùng, nên thuộc nhóm C. "Tối ưu" của MILP là tối ưu trong tập đường chung | Đã chốt |
-| B3 GA (`ga.yaml`) | `pop_size` | Kích thước quần thể | $50$ | **Chỉnh** | Đề xuất |
-| | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (xác suất mỗi gen $=$ giá trị này $/K$) | $2$ | **Chỉnh** | Đề xuất |
-| | `cheap_bias` | Tham số hình học $p$ khi bốc chỉ số đường (cao = ưu tiên đường rẻ) | $0{,}5$ | **Chỉnh** (tùy chọn) | Đề xuất |
-| | `n_elite` | Số cá thể tốt nhất giữ nguyên | $2$ | Cố định (giá trị quen dùng) | Đã chốt (2026-11-05) |
-| | `tournament` | Cỡ giải đấu chọn bố mẹ | $3$ | Cố định (giá trị quen dùng) | Đã chốt (2026-11-05) |
-| | `crossover_prob` | Xác suất lai đều | $0{,}9$ | Cố định (giá trị quen dùng) | Đã chốt (2026-11-05) |
-| | `mutation_drop_prob` | Xác suất gen đột biến chọn bỏ luồng | $0{,}02$ | Cố định | Đã chốt (2026-11-05) |
-| | `seed_greedy` | Đưa lời giải greedy vào quần thể đầu | `true` | Ablation | Đã chốt |
+| B3 GA, WIR-GA (`ga.yaml`, dùng chung) | `pop_size` | Số cá thể mỗi thế hệ | $50$ | Lấy từ bản GA cũ; **trong lưới chỉnh** {20, 50, 100} (D11) | Đề xuất (2026-11-15) |
+| | `n_elite` | Số cá thể tốt nhất chép nguyên sang thế hệ sau | $2$ | Cố định | Đề xuất |
+| | `tournament` | Số cá thể bốc ra để chọn một cha/mẹ | $3$ | Cố định | Đề xuất |
+| | `crossover_prob` | Xác suất con lai đều từ cha và mẹ (ngược lại chép cha) | $0{,}9$ | Cố định | Đề xuất |
+| | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (tỉ lệ mỗi gen = giá trị / $K$) | $2$ | **Trong lưới chỉnh** {1, 2, 4} (D11) | Đề xuất |
+| | `cheap_bias` | Tham số phân phối hình học khi rút chỉ số đường (lớn = thiên về đường rẻ hơn) | $0{,}5$ | Cố định (không trong lưới D11) | Đề xuất |
+| | `mutation_drop_prob` | Xác suất gen đột biến thành "bỏ luồng" | $0{,}02$ | Cố định | Đề xuất |
+| | `stall_generations` | Dừng sau chừng này thế hệ liền không cải thiện (`null` = chỉ dừng theo giờ) | $100$ | Cố định; chạy thử: abilene, polska dừng sau dưới 0,5 s, geant khoảng 1,7 s ở $G_0$ | Đề xuất (D35) |
 | WIR-GA | (chưa có) | Tham số riêng của thuật toán đề xuất | | Chỉnh theo mục 5.3 | |
 
 Greedy (B1) không có tham số thuộc nhóm C. MILP chỉ có `mip_rel_gap` (cố định, không chỉnh).
@@ -149,11 +148,13 @@ Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập
 ### 5.2 Các bước
 
 1. **Chốt nhóm B trước**, nhất là ngân sách mỗi sự kiện. Tập chỉnh và tập test dùng cùng ngân sách.
-2. **Lưới nhỏ:** `pop_size` $\in \{20, 50, 100\}$ × `mutation_genes` $\in \{1, 2, 4\}$ = 9 cấu hình. Nếu chỉnh cả `cheap_bias` $\in \{0{,}3;\ 0{,}5;\ 0{,}7\}$ thì 27 cấu hình. Các tham số khác giữ giá trị ở mục 4.
+2. **Lưới nhỏ:** người cài đặt GA chọn 2–3 tham số GA quan trọng nhất và dựng lưới nhỏ (nên khoảng 9 cấu hình; lưới lớn hơn thì tính lại giờ máy). Các tham số khác giữ giá trị cố định do người cài đặt chốt.
 3. **Chạy** mỗi cấu hình trên tập chỉnh ở mức chính ($\rho = 0{,}4$, mức vừa), 5 seed mỗi mạng.
 4. **Chấm điểm** bằng **thứ hạng trung bình**: với mỗi kịch bản, tính khoảng cách trung bình tới cận LP qua các sự kiện, xếp hạng các cấu hình, rồi lấy trung bình hạng trên mọi kịch bản. Dùng hạng chứ không dùng chi phí thô, vì mạng lớn có chi phí lớn hơn hẳn và sẽ lấn át mạng nhỏ.
 5. **Chọn** cấu hình có hạng trung bình tốt nhất; nếu hòa, chọn cấu hình gần giá trị hiện tại hơn.
-6. **Ghi** giá trị đã chọn vào `configs/ga.yaml`, lưu kết quả thô vào `results/` (không ghi đè). Script chỉnh sẽ nằm trong `scripts/` để chạy lại được bằng một lệnh.
+6. **Ghi** giá trị đã chọn vào `configs/ga.yaml`, lưu kết quả thô vào `results/` (không ghi đè). Script: `scripts/tune_ga.py` (lưới ở `configs/tuning.yaml`; `--dry-run` in kế hoạch và ngân sách giờ GA, `--workers N` chạy song song, mỗi tiến trình một luồng (D38), `--score <run>` chấm lại bằng config đã lưu trong `run_meta.yaml` của lần chạy). Kịch bản thiếu biến thể hoặc thiếu sự kiện không được xếp hạng; không còn kịch bản nào đủ thì báo lỗi. Bảng hạng ghi vào `results/tuning/<run>/summary/`; script không tự sửa `configs/ga.yaml`.
+
+**Lưới đã chốt (D11, 2026-11-15):** `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4} = 9 cấu hình. Hai tham số này điều khiển trực tiếp cân bằng khai phá/khai thác: quần thể lớn thì đa dạng hơn nhưng ít thế hệ hơn trong cùng thời gian; số gen đột biến là "bước nhảy" của tìm kiếm. Trên 11 mạng × 5 seed × mức vừa có 445 sự kiện mỗi cấu hình; ngân sách giờ GA 33,4 giờ CPU (khoảng 4,8 giờ với 7 tiến trình nếu chia đều). Con số này chưa gồm dựng S₀ và tập đường, ghi file, job không đều; ngược lại GA dừng sớm ở mạng dễ.
 
 Trước khi chạy lưới đầy đủ, chạy thử một mạng, một seed để đo thời gian thật.
 

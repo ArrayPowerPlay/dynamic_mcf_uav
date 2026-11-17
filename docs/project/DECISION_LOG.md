@@ -1,6 +1,6 @@
 # Nhật ký quyết định
 
-Ghi lại những quyết định đã đưa ra và những gì đã làm, kèm lý do. Việc còn chờ (cần chốt, cần đo, cần cài) nằm ở `docs/project/TASKS.md`. Cập nhật lần cuối: 2026-11-08 (bảng thuật toán chính, bỏ B4 `fix`, chạy đầy đủ 78 mạng × 3 mức, chia máy theo seed — mục 30); 2026-11-07 (giữ mô hình, chỉ làm WIR-GA, có 5 máy, bỏ NSGA-II — mục 29; lớp `Algorithm` chung — mục 28; haversine — mục 27); trước đó 2026-11-05 (quy tắc seed thuật toán, tập mạng dùng chung cho chỉnh GA / độ nhạy / ablation — mục 25; loại mạng trên 2000 luồng, thí nghiệm scalability, D22–D24 — mục 23; bỏ bản trùng, D21 — mục 22; lọc REPETITA, bản chụp trùng lặp, tăng tốc tập đường — mục 21; D18, D20, đo GA — mục 20; D8 — mục 19; D6b, D16 — mục 18; D1, D6a, D11, D12, D13 — mục 17; D14, D17, D19 — mục 16; siêu tham số và dọn số liệu cũ — mục 15; chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8; B2 repair-only — mục 9; B4 MILP biết lời giải cũ — mục 10; luật đuổi của B2 và đính chính số đo — mục 11; tập đường theo tập con — mục 12; sửa lỗi B2/B4 — mục 13).
+Ghi lại những quyết định đã đưa ra và những gì đã làm, kèm lý do. Việc còn chờ (cần chốt, cần đo, cần cài) nằm ở `docs/project/TASKS.md`. Cập nhật lần cuối: 2026-11-15 (λ theo S₀, cấu trúc output, script tuning — mục 45; khung GA chung và B3 — mục 44); trước đó 2026-11-14 (D32: đường cũ chỉ cho thuật toán dùng lời giải cũ; trước đó 2026-11-08 (bảng thuật toán chính, chạy đầy đủ 78 mạng × 3 mức, chia máy theo seed — mục 30); 2026-11-07 (giữ mô hình, chỉ làm WIR-GA, có 5 máy, bỏ NSGA-II — mục 29; lớp `Algorithm` chung — mục 28; haversine — mục 27); trước đó 2026-11-05 (quy tắc seed thuật toán, tập mạng dùng chung cho chỉnh GA / độ nhạy / ablation — mục 25; loại mạng trên 2000 luồng, thí nghiệm scalability, D22–D24 — mục 23; bỏ bản trùng, D21 — mục 22; lọc REPETITA, bản chụp trùng lặp, tăng tốc tập đường — mục 21; D18, D20, đo GA — mục 20; D8 — mục 19; D6b, D16 — mục 18; D1, D6a, D11, D12, D13 — mục 17; D14, D17, D19 — mục 16; siêu tham số và dọn số liệu cũ — mục 15; chốt D2, thêm baseline B1 greedy và B3 GA từ đầu, sửa lỗi sau review — mục 7, sửa MILP — mục 8; B2 repair-only — mục 9; B4 MILP biết lời giải cũ — mục 10; luật đuổi của B2 và đính chính số đo — mục 11; tập đường theo tập con — mục 12; sửa lỗi B2/B4 — mục 13).
 
 Tài liệu liên quan: `README.md` (phát biểu bài toán), `docs/datasets/` (mô tả dataset và cách chuyển), `docs/methods/HYPERPARAMETERS.md` (siêu tham số), `docs/project/PROJECT_ARCHITECTURE.md` (kiến trúc code), `docs/project/TASKS.md` (việc còn chờ), `docs/project/LIMITATIONS.md` (hạn chế của các quyết định).
 
@@ -61,8 +61,8 @@ Quy ước trạng thái: **Chốt** = bạn đã đồng ý; **Đề xuất** =
 | Quyết định | Lý do ngắn |
 |---|---|
 | **D2 chốt: biểu diễn theo danh sách đường.** Tập đường ứng viên của mỗi luồng = Yen $K=10$ cheapest trên mạng còn dùng được (sinh lại sau mỗi sự kiện, tính vào runtime), **cộng đường cũ của luồng nếu nó còn hợp lệ mà Yen chưa liệt kê**. Mọi thuật toán (MILP, greedy, GA, và các thuật toán sau) chọn trong đúng tập này | Theo `CLAUDE.md`: nếu chọn Yen thì mọi thuật toán phải chọn trong cùng tập đường. Chèn đường cũ để lời giải cũ luôn biểu diễn được (nếu không, thuật toán sửa lời giải cũ và churn không tính đúng). Mô hình theo cạnh bị loại vì MILP và GA khi đó khác hẳn nhau về không gian tìm kiếm |
-| Tập đường chỉ phụ thuộc `(network, demands, old_solution)`, không phụ thuộc thuật toán; thuật toán giải từ đầu cũng nhận tập có đường cũ (chỉ không ưu tiên nó) | Cùng tập thì so sánh công bằng |
-| Tập đường có thể dựng cho **một tập con** luồng (2026-10-28): thuật toán chỉ định tuyến một phần luồng (B2, B4-fix) chỉ chạy Yen cho phần đó | Đường của một luồng không phụ thuộc luồng khác, nên các đường dựng ra giống hệt bản đầy đủ: quy tắc "mọi thuật toán chọn trong cùng tập đường" vẫn giữ. Thuật toán có thể định tuyến mọi luồng thì từ chối tập con. Chi tiết mục 12 |
+| Tập đường chỉ phụ thuộc `(network, demands, old_solution)`, không phụ thuộc tên thuật toán. ~~Thuật toán giải từ đầu cũng nhận tập có đường cũ (chỉ không ưu tiên nó)~~ **Đã sửa ở D32 (mục 36):** thuật toán giải từ đầu nhận danh sách Yen thuần, không có đường cũ | Cùng nền Yen thì so sánh công bằng |
+| Tập đường có thể dựng cho **một tập con** luồng (2026-10-28): thuật toán chỉ định tuyến một phần luồng (chỉ B2) chỉ chạy Yen cho phần đó | Đường của một luồng không phụ thuộc luồng khác, nên các đường dựng ra giống hệt bản đầy đủ: quy tắc "mọi thuật toán chọn trong cùng tập đường" vẫn giữ. Thuật toán có thể định tuyến mọi luồng thì từ chối tập con. Chi tiết mục 12 |
 
 Hệ quả cần ghi trong báo cáo: $K=10$ là giới hạn của biểu diễn, nên "tối ưu" của MILP là tối ưu trong tập này, không phải tối ưu thật. Số $K$ nằm ở `configs/candidates.yaml`, quét được để làm độ nhạy.
 
@@ -161,17 +161,12 @@ Kiểm tra trước khi sửa: MILP **có** trả lời giải quá tải (germa
 
 ## 10. Cập nhật 2026-10-28: B4 MILP biết lời giải cũ
 
-**Đã làm** (82 test qua). `algorithms/milp_old.py` với hai chế độ, dựng trên `milp.solve_model` (tách từ `milp.solve`, hành vi MILP gốc không đổi) và `repair.keep_old` (tách từ `repair`):
-
-- `fix`: giữ đường cũ còn hợp lệ và vừa dung lượng, chỉ giải MILP cho các luồng chưa có đường.
-- `churn`: giải lại tất cả, mục tiêu có thêm $\lambda\cdot$churn ($\lambda$ = `params.lam`).
+**Đã làm** (82 test qua). `algorithms/milp_old.py` dựng trên `milp.solve_model` (tách từ `milp.solve`, hành vi MILP gốc không đổi) và `repair.keep_old` (tách từ `repair`): giải lại tất cả luồng, mục tiêu có thêm $\lambda\cdot$churn ($\lambda$ = `params.lam`).
 
 **Lựa chọn của tôi (chờ xác nhận: `TASKS.md` D15):**
-1. Làm **cả hai** phương án (a) giải lại luồng bị ảnh hưởng và (b) thêm $\lambda\cdot$churn, vì V11 nêu cả hai và chúng trả lời hai câu hỏi khác nhau (b là đối thủ khi $\lambda>0$ trong mục tiêu, a là đối thủ về tốc độ).
-2. Không có warm start thật (`scipy.milp` không hỗ trợ; `highspy` là thư viện mới, chưa thêm). Thay bằng: lời giải B2 làm điểm xuất phát, trả lời giải **tốt hơn** giữa MILP và B2. Hệ quả: B4 không bao giờ tệ hơn B2 (theo `objective` có $\lambda$), kể cả khi MILP hết giờ với nghiệm kém. Nếu muốn B4 "thuần" thì bỏ bước chọn này.
-3. Chế độ `fix` chỉ tối ưu luồng chưa có đường, **không dời** luồng đang giữ đường hợp lệ; vì vậy cải thiện so với B2 chỉ nhờ xếp tối ưu thay vì greedy. Có thể mở rộng "vùng lân cận" (thả thêm luồng dùng chung cạnh với luồng hỏng), chưa làm.
-4. Cách tính churn trong MILP đúng với `evaluate`: đổi sang đường khác hoặc bị bỏ tính 1; luồng đã bị bỏ mà vẫn bỏ không tính; luồng có đường cũ hỏng luôn tính 1 (hằng số).
-5. $\lambda$ đặt qua `params.lam`, không có tham số riêng. $\lambda=0$ thì chế độ `churn` bằng MILP từ đầu.
+1. Không có warm start thật (`scipy.milp` không hỗ trợ; `highspy` là thư viện mới, chưa thêm). Thay bằng: lời giải B2 làm điểm xuất phát, trả lời giải **tốt hơn** giữa MILP và B2. Hệ quả: B4 không bao giờ tệ hơn B2 (theo `objective` có $\lambda$), kể cả khi MILP hết giờ với nghiệm kém. Nếu muốn B4 "thuần" thì bỏ bước chọn này.
+2. Cách tính churn trong MILP đúng với `evaluate`: đổi sang đường khác hoặc bị bỏ tính 1; luồng đã bị bỏ mà vẫn bỏ không tính; luồng có đường cũ hỏng luôn tính 1 (hằng số).
+3. $\lambda$ đặt qua `params.lam`, không có tham số riêng. $\lambda=0$ thì B4 bằng MILP từ đầu.
 
 ## 11. Cập nhật 2026-10-28: luật đuổi của B2, gia cố
 
@@ -181,36 +176,36 @@ Kiểm tra trước khi sửa: MILP **có** trả lời giải quá tải (germa
 
 **Luật đuổi (`evict_rule`, `configs/repair.yaml`).** Bốn luật, cài trong `repair.evict_overloaded`: `largest` (luồng lớn nhất), `smallest_sufficient` (luồng nhỏ nhất mà riêng nó đủ gỡ phần vượt, không có thì lớn nhất), `most_edges` (luồng đi qua nhiều cạnh quá tải nhất, rồi lớn nhất), `most_edges_sufficient` (nhiều cạnh quá tải nhất, rồi như `smallest_sufficient`).
 
-Đang dùng `largest`; các luật khác giữ làm tùy chọn cho ablation; B4 chế độ `fix` dùng cùng luật. Bốn luật đã được so (bằng `scripts/compare_evict_rules.py`) trên 6 mạng SNDlib (`abilene`, `polska`, `geant`, `nobel-eu`, `france`, `germany50`), nhưng ở cấu hình sự kiện cũ nên số đo đã xóa; cần đo lại (`TASKS.md` V12).
+Đang dùng `largest`; các luật khác giữ làm tùy chọn cho ablation; B4 dùng cùng luật. Bốn luật đã được so (bằng `scripts/compare_evict_rules.py`) trên 6 mạng SNDlib (`abilene`, `polska`, `geant`, `nobel-eu`, `france`, `germany50`), nhưng ở cấu hình sự kiện cũ nên số đo đã xóa; cần đo lại (`TASKS.md` V12).
 
 **Thêm:** `core/candidates.add_old_paths` (bước chèn đường cũ tách khỏi `build_candidates`, để tính Yen một lần rồi chèn nhiều lời giải cũ; có test so với `build_candidates`). 89 test qua.
 
 **Còn lại từ review B2/B4:** đã làm ở mục 12.
 
-## 12. Cập nhật 2026-10-28: tập đường theo tập con, B4-fix gọi `keep_old` một lần
+## 12. Cập nhật 2026-10-28: tập đường theo tập con, B4 gọi `keep_old` một lần
 
 **Đã làm** (93 test qua):
 
 1. `build_candidates(..., subset=...)` chỉ chạy Yen cho các luồng trong tập con; `CandidateSet` có thêm `subset` và `covers(ids)`. `add_old_paths` chỉ chèn đường cũ cho luồng trong tập con, và kiểm tra hợp lệ một lần cho cả danh sách (`path_validity`) thay cho từng luồng.
-2. B2 (`repair.solve`) chạy `keep_old` trước rồi chỉ dựng tập đường cho các luồng chưa có đường. B4-fix làm tương tự cho các luồng tự do; B4-churn vẫn dựng tập đầy đủ vì nó định tuyến lại mọi luồng.
+2. B2 (`repair.solve`) chạy `keep_old` trước rồi chỉ dựng tập đường cho các luồng chưa có đường. B4 vẫn dựng tập đầy đủ vì nó định tuyến lại mọi luồng.
 3. B4 gọi `keep_old` **một lần** (trước đây hai lần) và dùng lại kết quả của đánh giá lời giải B2 cho trace (bớt một lần `evaluate`).
-4. Chống dùng nhầm: greedy, GA, MILP và B4-churn báo lỗi nếu nhận tập con (`base.require_full`); B2 và B4-fix báo lỗi nếu tập truyền vào không đủ cho các luồng cần định tuyến.
+4. Chống dùng nhầm: greedy, GA, MILP và B4 báo lỗi nếu nhận tập con (`base.require_full`); B2 báo lỗi nếu tập truyền vào không đủ cho các luồng cần định tuyến.
 
-**Vì sao vẫn đúng quy tắc D2:** đường ứng viên của một luồng chỉ phụ thuộc mạng, cặp nguồn–đích và đường cũ của chính nó, nên các đường dựng ra giống hệt bản đầy đủ. Đã kiểm: test so từng luồng của tập con với bản đầy đủ, và test so lời giải B2, B4-fix (tập con) với khi dùng tập đầy đủ qua cả chuỗi sự kiện.
+**Vì sao vẫn đúng quy tắc D2:** đường ứng viên của một luồng chỉ phụ thuộc mạng, cặp nguồn–đích và đường cũ của chính nó, nên các đường dựng ra giống hệt bản đầy đủ. Đã kiểm: test so từng luồng của tập con với bản đầy đủ, và test so lời giải B2 (tập con) với khi dùng tập đầy đủ qua cả chuỗi sự kiện.
 
-Lưu ý cho `src/experiments/` (chưa làm): để đo đúng thời gian của B2 và B4-fix, **không** truyền cho chúng tập đường đầy đủ dựng sẵn (thời gian dựng tập đầy đủ sẽ bị tính vào; *đã lỗi thời từ D24:* thời gian dựng không còn tính vào runtime), mà để chúng tự dựng tập con. Các thuật toán khác vẫn có thể dùng chung một tập đầy đủ dựng sẵn để tiết kiệm thời gian chạy thí nghiệm.
+Lưu ý cho `src/experiments/` (chưa làm): để đo đúng thời gian của B2, **không** truyền cho nó tập đường đầy đủ dựng sẵn (thời gian dựng tập đầy đủ sẽ bị tính vào; *đã lỗi thời từ D24:* thời gian dựng không còn tính vào runtime), mà để chúng tự dựng tập con. Các thuật toán khác vẫn có thể dùng chung một tập đầy đủ dựng sẵn để tiết kiệm thời gian chạy thí nghiệm.
 
 ## 13. Cập nhật 2026-10-28: kiểm tra và sửa ba điểm bạn nêu ở B4 (và một lỗi thật ở B2)
 
 | # | Điểm được nêu | Kết luận sau khi kiểm tra | Sửa |
 |---|---|---|---|
 | 1 | `meta["n_dropped"]` của B4 lấy từ lời giải B2 xuất phát, không cập nhật khi chọn nghiệm MILP | **Lỗi thật.** Tái hiện: một ca B2 bỏ 2 luồng, B4 trả nghiệm MILP chỉ bỏ 1 nhưng `meta` vẫn ghi 2 | `meta["n_dropped"]` lấy từ lời giải được trả về. Test `test_meta_n_dropped_counts_the_returned_solution` |
-| 2 | Chọn MILP chỉ theo `objective`, không xét `feasible` | **Đúng là thiếu**, nhưng tiền đề "lời giải B2 luôn khả thi" **sai**: đã tái hiện được B2 trả lời giải quá tải $8{,}9\cdot10^{-16}$ (`feasible = False`), xem dưới | Chọn theo luật Deb (khả thi trước, rồi `objective`), giống GA. Test `test_choice_prefers_feasible_solution` (cả hai chế độ) |
+| 2 | Chọn MILP chỉ theo `objective`, không xét `feasible` | **Đúng là thiếu**, nhưng tiền đề "lời giải B2 luôn khả thi" **sai**: đã tái hiện được B2 trả lời giải quá tải $8{,}9\cdot10^{-16}$ (`feasible = False`), xem dưới | Chọn theo luật Deb (khả thi trước, rồi `objective`), giống GA. Test `test_choice_prefers_feasible_solution` |
 | 3 | `if base_load` dựa vào truthiness | **Không phải lỗi** với kiểu hiện tại (`list[float]` có $m>0$ phần tử), nhưng sẽ lỗi nếu ai truyền mảng NumPy | Đổi thành `base_load is not None` |
 
 **Lỗi thật phát hiện thêm (B2 và `_enforce_capacity` của MILP).** Sau khi đuổi/bỏ một luồng, tải của cạnh được cập nhật bằng cách **trừ dần**. Phép trừ số thực có thể cho kết quả nhỏ hơn tổng mà `evaluate` cộng lại từ đầu. Ví dụ tìm được: ba luồng $a, b, c$ trên một cạnh có dung lượng $(a+b+c)-b$; B2 đuổi $b$, tổng trừ dần bằng đúng dung lượng nên dừng, nhưng `evaluate` cộng $a+c$ ra lớn hơn dung lượng một ulp, gắn lời giải là không khả thi. Sửa: sau mỗi lần đuổi/bỏ, cộng lại tải các cạnh liên quan theo đúng thứ tự `evaluate` (`evaluate.load_in_demand_order`, cộng tuần tự, không dùng `sum()` vì `sum()` của Python 3.12 có bù sai số). Hai test hồi quy dùng đúng các bộ số tìm được.
 
-**Kiểm chứng:** tạm đưa code về bản cũ thì cả 4 test hồi quy (n_dropped, Deb ở hai chế độ, hai ca ulp) đều fail; với bản sửa, 98 test qua.
+**Kiểm chứng:** tạm đưa code về bản cũ thì cả 4 test hồi quy (n_dropped, Deb, hai ca ulp) đều fail; với bản sửa, 98 test qua.
 
 ## 14. Cập nhật 2026-10-27: tham số sự kiện
 
@@ -249,7 +244,7 @@ Lưu ý cho `src/experiments/` (chưa làm): để đo đúng thời gian của 
 ## 18. Cập nhật 2026-11-05: D6b, D16
 
 - **D6b:** **Không** áp giới hạn số chặng của SNDlib (`max_path_length`, 3 file); ghi vào phần giả định của báo cáo. Lý do: giới hạn đến từ thiết kế mạng cáp, không phải từ UAV; ở `ta1`, `ta2` (tối đa 20 link) gần như không cản gì (0/3960 và 20/17654 đường Yen vượt), còn ở `dfn-gwin` (2–3 link) 68% đường Yen và 30/110 đường rẻ nhất vượt, nên áp vào sẽ biến riêng mạng này thành bài toán khác (đo 2026-11-05, seed 0, $\rho=0{,}4$, mạng lúc đầu).
-- **D16:** MILP từ đầu dùng **lời giải greedy làm điểm xuất phát**: dựng greedy trước (vài mili giây, tính vào ngân sách), giải MILP, trả lời giải tốt hơn theo luật Deb (khả thi trước, rồi `objective` không có churn vì baseline này bỏ qua lời giải cũ); `meta["picked"]` ghi bên nào thắng. Đây là cách bắt chước "MIP start" (đưa sẵn lời giải heuristic cho solver), tính năng chuẩn của Gurobi và `highspy` nhưng `scipy.milp` không có; cùng cách B4 đang làm với B2. MILP giữ cùng ngân sách 30 s như các thuật toán khác (`CLAUDE.md`: so sánh cùng ngân sách); không thêm "MILP tham chiếu" chạy lâu; cận LP vẫn là thước đo gap. Kiểm tra: 100/100 test qua (thêm 2 test); chạy thử germany50 $\rho=0{,}8$ (MILP hết giờ, vẫn hơn greedy: bỏ 9 so với 175 luồng, `picked = milp`) và abilene $\rho=0{,}4$ (tối ưu, `picked = milp`). Thời gian greedy đo riêng: 15 ms ở `ta2`.
+- **D16:** MILP từ đầu dùng **lời giải greedy làm điểm xuất phát**: dựng greedy trước (vài mili giây, tính vào ngân sách), giải MILP, trả lời giải tốt hơn theo luật Deb (khả thi trước, rồi `objective`; **đính chính 2026-11-14:** câu cũ ghi "không có churn" là sai, `objective` do `evaluate` luôn gồm $\lambda \times$ churn so với lời giải cũ, kể cả với MILP từ đầu; MILP chỉ không có số hạng churn trong mô hình của nó); `meta["picked"]` ghi bên nào thắng. Đây là cách bắt chước "MIP start" (đưa sẵn lời giải heuristic cho solver), tính năng chuẩn của Gurobi và `highspy` nhưng `scipy.milp` không có; cùng cách B4 đang làm với B2. MILP giữ cùng ngân sách 30 s như các thuật toán khác (`CLAUDE.md`: so sánh cùng ngân sách); không thêm "MILP tham chiếu" chạy lâu; cận LP vẫn là thước đo gap. Kiểm tra: 100/100 test qua (thêm 2 test); chạy thử germany50 $\rho=0{,}8$ (MILP hết giờ, vẫn hơn greedy: bỏ 9 so với 175 luồng, `picked = milp`) và abilene $\rho=0{,}4$ (tối ưu, `picked = milp`). Thời gian greedy đo riêng: 15 ms ở `ta2`.
 
 ## 19. Cập nhật 2026-11-05: D8
 
@@ -298,7 +293,7 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
   - Một bản đồ cố định: `brain` (161 nút). Chỉ tăng số luồng: 1000, 2000, 4000, 8000, 14.311. Mỗi mức là **tập con ngẫu nhiên có seed** của mức lớn hơn (các mức lồng nhau).
   - Vì sao giữ bản đồ cố định: khi đó chỉ số luồng thay đổi nên thấy rõ tác động riêng của số luồng. Thí nghiệm chính so nhiều bản đồ khác nhau nên lẫn nhiều yếu tố.
   - Ngân sách vẫn 30 s như thí nghiệm chính. Mục đích: xem thuật toán nào còn trả được lời giải tốt khi bài toán to lên.
-  - Thu gọn để đỡ tốn máy: chỉ mức "vừa", 5–10 seed, chỉ các thuật toán chính (B2, GA, B4-fix, WIR-GA, có thể thêm MILP).
+  - Thu gọn để đỡ tốn máy: chỉ mức "vừa", 5–10 seed, chỉ các thuật toán chính (B2, GA, B4, WIR-GA, có thể thêm MILP).
   - Ước tính 15–30 giờ máy cho cả thí nghiệm (**ước tính, chưa đo**; bị chặn trên vì mỗi thuật toán dừng ở 30 s; kiểm tra thô: 5 mức × 10 seed × 10 sự kiện × 5 thuật toán × 30 s $\approx$ 21 giờ).
   - Báo cáo ghi rõ: dùng ít seed hơn thí nghiệm chính, và lý do (tốn máy).
   - Hệ quả với D8: `brain` vẫn **không** có trong thí nghiệm chính (nay do D22 loại mạng trên 2000 luồng), nhưng được dùng trong thí nghiệm scalability; "hạn chế" trong báo cáo phải sửa theo.
@@ -370,11 +365,10 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 ## 30. Cập nhật 2026-11-08: bảng thuật toán chính, phương án chạy đầy đủ, cách chia việc và chia máy
 
 - **Đính chính (Chốt):** mục 29 và bản `WORKS.md` đầu giả định 15 mạng test, thực tế tập test có **78 mạng** (18 SNDlib + 60 Topology Zoo; `HYPERPARAMETERS.md` mục 5.1). Ước lượng 175 giờ máy ở bản đầu sai nhiều; số đúng ở bên dưới.
-- **Bảng kết quả chính (Chốt):** 6 thuật toán: B2 repair, B3 GA từ đầu, MILP từ đầu, B4 `churn`, B5, WIR-GA. **Phụ lục:** B1 greedy (chạy rất nhanh, không tốn máy). Cận dưới LP chỉ dùng để tính Gap. Không thêm baseline nào nữa.
-- **Bỏ B4 `fix` khỏi thí nghiệm (Chốt, chốt luôn D15 mục 7):** code giữ nguyên cả hai chế độ và `run.py` vẫn có tên `milp_old_fix`; chỉ bỏ khỏi `algorithms` trong `configs/experiments.yaml`. Lý do: `fix` chỉ khác B2 ở bước xếp luồng mất đường (MILP thay vì tham lam); vai trò đã có B2 (chỉ sửa), B5 (sửa rồi leo đồi), B4 `churn` (đối thủ mạnh nhất, xét đúng mục tiêu có $\lambda$) và biến thể ablation "bỏ bước sửa". Bỏ bớt cũng giảm số cặp so sánh trong kiểm định. Chưa có số liệu nhiều seed về `fix`; chọn theo vai trò. Nếu người phản biện hỏi, chạy lại rất rẻ. Bỏ luôn I15 (mở rộng vùng lân cận của `fix`) khỏi `TASKS.md`.
+- **Bảng kết quả chính (Chốt):** 6 thuật toán: B2 repair, B3 GA từ đầu, MILP từ đầu, B4, B5, WIR-GA. **Phụ lục:** B1 greedy (chạy rất nhanh, không tốn máy). Cận dưới LP chỉ dùng để tính Gap. Không thêm baseline nào nữa.
 - **Chạy phương án đầy đủ (Chốt):** 78 mạng × 20 seed × cả 3 mức sự kiện = 4680 kịch bản (không dùng tập con 20 mạng cho hai mức còn lại). Kịch bản của mọi mức đã sinh sẵn (mục 27).
 - **Giả định tài nguyên (Chốt, để ước lượng):** 5 máy, số lõi mỗi máy khác nhau nhưng giả sử 8 lõi; chạy 7 tiến trình mỗi máy (lõi − 1) để CPU không tranh nhau làm nhiễu kết quả giới hạn theo thời gian.
-- **Ước lượng thời gian (chưa đo; V13, V14 sẽ cho số thật):** 5 thuật toán chậm (MILP, B4 `churn`, B3, B5, WIR-GA), mỗi lượt tối đa 10 sự kiện × 30 s = 300 s. Tổng gồm chạy chính khoảng 1950 giờ máy (cận trên) cộng tuning, độ nhạy, ablation, scalability khoảng 200 giờ. Chia 5 máy × 7 tiến trình: khoảng 61 giờ mỗi máy (cận trên), thực tế có thể khoảng một nửa vì nhiều lượt kết thúc sớm. Chi tiết mỗi máy (cận trên): chạy chính không dùng GA khoảng 22 giờ, B3 + B5 + WIR-GA khoảng 33 giờ, phần còn lại khoảng 6 giờ.
+- **Ước lượng thời gian (chưa đo; V13, V14 sẽ cho số thật):** 5 thuật toán chậm (MILP, B4, B3, B5, WIR-GA), mỗi lượt tối đa 10 sự kiện × 30 s = 300 s. Tổng gồm chạy chính khoảng 1950 giờ máy (cận trên) cộng tuning, độ nhạy, ablation, scalability khoảng 200 giờ. Chia 5 máy × 7 tiến trình: khoảng 61 giờ mỗi máy (cận trên), thực tế có thể khoảng một nửa vì nhiều lượt kết thúc sớm. Chi tiết mỗi máy (cận trên): chạy chính không dùng GA khoảng 22 giờ, B3 + B5 + WIR-GA khoảng 33 giờ, phần còn lại khoảng 6 giờ.
 - **Chia máy theo seed, không theo mạng (Đề xuất, chưa duyệt chính thức):** máy $m$ chạy các seed của mình trên **mọi** mạng; tập chỉnh có 5 seed nên mỗi máy lấy 1 seed. Mọi thuật toán của một kịch bản chạy cùng một máy (so sánh thời gian công bằng, so sánh ghép cặp trong kịch bản). Khi biết số lõi thật, chia seed theo tỉ lệ số tiến trình. Việc cài: `TASKS.md` I22. Nếu thiếu thời gian: cắt số mạng test (lấy mẫu phân tầng theo cỡ và nguồn), **không** cắt số seed (đề yêu cầu 20–30).
 - **Tách tuning (Đề xuất, `TASKS.md` D27):** tuning 1 (kiểm tra $\rho$, thuật toán rẻ, độc lập với thuật toán) trước, tuning 2 (tham số GA, rồi tham số WIR-GA) sau, độ nhạy cuối cùng với tham số đã đóng băng, không chỉnh lại. Lý do: chọn $\rho$ theo thuật toán nào thắng là chỉnh đề thi cho đội mình thắng; tham số GA tốt nhất lại phụ thuộc độ khó. Phải tuning sau I19 để hàm mục tiêu là $\lambda = 1\times\bar c$. Hạn chế cần ghi: GA chỉ chỉnh ở $\rho = 0{,}4$. Có thể rút lưới bằng hai vòng (9 cấu hình × khoảng 6 mạng × 2 seed, giữ top 3, rồi chạy đủ).
 - **Biểu diễn đường đi và mã hóa GA (giữ D2):** vẫn một gen mỗi luồng, giá trị là chỉ số đường trong danh sách Yen (≥ $n_k$ là bỏ luồng). Không tìm được bài báo nào dùng đúng cách này cho bài toán không tách luồng, nên báo cáo ghi đây là lựa chọn của nhóm. Các cách khác (chuỗi nút biến độ dài của Ahn & Ramakrishna; mã hóa theo độ ưu tiên nút của Gen & Cheng) đều phá quy tắc "mọi thuật toán chọn trong cùng tập đường" nên không dùng. Ba điểm cho WIR-GA (**Đề xuất**, chưa cài): (1) lưu đường thật rồi mã hóa lại bằng `_encode` sau mỗi sự kiện, không chép chỉ số cũ vì danh sách đường đổi; (2) đường cũ được chèn cuối danh sách nên chỉ số cao, mà đột biến thiên về đường rẻ, nên WIR-GA cần đột biến tập trung vào luồng bị ảnh hưởng; (3) quần thể đầu gồm lời giải đã sửa, vài bản đột biến của nó ở mức khác nhau và vài cá thể ngẫu nhiên, vì dùng lại lời giải cũ không phải lúc nào cũng thắng khi thay đổi lớn.
@@ -398,7 +392,18 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Chạy tiếp được (Chốt, chưa cài):** `--resume <thư mục run>` bỏ qua kịch bản đã có CSV, ghi file qua tên tạm.
 - **Phân công (Chốt hướng, chờ xác nhận D26):** `docs/project/WORKS.md` (P1 WIR-GA; P2 B3, tuning, thống kê; P3 B1, B2, B5, chủ bài báo; P4 MILP, B4, hạ tầng, scalability).
 
-## 33. Cập nhật 2026-11-11: B1 greedy và B2 repair-only cài lại trên lớp `Algorithm`
+## 33. Cập nhật 2026-11-09: chia máy theo seed, độ nhạy, scalability giữ 14.311 luồng, chia lại việc tuần 1
+
+- **Danh sách λ của độ nhạy (Chốt):** $\{0;\ 0{,}5;\ 1;\ 2\}$ lần $\bar c$ (bỏ $0{,}1$). Độ nhạy có 8 biến thể: gốc, $\rho \in \{0{,}6; 0{,}8\}$, $\lambda \in \{0; 0{,}5; 2\}$, `k_paths` $\in \{5, 20\}$.
+- **Độ nhạy chạy cho 5 thuật toán (Chốt):** WIR-GA, B3, B5, B2, B4.
+- **Lưới GA 9 hay 27 cấu hình (D11, Chốt):** người code GA (P2) tự quyết.
+- **Scalability giữ 14.311 luồng (Chốt):** các mức $K \in \{1000, 2000, 4000, 8000, 14311\}$ như D23. Từng cân nhắc dừng ở 12.000 nhưng không có lý do kỹ thuật rõ hơn. Thời gian dựng tập đường không giới hạn nhưng phải báo cáo (D24 giữ nguyên). S₀ của từng mức tính một lần, lưu file (MILP với giới hạn thời gian rộng; nếu không ra lời giải khả thi thì dùng B1, và báo cáo ghi rõ mức nào dùng gì).
+- **Chia máy theo seed (Chốt, thay bảng "ai chạy" của `WORKS.md` mục 5 cũ):** máy $m$ chạy các seed của mình trên mọi mạng, mọi thuật toán của một kịch bản chạy cùng một máy (đúng D30). Xem lý do ở `WORKS.md` mục 5.
+- **Chia lại việc hạ tầng tuần 1:** I23 (cấu trúc output) và I19 sang P2; `--resume` sang P3; I22 sang P4 ở tuần 2.
+- **Bỏ bước 1 của D27 (Chốt):** $\rho = 0{,}4$ giữ nguyên, không kiểm tra lại trên tập chỉnh (tập chỉnh chưa có kịch bản $\rho = 0{,}6$ và $0{,}8$; $\rho$ đã có độ nhạy riêng). Ghi vào hạn chế của báo cáo. Pha tuning còn hai bước: (1) lưới GA, (2) tham số riêng của WIR-GA và B5.
+- **S₀ riêng cho từng `k_paths` (Chốt):** biến thể `k5`, `k20` có S₀ tính riêng ở k tương ứng (chỉ tập độ nhạy, thêm 22 lần giải MILP một lần).
+
+## 34. Cập nhật 2026-11-11: B1 greedy và B2 repair-only cài lại trên lớp `Algorithm`
 
 - **Đã làm** (126 test qua, gồm test hợp đồng cho cả hai): `src/algorithms/greedy.py` (tên `greedy`) và `src/algorithms/repair.py` (tên `repair`). Logic giữ nguyên bản đã xóa ở commit `3227174` và `550c134`; chỉ đổi cách gắn vào hệ thống: kế thừa `Algorithm`, viết `_solve`, gọi `self.score` đúng một lần, tham số qua `self.config`. D15 các ý (2), (5), (6) giữ nguyên.
 - **Hàm dùng chung (Chốt):** để B4 và B5 dùng lại, bước sửa của B2 là hàm ở mức module trong `repair.py`: `keep_old(network, demands, old_solution, rule) -> (kept, stats)` (bước 1–2, không sửa đầu vào), `unrouted(kept)`, `route_unrouted(network, demands, kept, cands, fit_tol) -> Solution` (bước 3), cùng `evict_overloaded`. `greedy_route(..., order, base)` nằm trong `greedy.py`, `repair.py` import từ đó.
@@ -406,7 +411,44 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **Đổi so với mục 12 (Chốt):** B2 không còn tự dựng tập đường chỉ cho luồng chưa có đường, vì lớp `Algorithm` dựng tập đường trước khi gọi `_solve`. B2 đặt `needs_full_candidates = False`, nên vẫn nhận tập con nếu được truyền vào (`route_unrouted` kiểm tra tập phủ đủ). Trong thí nghiệm bộ chạy luôn truyền tập đầy đủ dùng chung (D21) và thời gian dựng không tính vào `runtime` (D24), nên kết quả không đổi; test kiểm lời giải B2 với tập con và tập đầy đủ trùng nhau qua một chuỗi sự kiện abilene. Không sửa `base.py`.
 - **Config:** `configs/experiments.yaml` có `algorithms: [greedy, repair]`. `initial_algorithm` vẫn là `milp` (chưa cài lại), nên chạy thử phải dùng `--initial-algorithm greedy`.
 - **Chạy thử** (abilene, khởi đầu bằng greedy vì chưa có MILP; chỉ là kiểm tra chạy được, chưa phải kết quả): mức medium seed 0 thì B1 và B2 trùng nhau (lời giải đầu là greedy, sức chứa rộng, mọi churn là bắt buộc); mức heavy 3 seed: churn B2 256 so với B1 276 (churn tự nguyện 1 so với 28), tổng objective B2 cao hơn B1 khoảng 0,7%, không bỏ luồng, runtime dưới 1 ms. Thấy `path_set_time` của sự kiện `congestion` lớn bất thường (`TASKS.md` V15).
-## 33. Cập nhật 2026-11-09: chia máy theo seed, độ nhạy, scalability giữ 14.311 luồng, chia lại việc tuần 1
+
+## 35. Cập nhật 2026-11-13: đường hòa chi phí ở hạng K được giữ hết
+
+- **Đổi (Chốt, theo yêu cầu của bạn):** phần Yen không còn cắt ngẫu nhiên trong nhóm đường hòa chi phí ở hạng $K$. Mọi đường có chi phí bằng đường hạng $K$ (sai khác tương đối dưới $10^{-9}$) đều vào danh sách, nên danh sách có thể dài hơn $K$. Lý do: kết quả không phụ thuộc thứ tự Yen xếp các đường hòa, và MILP/GA không bị mất một đường tốt ngang nhau chỉ vì may rủi.
+- **Code:** `candidate_paths(..., include_ties=False)` trong `src/core/paths.py`; `build_candidates` và `update_candidates` gọi với `include_ties=True`. Đường rẻ nhất (`cheapest_path_solution`, `evaluate`) vẫn lấy đúng một đường. Tính đúng của `update_candidates` giữ nguyên: nếu không đường nào trong danh sách đi qua cạnh bị mất thì tập (gồm cả nhóm hòa) không đổi.
+- **Đo:** abilene ($\rho=0{,}4$, seed 0): mọi luồng có tối đa 10 đường, tức không có hòa ở hạng 10 (chi phí tỷ lệ bình phương khoảng cách nên hòa hiếm). Chưa đo các mạng khác.
+- **Test:** `test_ties_at_the_kth_place_are_all_kept` (127 test qua).
+
+## 36. Cập nhật 2026-11-14: D32, đường cũ chỉ chèn cho thuật toán dùng lời giải cũ
+
+- **Quyết định (Chốt, theo yêu cầu của bạn):** sửa quy tắc của D2 về đường cũ. Nền Yen $K=10$ vẫn giống hệt nhau cho mọi thuật toán. **Đường cũ chỉ được chèn cho thuật toán dùng lời giải cũ** (B2, B4, B5, WIR-GA). Thuật toán giải từ đầu (B1, MILP từ đầu, B3) nhận danh sách Yen thuần (`old_solution=None` khi dựng danh sách).
+- **Lý do:** (1) "giải từ đầu" mà nhận đường cũ trong danh sách là dùng lời giải cũ theo đường vòng, mâu thuẫn với tên của nó; (2) lý do cũ "cùng tập thì công bằng" thực ra không đúng, vì từ sự kiện thứ hai trở đi danh sách đã khác nhau giữa các thuật toán (mỗi thuật toán có lời giải cũ riêng); (3) việc được dùng lời giải cũ chính là thứ câu hỏi nghiên cứu kiểm chứng. "Công bằng" nay nghĩa là cùng nền Yen, cùng ngân sách, cùng hàm chấm điểm.
+- **Không bỏ hẳn việc chèn:** nếu bỏ, đường cũ nằm ngoài top-10 sẽ mất khỏi tập của B2, B4, B5 và WIR-GA, nên chúng không giữ lại được đường cũ.
+- **Hệ quả cho churn:** thuật toán giải từ đầu không chọn được đường cũ nằm ngoài top-10 Yen, nên việc đổi đường đó tính vào churn tự nguyện (đường cũ còn hợp lệ). Đây là hành vi thật của giải lại từ đầu.
+- **Code:** `Algorithm.uses_old_solution` (mặc định `False`; `Repair` đặt `True`); `Algorithm.solve` chỉ truyền `old_solution` cho `build_candidates` khi cờ này bật; `experiments/run.py` chỉ gọi `add_old_paths` cho thuật toán có cờ; B4, B5, WIR-GA khi cài phải đặt `uses_old_solution = True`. `build_candidates` không đổi (vẫn không biết tên thuật toán).
+- **Test:** `test_solve_builds_plain_yen_set_for_from_scratch_and_old_paths_for_warm_start` mới; `test_algorithm_contract.py` và `test_greedy.py` dựng tập theo quy tắc mới.
+- **Phần chưa làm:** chạy lại thí nghiệm cũ (nếu có) vì kết quả B1 đổi nhẹ khi đường cũ không còn trong tập của nó.
+
+## 37. Cập nhật 2026-11-14: ngân sách chỉ theo thời gian, dọn dấu vết B4 `fix`
+
+- **Ngân sách chỉ là `time_limit` (Chốt):** bỏ so sánh theo số lần gọi fitness và bỏ trần `max_evals` (`configs/ga.yaml`: `max_evals: null`). Lý do: so theo giờ là thước chính của câu hỏi đề tài ("nhanh hơn"); chỉ GA mới có "số lần gọi fitness" nên không so được với MILP, B2, B4; giữ hai điều kiện dừng làm phức tạp việc áp nhất quán. `n_evals` vẫn ghi vào CSV để thống kê.
+- **Dọn B4 `fix`:** xóa mọi nhắc tới chế độ `fix` khỏi tài liệu; B4 chỉ có một dạng (MILP phạt đổi đường), gọi là "B4".
+
+## 38. Cập nhật 2026-11-14: chốt 1 luồng CPU mỗi lần chạy
+
+- **1 luồng (Chốt):** mỗi lần giải dùng 1 luồng (`threads: 1` trong `configs/milp.yaml`, `OMP_NUM_THREADS=1`), song song hóa bằng nhiều tiến trình (7 mỗi máy, D30). Lý do: GA, B2, B5 là Python đơn luồng, nên MILP/B4 đa luồng được lợi thế phần cứng; ngân sách là thời gian thật nên tranh lõi gây nhiễu; nhiều tiến trình 1 luồng cho nhiều giờ-lõi hơn mỗi giờ thật. Số tiến trình thống nhất 7 (docs cũ ghi 6 ở `ALGORITHM_COMPARISON.md`). Khi cài `milp.py` phải đọc `threads` và truyền cho HiGHS. Có thể làm thí nghiệm phụ "MILP 8 luồng" nếu muốn kiểm tra độ nhạy.
+
+## 39. Cập nhật 2026-11-14: ngân sách cố định 30 s cho mọi mạng, dọn số baseline
+
+- **Ngân sách cố định 30 s, không đổi theo cỡ mạng (Chốt):** bỏ ý 5/10/30 s theo cỡ mạng của nhóm. Lý do: mọi thuật toán và mọi mạng cùng một thước thì kết luận mới gọn; log anytime cho đọc kết quả ở mọi mốc thời gian từ cùng một lần chạy; thuật toán xong sớm vẫn dừng sớm nên mạng nhỏ không tốn đủ 30 s. Nếu thiếu giờ máy thì cắt số seed hoặc số mạng, không cắt ngân sách.
+- **Mốc đọc log anytime không cần chốt trước** (1 s, 5 s, 30 s chỉ là ví dụ), vì mọi điểm cải thiện đã được ghi.
+- **Dọn số baseline:** bảng chính có 5 baseline (B2, B3, MILP, B4, B5) nên $m=5$ phép Holm; 6 thuật toán gồm WIR-GA; tập test 68 mạng (D31). Ước tính giờ máy: $6\times17\times20 = 2040$ giờ-lõi $\approx 291$ giờ với 7 tiến trình.
+
+## 40. Cập nhật 2026-11-14: docs và config chỉ nêu GA ở mức chung
+
+- **Quyết định (Chốt, theo yêu cầu của bạn):** chi tiết GA (kích thước quần thể, chọn cha mẹ, lai ghép, đột biến, giữ tinh hoa, quần thể đầu, các con số) do **người cài đặt GA tự chốt**, không ghi sẵn trong repo. Mục 5 của `BASELINE.md` viết lại chung chung; `HYPERPARAMETERS.md`, `TASKS.md`, `LIMITATIONS.md`, `WORKS.md` bỏ các giá trị GA cụ thể; xóa `configs/ga.yaml` (chưa có code nào đọc nó; người cài đặt tự tạo lại). Các mục 5, 6, 7, 9–10, 30 phía trên còn mô tả GA cũ, chỉ giữ làm lịch sử.
+- **Nhắc việc:** thêm mục 8 vào `docs/guide/ALGORITHM_GUIDE.md`: sau khi chốt chi tiết và con số thì sửa docs liên quan.
+- **D32 cho B3:** `BASELINE.md` mục 5.2 sửa lại cho khớp (B3 chỉ nhận danh sách Yen thuần).
 
 - **Danh sách λ của độ nhạy (Chốt):** $\{0;\ 0{,}5;\ 1;\ 2\}$ lần $\bar c$ (bỏ $0{,}1$). Độ nhạy có 8 biến thể: gốc, $\rho \in \{0{,}6; 0{,}8\}$, $\lambda \in \{0; 0{,}5; 2\}$, `k_paths` $\in \{5, 20\}$.
 - **Độ nhạy chạy cho 5 thuật toán (Chốt):** WIR-GA, B3, B5, B2, B4 `churn`.
@@ -418,14 +460,73 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
 - **S₀ riêng cho từng `k_paths` (Chốt):** biến thể `k5`, `k20` có S₀ tính riêng ở k tương ứng (chỉ tập độ nhạy, thêm 22 lần giải MILP một lần).
 - **B4 `fix`:** đã xóa khỏi `BASELINE.md`. Code vẫn còn chế độ này (D30), chỉ không dùng trong thí nghiệm.
 
-## 34. Cập nhật 2026-11-13: MILP baseline cài lại trên lớp `Algorithm`
+## 41. Cập nhật 2026-11-13: MILP baseline cài lại trên lớp `Algorithm`
 
 - **Đã làm** (155 test qua, gồm 17 test MILP và contract test cho cả 4 thuật toán): `src/algorithms/milp.py` (tên `milp`). Kế thừa `Algorithm`, viết `_solve`, gọi `self.score` một lần, đọc `mip_rel_gap`, `time_limit`, `fit_tol` từ `self.config` (`configs/milp.yaml`), đọc `greedy_fit_tol` từ `Greedy.default_config()` một lần trong `__init__`.
 - **Hàm dùng chung (Chốt):** giữ `solve_model(...)` và `_enforce_capacity(...)` ở mức module để B4 (`milp_old.py`) tái sử dụng.
-- **MIP start emulation (D15 mục 8):** chạy `greedy_route` trước, tính thời gian còn lại cho HiGHS; nếu không có incumbent hoặc hết giờ thì fallback về greedy (`meta["fallback"] = "greedy"`); so sánh nghiệm MILP và greedy theo luật Deb (khả thi trước, rồi objective) để chọn nghiệm tốt hơn (`meta["picked"]` là `"milp"` hoặc `"greedy"`).
+- **MIP start emulation (D15 mục 6):** chạy `greedy_route` trước, tính thời gian còn lại cho HiGHS; nếu không có incumbent hoặc hết giờ thì fallback về greedy (`meta["fallback"] = "greedy"`); so sánh nghiệm MILP và greedy theo luật Deb (khả thi trước, rồi objective) để chọn nghiệm tốt hơn (`meta["picked"]` là `"milp"` hoặc `"greedy"`).
 - **Config:** `configs/experiments.yaml` thêm `milp` vào `algorithms: [greedy, repair, milp]`. `initial_algorithm: milp` hoạt động trực tiếp từ registry mà không cần ghi đè `--initial-algorithm greedy`.
 
-## 35. Cập nhật 2026-11-14: Quản lý và lưu trữ lời giải ban đầu S₀ (data/initial/)
+## 42. Cập nhật 2026-11-15: D33, B4 giữ B2 làm nghiệm xuất phát
+
+- **Chốt:** nghiệm xuất phát (MIP start) của B4 là **B2**, như mục 10. Đã cân nhắc greedy B1 (giống MILP từ đầu) rồi bỏ.
+- **Lý do:** B5 và WIR-GA cũng xuất phát từ B2; B1 không biết lời giải cũ nên khi MILP hết giờ B4 sẽ trả nghiệm churn cao, thành đối thủ yếu giả tạo.
+- **Hệ quả:** B4 không bao giờ tệ hơn B2, kể cả khi MILP hết giờ.
+- Nghiệm xuất phát khác lời giải cũ: lời giải cũ dùng để tính churn, nghiệm xuất phát chỉ là lời giải khả thi đưa cho bộ giải. Đã ghi rõ ở `BASELINE.md` mục 6.
+
+## 43. Cập nhật 2026-11-15: D34, kiểm định ba chỉ số, mỗi chỉ số một nhóm Holm
+
+- **Chốt:** kiểm định thống kê chạy cho **ba chỉ số**: Mean Gap, churn rate (churn tổng), và $T_{\text{feas}}$ chặn ở 30 s (lượt `NR` tính 30 s). Mỗi chỉ số một nhóm giả thuyết Holm riêng, $m=5$ (WIR-GA với B2, B3, MILP, B4, B5); mỗi pha có bộ ba nhóm riêng.
+- **Lý do:** câu hỏi nghiên cứu là "nhanh hơn, ít churn hơn, gap nhỏ"; chỉ kiểm định Gap thì thiếu bằng chứng cho hai ý đầu. Gộp 15 so sánh vào một họ Holm làm giảm sức mạnh; ba chỉ số trả lời ba câu hỏi khác nhau nên tách nhóm.
+- **Churn:** chỉ đo churn tổng. **Bỏ hẳn** việc tách churn bắt buộc/tự nguyện: xóa hai cột `forced_churn`, `voluntary_churn` khỏi `src/experiments/run.py`, test và docs. Các mục cũ ở trên (mục 28, 34, 36) giữ nguyên làm lịch sử; phần tách churn trong đó không còn hiệu lực.
+- **Thời gian:** không dùng "thời gian đến nghiệm tối ưu" (không biết nghiệm tối ưu; MILP và B2 không có trace). Dùng $T_{\text{feas}}$ vì thời điểm kết thúc của thuật toán một lần cũng chính là lúc nhận được lời giải. Không so riêng trên các lượt thành công vì mỗi thuật toán thành công trên tập sự kiện khác nhau; tỉ lệ đạt và median trên lượt đạt chỉ để mô tả.
+- **Câu kết luận chung** ("tốt hơn ở cả ba mặt") chỉ viết khi cả ba nhóm đều có $p$ hiệu chỉnh < 0,05.
+- **Chi tiết:** `STATISTICAL_TESTING_PLAN.md` (viết lại gọn, chỉ phần kiểm định và giải thích phương pháp); `EVAL_METHODS.md` mục 2–3; `ALGORITHM_COMPARISON.md` mục 6.
+
+## 44. Cập nhật 2026-11-15: khung GA chung và B3 GA từ đầu cài trên lớp `Algorithm`
+
+- **Đã làm** (183 test qua, gồm 14 test riêng của GA và contract test cho `ga_scratch`; chạy lại contract test 3 lần đều qua):
+  - `src/algorithms/ga_base.py`: lớp trừu tượng `GeneticAlgorithm` chứa toàn bộ vòng lặp GA (mã hóa, sửa khả thi, chọn lọc, lai, đột biến, tinh hoa, điều kiện dừng), cùng các hàm `random_genes`, `cost_order`, `encode`, `decode`, `repair_solution`. Lớp con chỉ viết `initial_population`. Lý do: B3 và WIR-GA chỉ khác quần thể đầu và tập đường (`BASELINE.md` mục 5.6), nên dùng chung một lớp đảm bảo mọi thứ khác giống hệt.
+  - `src/algorithms/ga_scratch.py` (tên `ga_scratch`, B3): quần thể đầu = 1 cá thể greedy + cá thể ngẫu nhiên thiên về đường rẻ. `uses_old_solution = False` (D32).
+  - `configs/ga.yaml`: tham số dùng chung cho mọi GA (`default_config` của lớp cha đọc file này thay vì `configs/<tên>.yaml`). Giá trị lấy từ bản GA cũ (mục 6), bỏ `max_evals` (mục 37), bỏ cờ `seed_greedy` (B3 luôn có cá thể greedy), thêm `stall_generations`. `fit_tol` đọc từ `greedy.yaml`, `evict_rule` từ `repair.yaml` (một nguồn, như B2).
+  - `configs/experiments.yaml`: thêm `ga_scratch` vào `algorithms`.
+- **Review độc lập bằng Codex** (gpt-5.x, chế độ chỉ đọc), kết luận ban đầu FAIL. Đã kiểm chứng và sửa cả sáu ý:
+  1. GA trả lời giải quá tải (lặp lại lỗi R1, mục 7): thêm bước sửa khả thi trước khi chấm (BASELINE mục 5.2).
+  2. Khởi tạo có thể vượt `time_limit`: hết giờ sau khi dựng quần thể đầu thì không sinh thêm cá thể ngẫu nhiên, chỉ chấm cá thể đầu; lớp con đọc được `self.deadline`. Vòng review thứ hai (Codex) chỉ ra bước dựng và chấm cá thể đầu vẫn có thể lố hạn khi `time_limit` cực ngắn; giữ nguyên và ghi thành **quy tắc ân hạn** (`BASELINE.md` mục 5.4): luôn có một lời giải trả về, giống MILP luôn chạy greedy trước. Không sửa `greedy_route` (code dùng chung của B1, B2). Test kiểm phần lố chỉ gồm đúng bước đó. Vòng hai xác nhận 5/6 ý còn lại đã sửa đúng, không có lỗi mới; ba lỗi nhỏ trong docs đã sửa (kể cả `HYPERPARAMETERS.md` mục 3 ghi sai rằng `time_limit` tính cả dựng tập đường, trái D24).
+  3. "Dừng khi trì trệ" không đảm bảo tái lập khi bị cắt theo giờ: sửa lại lời văn trong docs.
+  4. Đường cũ của WIR-GA nằm cuối danh sách nên phá giả định "xếp từ rẻ đến đắt": rút gen theo thứ hạng chi phí (`cost_order`); với B3 kết quả không đổi. Ghi rõ B3 và WIR-GA còn khác nhau ở tập đường (D32).
+  5. Test bỏ sót: thêm test lời giải không quá tải dù quá tải rẻ hơn, test dừng đúng sau `stall_generations` thế hệ, test khởi tạo chậm, test rút theo thứ hạng chi phí.
+  6. Đổi trạng thái `converged` thành `no_new_offspring`.
+- **Lựa chọn tự đặt, chờ xác nhận (Đề xuất, `TASKS.md` D35):**
+  1. **Sửa khả thi trước khi chấm, dùng chung cho mọi GA** (thay cho luật Deb của bản cũ). Khác với câu cũ "B3 không có bước sửa riêng" của `BASELINE.md`. Luật Deb không dùng được nữa vì log anytime của lớp `Algorithm` và test hợp đồng `test_returns_best_scored_solution` coi "tốt nhất" là `objective` nhỏ nhất. Khi mọi cá thể đã khả thi thì xếp theo `objective` trùng với luật Deb.
+  2. **Dừng sớm khi trì trệ** (`stall_generations` = 100) hoặc khi một thế hệ không có chromosome mới. Không phải ngân sách thứ hai (mục 37 vẫn giữ: ngân sách là `time_limit`), mà là điều kiện dừng của chính thuật toán, giống MILP dừng khi chứng minh tối ưu. Giúp mạng dễ xong sớm và giúp test "cùng seed cùng kết quả" ổn định khi GA dừng trước hạn giờ.
+- **Chạy thử** (chỉ để kiểm tra chạy được; `greedy`, `milp`, `ga_scratch`, 2 seed, mức nặng, `time_limit` 5 s, S₀ bằng MILP):
+  - Ở $G_0$ GA không hơn greedy trên abilene, polska, geant (greedy đã tối ưu khi mạng còn rộng) và tự dừng sớm.
+  - abilene: cả ba thuật toán gap 0%. geant (20 sự kiện): greedy gap 163,6% (bỏ 1194 luồng-sự kiện); GA 29,7%, 20/20 khả thi, bỏ 4, hết giờ ở 19/20 sự kiện; MILP 0,5%, bỏ 4. Trước khi thêm bước sửa: GA 33,7%, 5/20 quá tải, bỏ 332.
+- **Chưa làm:** chỉnh tham số GA (I12, D11); WIR-GA (I14) sẽ kế thừa `GeneticAlgorithm`.
+
+## 45. Cập nhật 2026-11-15: λ theo S₀ (I19), cấu trúc output (I23), script tuning GA (I12, D11)
+
+Làm trên nhánh `feat/lambda-results-tuning`, tách từ nhánh S₀ của P4 (`feat/milp-on-algorithm`) và đã gộp nhánh GA (`feat/ga-framework-b3`), vì cần cả S₀ lẫn B3. 208 test qua; test qua ở từng commit.
+
+- **λ (I19, Chốt theo B.7):** `src/experiments/lam.py`, một hàm `compute_lambda(network, demands, s0, lam_mult) -> (lam, cbar)`; $\bar c$ = chi phí đường đi của S₀ (từ `evaluate`) chia số luồng S₀ chở hợp lệ (luồng bỏ hoặc sai không vào mẫu số). Bộ chạy gọi một lần mỗi kịch bản sau khi có S₀; S₀ được tính với λ = 0. `configs/experiments.yaml`: `lam` đổi thành `lam_mult`, đặt **1,0** theo phân công tuần 8 (λ = 1 × c̄); cờ `--lam-mult`; config còn khóa `lam` cũ thì báo lỗi. CSV thêm cột `lam`, `cbar`.
+- **Cấu trúc output (I23, theo B.5):** `results/<thí nghiệm>/<name>_<giờ>/[<biến thể>/]<dataset>/<instance>/<mức>_seed<k>.csv`; `run_meta.yaml` (lệnh, commit git kèm `-dirty`, `lam_mult`, bản chụp mọi `configs/*.yaml`); cột `experiment`, `variant`, `variant_params` (JSON) trong file chính, `experiment`, `variant` trong file trace. Tuning và sensitivity bắt buộc có biến thể. `run_experiment(..., run_dir=...)` cho nhiều biến thể ghi chung một run. Ghi đè tham số thuật toán qua `algorithm_configs` (tên tham số sai thì báo lỗi). **Chưa làm:** `--resume`, ghi qua tên tạm (P3).
+- **Tuning GA (I12; D11 Chốt bởi người code GA):** lưới `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4} (`configs/tuning.yaml`), mức vừa, 5 seed, λ = 1 × c̄, 11 mạng tập chỉnh. `src/experiments/tuning.py`: tên biến thể (`pop50_mut2`), hạng trung bình (hòa thì chia đều hạng; chỉ tính kịch bản mọi biến thể đều chạy xong), hòa hạng thì chọn cấu hình gần `configs/ga.yaml` hiện tại hơn (tổng |log tỉ số|). `scripts/tune_ga.py`: `--dry-run`, `--workers`, `--score`; tính S₀ của mọi mạng trước khi chạy song song để hai tiến trình không ghi cùng một file S₀.
+- **Chạy thử** (polska, geant, 1 seed, 3 s, 2 tiến trình, chỉ kiểm tra chạy được): 18 job xong trong khoảng 3 phút 48 giây; bảng hạng ghi ra `summary/`. Với 2 kịch bản thứ hạng còn nhiễu (nhiều cấu hình hòa), đúng như dự kiến.
+- **Lưu ý cho nhóm:** với λ = 1 × c̄, phần λ·churn chiếm phần lớn `objective` của thuật toán giải từ đầu (geant sự kiện 1: B3 đổi 246 luồng, `ratio` 1,51 dù chi phí đường đi gần bằng cận LP). Cận LP không có phần churn, nên "gap" ở Pha 2 gộp cả churn; nên báo cáo tách riêng `cost / lp_bound` và churn.
+- **Review độc lập bằng Codex (vòng 3, cả nhánh GA và nhánh này), kết luận FAIL; đã kiểm chứng rồi sửa:**
+  1. `k_paths` chỉ đổi tên file S₀, tập đường Yen của các sự kiện vẫn đọc `candidates.yaml`: nay một giá trị `k_paths` dùng cho cả S₀ và mọi tập đường (có test).
+  2. CLI ghi nhãn biến thể (`--variant-params`) mà không áp tham số: bỏ hai cờ này; tuning chạy bằng `tune_ga.py`, sensitivity cần runner riêng (I25).
+  3. Kiểm tra biến thể lỏng: tên biến thể phải là một tên thư mục (chặn `../`), bắt buộc `variant_params`, thí nghiệm lạ luôn bị chặn, thêm biến thể vào run có sẵn phải cùng thí nghiệm.
+  4. `--score` đọc config hiện tại: nay đọc lưới và `ga.yaml` đã lưu trong `run_meta.yaml` của lần chạy.
+  5. Không có kịch bản đủ thì vẫn chọn "tốt nhất" (hạng NaN): nay báo lỗi; kịch bản chỉ được tính khi mọi biến thể có đủ một dòng cho mỗi sự kiện của file kịch bản (CSV dở bị loại, kể cả khi mọi biến thể dở như nhau: lỗ này do vòng kiểm tra lại của Codex chỉ ra); đếm cả kịch bản không có file.
+  6. `OMP_NUM_THREADS` dùng `setdefault` nên không ép một luồng (D38): nay ép cho OMP, OpenBLAS, MKL.
+  7. `-dirty` bỏ qua file chưa track: nay tính cả file chưa track trong `src/`, `scripts/`, `configs/`, `tests/`.
+  8. "Trường hợp xấu nhất 4,8 giờ" chỉ là ngân sách giờ GA: đổi lời, nêu rõ phần chưa tính.
+  9. Docs: `PROJECT_ARCHITECTURE.md` còn nhắc cột `forced_churn` đã bỏ (D34); mục S₀ của P4 trùng số 35, đánh lại thành mục 46.
+- **Chưa sửa, ghi lại:** S₀ chỉ kiểm tra số luồng, chưa kiểm tra `instance_seed` (chỉ lệch khi đặt `num_demands`; mặc định `null` nên không ảnh hưởng; I26, phần S₀ của P4). Khung GA có thể lố hạn nhỏ khi tạo cả quần thể ngẫu nhiên với K rất lớn (thao tác vector hóa, nhanh; chấp nhận như quy tắc ân hạn). D35 vẫn chờ nhóm xác nhận.
+
+## 46. Cập nhật 2026-11-14 (P4, đánh số lại từ "35" bị trùng với mục 35 ở trên): Quản lý và lưu trữ lời giải ban đầu S₀ (data/initial/)
 
 - **Đã làm** (163 test qua): Module [src/experiments/initial.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/src/experiments/initial.py), script [scripts/make_initial_solutions.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/scripts/make_initial_solutions.py), bộ test [tests/test_initial.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/tests/test_initial.py), và cập nhật runner [src/experiments/run.py](file:///c:/Users/Admin/Desktop/ttth/dynamic_mcf_uav/src/experiments/run.py).
 - **Quy cách file (DATA_LAYOUT.md mục B.6):** Đường dẫn `data/initial/rho<rho>[_k<k>]/<dataset>/<instance>.json`. JSON gồm `paths` và `meta`. Không chứa timestamp/runtime để đảm bảo tính tất định tuyệt đối. Ghi file atomic thông qua file `.tmp` và `os.replace`.
@@ -436,22 +537,15 @@ Bạn đã đồng ý đề xuất sau (nguyên văn ý: thêm một thí nghi�
   - `data/initial/rho0.8/`: 11 file (tập sensitivity: 4 SNDlib + 7 Topology Zoo)
 - **Kiểm chứng tính tất định:** Thử nghiệm chạy lại với `--force` trên các mẫu mạng thuộc các rho và dataset khác nhau; mã băm SHA-256 hoàn toàn trùng khớp từng byte (byte-for-byte identical).
 
-## 36. Cập nhật 2026-11-16: B4 old-solution-aware MILP (`milp_old`) cài lại trên lớp `Algorithm`
+## 48. Cập nhật 2026-11-17: B4 `milp_old` cài lại trên lớp `Algorithm`
 
-- **Đã làm:** Module `src/algorithms/milp_old.py` (tên đăng ký `milp_old`), cấu hình `configs/milp_old.yaml`, và bộ test `tests/test_milp_old.py` (19 tests).
-- **Tuân thủ khung `Algorithm`:**
-  - Kế thừa `Algorithm`, đăng ký `@register("milp_old")`.
-  - Thuộc tính `needs_full_candidates = False` (ở chế độ `fix` chỉ cần ứng viên cho tập con các luồng `free`; chế độ `churn` yêu cầu ứng viên bao phủ toàn bộ tập luồng).
-  - Tái sử dụng tối đa logic và hàm dùng chung: `solve_model(...)` và `_enforce_capacity(...)` từ `src/algorithms/milp.py`; `keep_old(...)`, `route_unrouted(...)`, `unrouted(...)` từ `src/algorithms/repair.py`; đọc `fit_tol` từ `configs/greedy.yaml` qua `Greedy.default_config()`.
-  - Đọc cấu hình một lần trong `__init__` để thời gian đọc đĩa không tính vào `runtime`.
-  - Khởi động ấm (warm start emulation): nghiệm cơ sở tạo bởi B2 (`keep_old` + `route_unrouted`). Thời gian chạy B2 được trừ vào thời gian dành cho bộ giải MILP (HiGHS).
-  - So sánh nghiệm theo luật Deb (ưu tiên tính khả thi, sau đó so sánh theo hàm mục tiêu có tính hệ số $\lambda \cdot \text{churn}$).
-  - Ghi nhận đầy đủ metadata: `meta["picked"]` (`"milp"` hoặc `"repair"`), `meta["fallback"]` (khi MILP không tìm được nghiệm khả thi hơn hoặc hết giờ), `meta["repaired"]` (boolean báo hiệu nghiệm có qua bước cắt tỉa dung lượng hay không), `meta["n_dropped"]`.
-  - Gọi `self.score(sol)` đúng 1 lần.
-- **Hai chế độ hoạt động:**
-  - `mode: "churn"` (mặc định, dùng trong thực nghiệm chính): tối ưu lại toàn bộ $K$ luồng, đưa churn trực tiếp vào hàm mục tiêu với hệ số $\lambda$.
-  - `mode: "fix"` (ablation): giữ nguyên các luồng cũ còn khả thi từ B2, chỉ tối ưu toán học các luồng bị ảnh hưởng / chưa có đường (`free`).
-- **Config & Registry:**
-  - `configs/milp_old.yaml` thiết lập tham số: `time_limit: 30.0`, `mip_rel_gap: 0.01`, `fit_tol: 0.01`, `evict_rule: "all"`, `mode: "churn"`.
-  - Cập nhật `configs/experiments.yaml` thêm `milp_old` vào danh sách `algorithms: [greedy, repair, milp, milp_old]`.
-
+- **Đã làm:** `src/algorithms/milp_old.py` (tên đăng ký `milp_old`, B4), `configs/milp_old.yaml` (không có tham số riêng), `tests/test_milp_old.py` (12 test), thêm `milp_old` vào `configs/experiments.yaml`. Tác giả: nhánh `feat/milp-on-algorithm`; sửa cho khớp tài liệu ở lần duyệt PR #6 (xem dưới).
+- **Một dạng duy nhất (D15 ý 5, mục 37):** giải lại mọi luồng, phạt `lam * churn` ngay trong mô hình (`solve_model(old=..., lam=params.lam)`); chọn đường cũ hoặc giữ nguyên trạng thái "bỏ" thì được giảm `lam`. Không có chế độ `fix`.
+- **Nghiệm xuất phát là B2 (D33, mục 42):** `keep_old` + `route_unrouted` dựng trước; HiGHS chạy với thời gian còn lại; trả nghiệm tốt hơn theo luật Deb (khả thi trước, rồi `objective` có `lam`). B4 không bao giờ tệ hơn B2. `meta["picked"]` là `milp` hoặc `repair`, `meta["fallback"] = "repair"` khi solver không có nghiệm.
+- **`uses_old_solution = True` (D32, I24):** tập đường của B4 có thêm đường cũ còn hợp lệ. Test `test_old_path_outside_the_yen_top_k_is_in_its_candidate_set` kiểm chứng.
+- **Dùng chung với MILP:** `time_limit`, `mip_rel_gap`, `fit_tol` đọc từ `configs/milp.yaml`; `evict_rule` từ `configs/repair.yaml`; `fit_tol` của greedy từ `configs/greedy.yaml`; tất cả đọc một lần trong `__init__`. Chọn nghiệm cuối gọi `evaluate` trực tiếp giống `milp.py`; kết quả trả về chấm đúng một lần qua `self.score`.
+- **Đã sửa khi duyệt PR #6 (so với bản gốc của PR):**
+  1. Thiếu `uses_old_solution = True`: B4 sẽ không nhận đường cũ nằm ngoài top-10 Yen trong thí nghiệm thật.
+  2. Có chế độ `fix` và `needs_full_candidates = False`, trái với mục 37 (đã dọn B4 `fix`); bỏ cả hai.
+  3. Mục nhật ký gốc ghi sai cấu hình (`mip_rel_gap 0.01`, `evict_rule "all"`, `time_limit` trong `milp_old.yaml`) và dùng đường dẫn Windows; viết lại cho đúng, đánh lại số mục.
+  4. Xung đột `configs/experiments.yaml` với `main` (thêm `ga_scratch`); commit S₀ trong nhánh trùng với PR #3 đã merge nên không còn khác biệt.

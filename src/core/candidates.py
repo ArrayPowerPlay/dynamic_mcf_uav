@@ -1,9 +1,11 @@
-"""Shared candidate path set (decision D2): every path-based algorithm chooses from the same set.
+"""Shared candidate path set (decisions D2, D32): every path-based algorithm chooses from the same Yen base.
 
-For each demand: up to `k_paths` cheapest simple paths (Yen, on the currently usable network), plus the
-old solution's path when it is still a valid path and not already listed (so the old solution is always
-representable and churn is measured on the same footing). Capacity is ignored here. The set depends only
-on (network, demands, old_solution), never on the algorithm.
+For each demand: the `k_paths` cheapest simple paths (Yen, on the currently usable network; paths tied in cost
+with the k-th are all kept, so a list may be longer than k), plus the
+old solution's path when it is still a valid path and not already listed (so the old solution stays
+representable). Only warm-start algorithms get the old path (D32); from-scratch ones get the plain Yen
+set (`old_solution=None`). Capacity is ignored here. The set depends only on (network, demands,
+old_solution), never on the algorithm's name: the caller decides whether to pass `old_solution`.
 
 The paths of one demand do not depend on the other demands, so a set may be built for a `subset` of the
 demands only (the others get no candidate). Algorithms that route only some demands (repair-only B2) use this to skip the Yen work for demands they keep; their paths are identical to the ones a
@@ -62,7 +64,7 @@ def build_candidates(network: Network, demands: list[Demand], k_paths: int | Non
     sub = None if subset is None else frozenset(int(i) for i in subset)
     ids = range(len(demands)) if sub is None else sorted(sub)
     yen: list[tuple[Path, ...]] = [()] * len(demands)
-    for i, ps in zip(ids, candidate_paths(network, [demands[i] for i in ids], k)):
+    for i, ps in zip(ids, candidate_paths(network, [demands[i] for i in ids], k, include_ties=True)):
         yen[i] = tuple(ps)
     unit = tuple(np.array([path_unit_cost(network, p) for p in ps], dtype=float) for ps in yen)
     cset = CandidateSet(tuple(yen), unit, 0.0, 0, sub)
@@ -73,7 +75,7 @@ def build_candidates(network: Network, demands: list[Demand], k_paths: int | Non
 
 def add_old_paths(network: Network, demands: list[Demand], cset: CandidateSet,
                   old_solution: Solution | None) -> CandidateSet:
-    """Append each demand's old path to `cset` if it is still valid and not listed yet (the D2 rule).
+    """Append each demand's old path to `cset` if it is still valid and not listed yet (the D2/D32 rule: warm-start algorithms only).
 
     Lets callers compute the Yen lists once and inject different old solutions into them. For a partial
     set only the demands in its subset are touched.
@@ -104,8 +106,8 @@ def update_candidates(prev: CandidateSet, old_net: Network, new_net: Network, de
     graph of `new_net` is a sub-graph of `old_net`'s. If none of a demand's k listed paths touches a removed
     edge, all of them still exist and were the k cheapest before, hence still are. A demand with a listed
     path through a removed edge is recomputed with Yen. Falls back to a full rebuild if the assumption
-    breaks (an edge became usable, or costs changed). Equal-cost ties at the k-th place may be ordered
-    differently from a full rebuild; the cost list is the same.
+    breaks (an edge became usable, or costs changed). Because ties at the k-th place are all kept, the set of
+    paths equals a full rebuild's; only the order inside a group of equal-cost paths may differ.
     """
     if prev.subset is not None:
         raise ValueError("update_candidates needs a full candidate set, not a subset")
@@ -119,7 +121,7 @@ def update_candidates(prev: CandidateSet, old_net: Network, new_net: Network, de
     hit = [i for i, ps in enumerate(prev.paths) if gone and any(not gone.isdisjoint(p) for p in ps)]
     paths = list(prev.paths)
     unit = list(prev.unit_cost)
-    for i, ps in zip(hit, candidate_paths(new_net, [demands[i] for i in hit], k)):
+    for i, ps in zip(hit, candidate_paths(new_net, [demands[i] for i in hit], k, include_ties=True)):
         paths[i] = tuple(ps)
         unit[i] = np.array([path_unit_cost(new_net, p) for p in ps], dtype=float)
     return CandidateSet(tuple(paths), tuple(unit), time.perf_counter() - t0, 0, None)
