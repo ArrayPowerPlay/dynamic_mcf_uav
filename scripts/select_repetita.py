@@ -23,10 +23,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.core.loaders.repetita import EmptyNetworkError, all_pairs_flow_count, load_repetita  # noqa: E402
-from src.core.loaders.repetita_select import (NetworkInfo, choose, colocated_share, link_signature,  # noqa: E402
-                                              pick_matrix, replace_colocated, screen, size_bin)
-from src.core.utils import load_config, make_rng  # noqa: E402
+from src.core.loaders.repetita import (
+    EmptyNetworkError,
+    all_pairs_flow_count,
+    load_repetita,
+)
+from src.core.loaders.repetita_select import (
+    NetworkInfo,
+    choose,
+    colocated_share,
+    link_signature,
+    pick_matrix,
+    replace_colocated,
+    screen,
+    size_bin,
+)
+from src.core.utils import load_config, make_rng
 
 MANIFEST = ROOT / "data" / "raw" / "MANIFEST.json"
 

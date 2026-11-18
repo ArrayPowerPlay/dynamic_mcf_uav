@@ -15,10 +15,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.core.loaders.sndlib import load_sndlib  # noqa: E402
-from src.core.paths import cheapest_path_solution  # noqa: E402
-from src.core.uav import UavConfig, build_instance  # noqa: E402
-from src.core.utils import load_config  # noqa: E402
+from src.core.loaders.sndlib import load_sndlib
+from src.core.paths import cheapest_path_solution
+from src.core.uav import UavConfig, build_instance
+from src.core.utils import load_config
 
 HEADER = """# Datasets: thống kê sinh tự động
 
@@ -43,16 +43,16 @@ def _topology_section() -> str:
     nodes = [c[0] for c in counts.values()]
     links = [c[1] for c in counts.values()]
     out = ["\n## Topology Zoo / Internet2 / GEANT\n",
-           "Nguồn chính của Topology Zoo là **REPETITA** (bộ `inverseCapacity`, 260 mạng, 251 dùng được sau khi xóa 9 mạng "
+           ("Nguồn chính của Topology Zoo là **REPETITA** (bộ `inverseCapacity`, 260 mạng, 251 dùng được sau khi xóa 9 mạng "
            "trống): có sẵn dung lượng và lưu lượng. **Chưa tải vào `data/raw/` và chưa có loader**; thống kê REPETITA nằm ở "
-           "`docs/datasets/topology_zoo.md` mục 4.\n",
-           f"Các file GML đang có trong `data/raw/topology_zoo/` là bản **TopoHub** ({len(files)} mạng), chỉ để tham khảo, "
+           "`docs/datasets/topology_zoo.md` mục 4.\n"),
+           (f"Các file GML đang có trong `data/raw/topology_zoo/` là bản **TopoHub** ({len(files)} mạng), chỉ để tham khảo, "
            "chưa được xử lý và không dùng làm nguồn chính. Chỉ có bản đồ (nút, tọa độ, chiều dài link), không có dung lượng "
            "hay lưu lượng. "
            f"Số nút: nhỏ nhất {min(nodes)}, trung vị {statistics.median(nodes):g}, lớn nhất {max(nodes)}; "
-           f"số link: nhỏ nhất {min(links)}, trung vị {statistics.median(links):g}, lớn nhất {max(links)}.\n",
-           "Internet2 và GEANT trong bản này (Internet2 là tên khác của Abilene). SNDlib cũng có `abilene` và `geant` "
-           "(bảng trên), là các bản đang dùng.\n",
+           f"số link: nhỏ nhất {min(links)}, trung vị {statistics.median(links):g}, lớn nhất {max(links)}.\n"),
+           ("Internet2 và GEANT trong bản này (Internet2 là tên khác của Abilene). SNDlib cũng có `abilene` và `geant` "
+           "(bảng trên), là các bản đang dùng.\n"),
            "| File GML | Nút | Link |", "|---|---|---|"]
     for name, (n, m) in counts.items():
         if name == "Abilene" or name.startswith("Geant"):

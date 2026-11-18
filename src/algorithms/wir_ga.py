@@ -168,7 +168,7 @@ class WIRGA(GeneticAlgorithm):
         greedy = encode(greedy_route(network, demands, candidates, self.fit_tol), candidates, counts)[None, :]
         if old_solution is None:
             self._memory = []  # event 0: a new chain starts
-        n_mem = int(math.floor(c["memory_frac"] * pop_size)) if c["warm_start"] else 0
+        n_mem = math.floor(c["memory_frac"] * pop_size) if c["warm_start"] else 0
         mem_rows = translate_memory(self._memory[:n_mem], idx, counts)
         self.meta.update({"n_broken": len(broken), "n_evicted": len(evicted), "n_t1": int((tier == 1).sum()),
                           "n_t2": int((tier == 2).sum()), "n_hot": n_hot, "n_memory_in": len(mem_rows),
@@ -178,7 +178,7 @@ class WIRGA(GeneticAlgorithm):
 
         groups: list[np.ndarray] = [anchor[None, :]] if use_anchor else []
         groups.append(mem_rows)
-        n_imm = int(math.floor(c["immigrant_frac"] * pop_size))
+        n_imm = math.floor(c["immigrant_frac"] * pop_size)
         n_used = sum(len(g) for g in groups) + 1  # +1: the greedy individual
         n_imm = max(0, min(n_imm, pop_size - n_used))
         n_pert = max(0, pop_size - n_used - n_imm)
@@ -211,7 +211,7 @@ class WIRGA(GeneticAlgorithm):
     def finish_population(self, pop: np.ndarray, obj: np.ndarray, candidates: CandidateSet,
                           counts: np.ndarray) -> None:
         """W: keep the best distinct scored individuals (as paths) for the next event of this chain."""
-        n_mem = int(math.floor(self.config["memory_frac"] * self.config["pop_size"]))
+        n_mem = math.floor(self.config["memory_frac"] * self.config["pop_size"])
         self._memory, seen = [], set()
         for i in np.argsort(obj, kind="stable"):
             if not np.isfinite(obj[i]) or len(self._memory) >= n_mem:

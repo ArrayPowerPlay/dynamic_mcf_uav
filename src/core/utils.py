@@ -1,8 +1,9 @@
 """Shared utilities: config loading, seeded RNG, and the fitness-call budget counter."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 import yaml

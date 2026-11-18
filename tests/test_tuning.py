@@ -5,8 +5,15 @@ import math
 import pytest
 
 from src.experiments.run import FIELDS
-from src.experiments.tuning import (_average_ranks, distance_to_current, grid_variants, load_tuning_meta, mean_ranks,
-                                    rank_table, variant_name)
+from src.experiments.tuning import (
+    _average_ranks,
+    distance_to_current,
+    grid_variants,
+    load_tuning_meta,
+    mean_ranks,
+    rank_table,
+    variant_name,
+)
 
 
 def test_variant_names_list_every_swept_value():
@@ -80,6 +87,7 @@ def test_rank_table_skips_short_scenarios_and_refuses_empty_runs(tmp_path):
 def test_load_tuning_meta_uses_the_run_snapshot(tmp_path):
     """Re-scoring reads the grid and ga.yaml saved with the run, and event counts from the scenario files."""
     import yaml
+
     from src.core.utils import load_config
     from src.events.store import load_scenario, scenario_path
     tcfg = {"algorithm": "ga_scratch", "grid": {"pop_size": [7, 9]}, "severity": "medium", "n_seeds": 2,

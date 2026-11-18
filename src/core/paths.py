@@ -8,7 +8,7 @@ k-th cost is kept, so the result never depends on how Yen happens to order tied 
 from __future__ import annotations
 
 import math
-from itertools import islice
+from itertools import islice, pairwise
 
 import networkx as nx
 
@@ -17,7 +17,7 @@ from .network import Demand, Network, Path, Solution
 
 def _edge_path(g: nx.Graph, nodes: list[int]) -> Path:
     """Convert a node path into a tuple of edge ids."""
-    return tuple(g[a][b]["eid"] for a, b in zip(nodes, nodes[1:]))
+    return tuple(g[a][b]["eid"] for a, b in pairwise(nodes))
 
 
 def _take_k(gen, g: nx.Graph, k: int, include_ties: bool) -> list[list[int]]:
@@ -27,7 +27,7 @@ def _take_k(gen, g: nx.Graph, k: int, include_ties: bool) -> list[list[int]]:
         return paths
 
     def cost(p: list[int]) -> float:
-        return sum(g[a][b]["cost"] for a, b in zip(p, p[1:]))
+        return sum(g[a][b]["cost"] for a, b in pairwise(p))
 
     kth = cost(paths[-1])
     for p in gen:  # Yen yields in non-decreasing cost, so stop at the first strictly dearer path

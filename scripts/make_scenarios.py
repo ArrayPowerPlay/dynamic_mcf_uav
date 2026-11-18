@@ -17,13 +17,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.core.evaluate import default_params  # noqa: E402
-from src.core.lp import solve_lp_bound  # noqa: E402
-from src.core.uav import UavConfig, build_instance  # noqa: E402
-from src.core.utils import load_config  # noqa: E402
-from src.events.generator import generate_scenario  # noqa: E402
-from src.experiments.instances import list_instances  # noqa: E402
-from src.events.store import save_scenario, scenario_path  # noqa: E402
+from src.core.evaluate import default_params
+from src.core.lp import solve_lp_bound
+from src.core.uav import UavConfig, build_instance
+from src.core.utils import load_config
+from src.events.generator import generate_scenario
+from src.events.store import save_scenario, scenario_path
+from src.experiments.instances import list_instances
 
 
 def main() -> None:

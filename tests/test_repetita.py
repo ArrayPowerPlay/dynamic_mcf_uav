@@ -4,10 +4,24 @@ from pathlib import Path
 import pytest
 
 from src.core.loaders.base import RawLink, RawNetwork
-from src.core.loaders.repetita import EmptyNetworkError, all_pairs_flow_count, load_repetita, matrix_id
-from src.core.loaders.repetita_select import (NetworkInfo, choose, colocated_share, family, jaccard,
-                                              link_signature, pick_matrix, replace_colocated, screen,
-                                              size_bin)
+from src.core.loaders.repetita import (
+    EmptyNetworkError,
+    all_pairs_flow_count,
+    load_repetita,
+    matrix_id,
+)
+from src.core.loaders.repetita_select import (
+    NetworkInfo,
+    choose,
+    colocated_share,
+    family,
+    jaccard,
+    link_signature,
+    pick_matrix,
+    replace_colocated,
+    screen,
+    size_bin,
+)
 from src.core.uav import UavConfig, build_instance
 from src.core.utils import make_rng
 

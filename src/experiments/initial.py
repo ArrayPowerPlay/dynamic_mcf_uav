@@ -74,16 +74,14 @@ def load_initial(path: Path, expected_demands: int | None = None,
         raise ValueError(
             f"{path}: expected {expected_demands} demands, but file has {len(paths)}"
         )
-    if expected_rho is not None and "rho" in meta:
-        if abs(float(meta["rho"]) - float(expected_rho)) > 1e-6:
-            raise ValueError(
-                f"{path}: expected rho={expected_rho}, but file has rho={meta['rho']}"
-            )
-    if expected_k_paths is not None and "k_paths" in meta:
-        if int(meta["k_paths"]) != int(expected_k_paths):
-            raise ValueError(
-                f"{path}: expected k_paths={expected_k_paths}, but file has k_paths={meta['k_paths']}"
-            )
+    if expected_rho is not None and "rho" in meta and abs(float(meta["rho"]) - float(expected_rho)) > 1e-6:
+        raise ValueError(
+            f"{path}: expected rho={expected_rho}, but file has rho={meta['rho']}"
+        )
+    if expected_k_paths is not None and "k_paths" in meta and int(meta["k_paths"]) != int(expected_k_paths):
+        raise ValueError(
+            f"{path}: expected k_paths={expected_k_paths}, but file has k_paths={meta['k_paths']}"
+        )
     if expected_lp_paths is not None and bool(meta.get("lp_paths", False)) != bool(expected_lp_paths):
         raise ValueError(
             f"{path}: expected lp_paths={expected_lp_paths}, but file has lp_paths={meta.get('lp_paths', False)}"

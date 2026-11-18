@@ -48,8 +48,13 @@ from typing import Any
 import yaml
 
 from ..algorithms.base import get_algorithm
-from ..core.candidates import (CandidateSet, add_lp_paths, add_old_paths, build_candidates, lp_paths_enabled,
-                               update_candidates)
+from ..core.candidates import (
+    add_lp_paths,
+    add_old_paths,
+    build_candidates,
+    lp_paths_enabled,
+    update_candidates,
+)
 from ..core.evaluate import EvalParams, evaluate
 from ..core.lp_paths import build_lp_paths
 from ..core.network import Demand, Network, Solution
@@ -153,7 +158,9 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
             res = alg.solve(net_t, dem, olds[algo], cfg["time_limit"], params, cands)
             e = evaluate(net_t, dem, res.solution, olds[algo], params)
             lb = sc.lp_bounds[t]
-            full = lambda pt: pt.feasible and pt.n_dropped == 0  # noqa: E731  (full feasibility, EVAL_METHODS s.4)
+            def full(pt) -> bool:
+                """True if a trace point is feasible and drops no flow."""
+                return pt.feasible and pt.n_dropped == 0
             rows.append({**tag, "dataset": dataset, "instance": instance, "severity": severity, "seed": seed, "t": t,
                          "event_kind": ev.kind, "algorithm": algo, "objective": e.objective, "lp_bound": lb,
                          "ratio": e.objective / lb if lb > 0 else float("nan"), "cost": e.cost,
@@ -162,7 +169,7 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
                          "feasible": e.feasible, "runtime": res.runtime, "path_set_time": yen.build_time,
                          "lp_path_time": base.lp_time,
                          "t_feas": first_time(res.trace, full),
-                         "t_1pct": first_time(res.trace, lambda pt: full(pt) and pt.objective <= GAP_1PCT * lb),
+                         "t_1pct": first_time(res.trace, lambda pt, lb=lb: full(pt) and pt.objective <= GAP_1PCT * lb),
                          "status": res.status, "n_evals": res.n_evals, "n_flows": len(dem),
                          "n_nodes": int(net_t.node_alive.sum()), "n_edges": int(net_t.usable_mask().sum())})
             if trace_rows is not None:
@@ -205,7 +212,7 @@ def git_commit() -> str:
     Untracked files elsewhere (results/, figures/, data/) do not count: they are outputs, not code.
     """
     def git(*args: str) -> str:
-        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
     try:
         commit = git("rev-parse", "HEAD")
         dirty = git("status", "--porcelain", "--untracked-files=no") or git("status", "--porcelain", "--", *CODE_PATHS)

@@ -97,7 +97,7 @@ def path_validity(network: Network, demands: list[Demand], paths: tuple[tuple[in
 
 
 def evaluate(network: Network, demands: list[Demand], solution: Solution,
-             old_solution: Solution | None = None, params: EvalParams = EvalParams()) -> EvalResult:
+             old_solution: Solution | None = None, params: EvalParams = EvalParams()) -> EvalResult:  # noqa: B008 (frozen, safe default)
     """Score `solution` on `network` (see module docstring for exact definitions).
 
     Works on Python lists and adds all loads in one np.add.at call (same order as per-demand adds), so

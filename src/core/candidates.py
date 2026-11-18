@@ -158,7 +158,7 @@ def update_candidates(prev: CandidateSet, old_net: Network, new_net: Network, de
         return build_candidates(new_net, demands, k, inject_old_path=False, lp_paths=False)
     t0 = time.perf_counter()
     removed = np.flatnonzero(old_ok & ~new_ok)
-    gone = set(int(e) for e in removed)
+    gone = {int(e) for e in removed}
     hit = [i for i, ps in enumerate(prev.paths) if gone and any(not gone.isdisjoint(p) for p in ps)]
     paths = list(prev.paths)
     unit = list(prev.unit_cost)
