@@ -1,0 +1,7 @@
+instance,size_category,algorithm,mode,n_events,n_samples,runtime_mean,runtime_median,runtime_max,n_evals_median,status_counts,ratio_metric,ratio_median,ratio_min,ratio_max,copy_spread,note
+france,medium,milp,alone,10,10,1.0723536399999603,0.8864479499999334,2.769228200000043,1.0,optimal=10,,,,,,tối ưu ở mọi mẫu
+france,medium,milp,loaded,10,70,1.7959256814285578,1.4170241499999747,4.437680799999953,1.0,optimal=70,runtime,1.6421065220354554,1.4754604482787335,3.8609086523981344,1.0297728001824664,tối ưu ở mọi mẫu; runtime đầy tải/alone: trung vị ×1.64 [1.48–3.86] (chậm hơn)
+polska,small,milp,alone,5,5,0.051268819999995684,0.03356520000011187,0.11611619999985123,1,optimal=5,,,,,,"tối ưu ở mọi mẫu; chỉ 5/10 sự kiện (kịch bản dừng sớm, EVENTS_GENERATION mục 7.1)"
+polska,small,milp,loaded,5,35,0.07828354000000348,0.05538499999988744,0.190811100000019,1,optimal=35,runtime,1.563722350386997,1.502184716993463,1.5951083683795548,1.2837609567539996,"tối ưu ở mọi mẫu; chỉ 5/10 sự kiện (kịch bản dừng sớm, EVENTS_GENERATION mục 7.1); runtime đầy tải/alone: trung vị ×1.56 [1.50–1.60] (chậm hơn)"
+ta2,large,milp,alone,10,10,11.237642439999991,7.253538599999956,38.23808830000007,1.0,optimal=10,,,,,,tối ưu ở mọi mẫu
+ta2,large,milp,loaded,10,70,31.43848351285716,24.134552150000218,88.57365479999999,1.0,optimal=70,runtime,3.072828401418817,2.30857460517972,3.452976142636331,1.0140852974326844,tối ưu ở mọi mẫu; runtime đầy tải/alone: trung vị ×3.07 [2.31–3.45] (chậm hơn)

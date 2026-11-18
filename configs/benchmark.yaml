@@ -1,0 +1,26 @@
+# V13/V14 timing benchmark (scripts/benchmark_v13_v14.py, src/experiments/bench_timing.py)
+# rho, k_paths, lp_paths, time_limit, lam_mult come from uav.yaml / candidates.yaml / experiments.yaml (not repeated here)
+networks:                 # one small, one medium, one large network of the tuning set
+  - {dataset: sndlib, instance: polska, size: small}
+  - {dataset: sndlib, instance: france, size: medium}
+  - {dataset: sndlib, instance: ta2, size: large}
+algorithms: [repair, milp, ga_scratch]   # B2, MILP from scratch, B3; one run_scenario call chains all of them, like run.py
+severity: medium
+seed: 0
+workers: 7                # V14a: number of copies of one scenario run at the same time (D30: cores - 1)
+warmup_time_limit: 1.0    # budget of the throw-away warm-up run on the first network of the list (every process, before timing)
+barrier_timeout: 900.0    # seconds the copies wait for each other before the timed part starts
+ram_safety_fraction: 0.7  # skip the simultaneous copies of a network if workers * (peak RSS of its alone run) > this fraction of the machine RAM
+report:                   # thresholds of the automatic notes (src/experiments/bench_report.py)
+  budget_frac: 0.95       # an algorithm is budget-bound (uses the whole time_limit, e.g. GA) if its median alone runtime >= this * time_limit
+  overshoot_tol: 0.25     # seconds over time_limit that count as "exceeds the budget" (GA and HiGHS stop a little late)
+  ratio_tol: 0.10         # a loaded/alone ratio within 1 +- this is reported as "about equal"
+ram:                      # V14b: one fresh process per algorithm, full scenario, peak working set of that process
+  dataset: sndlib
+  instance: ta2
+  min_flows: 1000         # the instance must have at least this many flows (K >= 1000, V14b)
+smoke:                    # --smoke: tiny trial of the script itself; output goes to a smoke_ folder, never used as a result
+  instances: [polska]
+  time_limit: 2.0
+  workers: 2
+  ram_instance: polska

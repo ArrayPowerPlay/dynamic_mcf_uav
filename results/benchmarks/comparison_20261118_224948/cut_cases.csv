@@ -1,0 +1,4 @@
+source,algorithm,instance,mode,t,samples,cut_short,runtime_short,objective_short,samples_long,runtime_long,status_long,objective_long
+baseline,milp,ta2,loaded,2,7,7,30.512062300000252,291319963.48235846,7,88.27547959999993,optimal=7,163979386.36493254
+baseline,milp,ta2,loaded,10,7,7,30.597240299999612,157307586.0879082,7,30.110125000000153,optimal=7,155645928.21758193
+alone2,milp,ta2,alone,2,1,1,30.393917099999953,161655321.02351987,1,38.23808830000007,optimal=1,163979386.36493254

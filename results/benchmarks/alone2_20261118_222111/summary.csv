@@ -1,0 +1,10 @@
+instance,size_category,algorithm,mode,n_events,n_samples,runtime_mean,runtime_median,runtime_max,n_evals_median,status_counts,ratio_metric,ratio_median,ratio_min,ratio_max,copy_spread,note
+france,medium,ga_scratch,alone,10,10,30.015336419999937,30.01458769999988,30.023076700000047,17775.0,time_limit=10,,,,,,dùng hết ngân sách 30 s mỗi sự kiện (dừng theo time_limit)
+france,medium,milp,alone,10,10,1.1613536400000157,0.8973625500000253,2.6332689000000755,1.0,optimal=10,,,,,,tối ưu ở mọi mẫu
+france,medium,repair,alone,10,10,0.003706190000036713,0.0021623999999746957,0.012665699999843127,1.0,done=10,,,,,,
+polska,small,ga_scratch,alone,5,5,30.035054839999976,30.03441859999998,30.043135000000007,75789,time_limit=5,,,,,,"dùng hết ngân sách 30 s mỗi sự kiện (dừng theo time_limit); chỉ 5/10 sự kiện (kịch bản dừng sớm, EVENTS_GENERATION mục 7.1)"
+polska,small,milp,alone,5,5,0.13455868000003193,0.08650060000002213,0.3153065000000197,1,optimal=5,,,,,,"tối ưu ở mọi mẫu; chỉ 5/10 sự kiện (kịch bản dừng sớm, EVENTS_GENERATION mục 7.1)"
+polska,small,repair,alone,5,5,0.0005312399999866102,0.0004245000000082655,0.0009145999999873311,1,done=5,,,,,,"chỉ 5/10 sự kiện (kịch bản dừng sớm, EVENTS_GENERATION mục 7.1)"
+ta2,large,ga_scratch,alone,10,10,30.012870409999984,30.011438299999895,30.02119400000015,2097.0,time_limit=10,,,,,,dùng hết ngân sách 30 s mỗi sự kiện (dừng theo time_limit)
+ta2,large,milp,alone,10,10,10.619242480000025,7.594092850000038,30.393917099999953,1.0,optimal=9;time_limit=1,,,,,,1/10 mẫu chạm time_limit (chưa chứng minh tối ưu); max 30.39 s vượt time_limit 30 s
+ta2,large,repair,alone,10,10,0.017653069999983017,0.019419449999986682,0.022848500000009153,1.0,done=10,,,,,,
