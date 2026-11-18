@@ -15,9 +15,13 @@ import numpy as np
 import pytest
 
 from src.algorithms.base import SolveResult, available_algorithms, get_algorithm
-from src.core.candidates import CandidateSet, add_old_paths, build_candidates, update_candidates
+from src.core.candidates import (
+    CandidateSet,
+    add_old_paths,
+    build_candidates,
+    update_candidates,
+)
 from src.core.evaluate import EvalParams, default_params, evaluate, path_validity
-from src.core.lp import solve_lp_bound
 from src.core.network import Demand, Network, Solution
 from src.core.utils import load_config
 from src.events.generator import generate_scenario, replay

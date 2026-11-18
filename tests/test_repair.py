@@ -3,9 +3,21 @@ import numpy as np
 import pytest
 
 from src.algorithms.base import get_algorithm
-from src.algorithms.repair import EVICT_RULES, evict_overloaded, keep_old, route_unrouted, unrouted
+from src.algorithms.repair import (
+    EVICT_RULES,
+    evict_overloaded,
+    keep_old,
+    route_unrouted,
+    unrouted,
+)
 from src.core.candidates import build_candidates
-from src.core.evaluate import EvalParams, default_params, evaluate, is_valid_path, path_validity
+from src.core.evaluate import (
+    EvalParams,
+    default_params,
+    evaluate,
+    is_valid_path,
+    path_validity,
+)
 from src.core.network import Demand, Solution
 from src.core.utils import load_config
 from src.events.generator import Event, apply_event, generate_scenario, replay

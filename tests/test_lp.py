@@ -2,10 +2,10 @@
 import numpy as np
 
 from src.core.evaluate import EvalParams, default_params, evaluate
+from src.core.loaders.sndlib import load_sndlib
 from src.core.lp import solve_lp_bound
 from src.core.network import Demand
 from src.core.paths import cheapest_path_solution
-from src.core.loaders.sndlib import load_sndlib
 from src.core.uav import UavConfig, build_instance
 from src.core.utils import load_config
 from tests.test_core import ABILENE, square

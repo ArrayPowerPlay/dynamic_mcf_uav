@@ -86,9 +86,9 @@ def load_repetita(graph_path: str | Path, demands_path: str | Path | None = None
         comp = _component_of(nodes, links)
         for row in _body(Path(demands_path), "DEMANDS"):
             s, t, value = int(row[1]), int(row[2]), float(row[3])
-            if s in index_name and t in index_name and s != t and value > 0:
-                if comp[index_name[s]] == comp[index_name[t]]:
-                    demands.append(RawDemand(row[0], index_name[s], index_name[t], value))
+            if (s in index_name and t in index_name and s != t and value > 0
+                    and comp[index_name[s]] == comp[index_name[t]]):
+                demands.append(RawDemand(row[0], index_name[s], index_name[t], value))
         name = f"{name}#{matrix_id(demands_path)}"
     return RawNetwork(name, nodes, links, demands)
 
