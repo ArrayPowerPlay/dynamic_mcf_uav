@@ -13,7 +13,6 @@ Modelling choices (all configurable through UavConfig / configs/uav.yaml):
 """
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 
 import networkx as nx
@@ -45,7 +44,7 @@ class UavConfig:
     num_demands: int | None = None
 
     @staticmethod
-    def from_dict(d: dict) -> "UavConfig":
+    def from_dict(d: dict) -> UavConfig:
         """Build from a YAML dict, ignoring unknown keys."""
         fields = UavConfig.__dataclass_fields__
         kw = {k: v for k, v in d.items() if k in fields}

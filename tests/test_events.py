@@ -1,4 +1,6 @@
 """Tests for the event generator and scenario files (reference-LP based, see docs/events/)."""
+import itertools
+
 import networkx as nx
 import numpy as np
 
@@ -53,7 +55,7 @@ def test_never_increases_components_and_hits_loaded_edges():
         for seed in range(8):
             sc = generate_scenario(net, dem, sev, seed, EC)
             comps = [nx.number_connected_components(n.graph()) for n in [net, *replay(net, sc.events)]]
-            assert all(b <= a for a, b in zip(comps, comps[1:]))
+            assert all(b <= a for a, b in itertools.pairwise(comps))
             for e in sc.events:
                 assert all(x > 0 for x in e.loads)
                 if e.kind == "congestion":

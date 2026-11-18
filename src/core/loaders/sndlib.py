@@ -25,7 +25,7 @@ def load_sndlib(path: str | Path) -> RawNetwork:
     section = ""
     for lineno, line in enumerate(path.read_text(encoding="latin-1").splitlines(), 1):
         line = line.strip()
-        if not line or line.startswith("#") or line.startswith("?"):
+        if not line or line.startswith(("#", "?")):
             continue
         m = _SECTION.match(line)
         if m:

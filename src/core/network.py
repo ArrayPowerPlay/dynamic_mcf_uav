@@ -72,7 +72,7 @@ class Network:
         return g
 
     def with_changes(self, *, capacity: np.ndarray | None = None, node_alive: np.ndarray | None = None,
-                     edge_alive: np.ndarray | None = None) -> "Network":
+                     edge_alive: np.ndarray | None = None) -> Network:
         """Return a copy with some dynamic arrays replaced (used by events)."""
         return replace(
             self,

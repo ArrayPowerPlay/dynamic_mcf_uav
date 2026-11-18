@@ -1,11 +1,8 @@
 """Tests for initial solution management and storage (src/experiments/initial.py)."""
 import hashlib
-import json
-from pathlib import Path
 
 import pytest
 
-from src.core.evaluate import default_params, evaluate
 from src.core.network import Demand, Solution
 from src.experiments.initial import (
     compute_initial,

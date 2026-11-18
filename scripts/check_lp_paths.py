@@ -28,16 +28,21 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.algorithms.base import get_algorithm  # noqa: E402
-from src.core.candidates import add_lp_paths, add_old_paths, build_candidates, update_candidates  # noqa: E402
-from src.core.evaluate import EvalParams, evaluate  # noqa: E402
-from src.core.lp import solve_lp_flows  # noqa: E402
-from src.core.lp_paths import build_lp_paths, path_lp_objective  # noqa: E402
-from src.core.utils import load_config  # noqa: E402
-from src.events.generator import replay  # noqa: E402
-from src.events.store import load_scenario, scenario_path  # noqa: E402
-from src.experiments.initial import initial_path, load_initial  # noqa: E402
-from src.experiments.run import build_scenario_instance  # noqa: E402
+from src.algorithms.base import get_algorithm
+from src.core.candidates import (
+    add_lp_paths,
+    add_old_paths,
+    build_candidates,
+    update_candidates,
+)
+from src.core.evaluate import EvalParams, evaluate
+from src.core.lp import solve_lp_flows
+from src.core.lp_paths import build_lp_paths, path_lp_objective
+from src.core.utils import load_config
+from src.events.generator import replay
+from src.events.store import load_scenario, scenario_path
+from src.experiments.initial import initial_path, load_initial
+from src.experiments.run import build_scenario_instance
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -87,7 +92,7 @@ def main() -> None:
             for t, net_t in enumerate(replay(net0, sc.events), 1):
                 yen = update_candidates(yen, prev, net_t, dem, k_paths=k)
                 t0 = time.perf_counter()
-                flows = solve_lp_flows(net_t, dem, params)
+                solve_lp_flows(net_t, dem, params)
                 t_solve = time.perf_counter() - t0
                 t0 = time.perf_counter()
                 lp = build_lp_paths(net_t, dem, params, cand_cfg["lp_min_flow"])  # solves again: the timing below is the total

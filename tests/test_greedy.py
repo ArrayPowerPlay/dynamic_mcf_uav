@@ -77,7 +77,7 @@ def test_greedy_abilene_no_overload():
 
 def test_solve_builds_plain_yen_set_for_from_scratch_and_old_paths_for_warm_start(monkeypatch):
     """D32: Algorithm.solve passes `old_solution` to the candidate builder only if `uses_old_solution`."""
-    import src.algorithms.base as base
+    from src.algorithms import base
 
     seen = []
     real = base.build_candidates

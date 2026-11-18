@@ -27,12 +27,20 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # o
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.core.utils import load_config  # noqa: E402
-from src.events.store import load_scenario, scenario_path  # noqa: E402
-from src.experiments.initial import get_or_compute_initial  # noqa: E402
-from src.experiments.instances import split_instance_names  # noqa: E402
-from src.experiments.run import new_run_dir, run_experiment, write_run_meta  # noqa: E402
-from src.experiments.tuning import grid_variants, load_tuning_meta, rank_table  # noqa: E402
+from src.core.utils import load_config
+from src.events.store import load_scenario, scenario_path
+from src.experiments.initial import get_or_compute_initial
+from src.experiments.instances import split_instance_names
+from src.experiments.run import (
+    new_run_dir,
+    run_experiment,
+    write_run_meta,
+)
+from src.experiments.tuning import (
+    grid_variants,
+    load_tuning_meta,
+    rank_table,
+)
 
 DATASETS = ("sndlib", "topology_zoo")
 

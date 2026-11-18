@@ -21,13 +21,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.core.candidates import lp_paths_enabled  # noqa: E402
-from src.core.evaluate import default_params  # noqa: E402
-from src.core.split import split_of  # noqa: E402
-from src.core.uav import UavConfig, build_instance  # noqa: E402
-from src.core.utils import load_config  # noqa: E402
-from src.experiments.initial import compute_initial, initial_path, save_initial  # noqa: E402
-from src.experiments.instances import list_instances  # noqa: E402
+from src.core.candidates import lp_paths_enabled
+from src.core.evaluate import default_params
+from src.core.split import split_of
+from src.core.uav import UavConfig, build_instance
+from src.core.utils import load_config
+from src.experiments.initial import (
+    compute_initial,
+    initial_path,
+    save_initial,
+)
+from src.experiments.instances import list_instances
 
 
 def parse_args() -> argparse.Namespace:
