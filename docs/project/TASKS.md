@@ -9,7 +9,7 @@ Khác nhau giữa hai file:
 | `docs/project/TASKS.md` (file này) | Việc đang chờ: cần chốt, cần đo, cần cài |
 | `docs/project/DECISION_LOG.md` | Quyết định đã đưa ra và những gì đã làm, kèm lý do |
 
-Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-17 (I27 và V16 xong và xóa, S₀ tính lại trên Yen ∪ LP: mục 54); trước đó 2026-11-15 (I19 xong và xóa, I23 phần lớn xong, D11 chốt, I12 có script: mục 45; thêm D35: lựa chọn tự đặt của khung GA và B3, mục 44); trước đó 2026-11-14 (D9 đã chốt ở mục 39; D11, D15, I24 bỏ chi tiết GA, mục 40); trước đó 2026-11-11 (B1, B2 cài lại trên lớp `Algorithm`; sửa V12, I18; thêm V15; xem `DECISION_LOG.md` mục 34); trước đó 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
+Mã việc giữ nguyên mã cũ (D, I, V) để các tài liệu khác vẫn tham chiếu được. Cập nhật lần cuối: 2026-11-18 (V13 xong và xóa, V14(a) và V14(b) đo xong ở mục 55 và 56, V14 còn lõi/RAM 5 máy và quyết định D30); trước đó 2026-11-17 (I27 và V16 xong và xóa, S₀ tính lại trên Yen ∪ LP: mục 54); trước đó 2026-11-15 (I19 xong và xóa, I23 phần lớn xong, D11 chốt, I12 có script: mục 45; thêm D35: lựa chọn tự đặt của khung GA và B3, mục 44); trước đó 2026-11-14 (D9 đã chốt ở mục 39; D11, D15, I24 bỏ chi tiết GA, mục 40); trước đó 2026-11-11 (B1, B2 cài lại trên lớp `Algorithm`; sửa V12, I18; thêm V15; xem `DECISION_LOG.md` mục 34); trước đó 2026-11-08 (thêm D26, D27, I22, V14; bỏ I15; D15 mục 7 chốt; xem `DECISION_LOG.md` mục 30); trước đó 2026-11-05 (đã viết loader REPETITA và chọn 65 mạng Zoo; D9 và D11 chuyển sang "chốt sau"; D25: thay 6 mạng Zoo có nhiều link gần miễn phí).
 
 ## 1. Cần bạn chốt
 
@@ -35,7 +35,6 @@ Còn các việc "chốt sau" dưới đây.
 | # | Việc | Ghi chú |
 |---|---|---|
 | V12 | **(Tùy chọn, làm nếu còn thời gian)** Đo lại luật đuổi của B2 (`evict_rule`) ở cấu hình sự kiện hiện tại | Đã chốt giữ `largest` (2026-11-09), không chặn việc nào. Bản so cũ chạy ở cấu hình sự kiện cũ nên đã xóa. `scripts/compare_evict_rules.py` đã bị xóa (commit `6107c45`); nếu làm thì viết lại trên lớp `Repair`, đổi luật bằng `get_algorithm("repair", config={"evict_rule": ...})`. Không làm thì báo cáo ghi rõ là chưa đo lại |
-| V13 | **Chạy thử 3 mạng của tập tuning (nhỏ, vừa, lớn), 1 seed** để đo thời gian thật trước khi chỉnh GA | Để biết thời gian chạy thật trước khi chạy lớn (ngân sách 30 s đã chốt, D39) |
 | V4 | Số sự kiện thực hiện được khi chỉ yêu cầu các đầu cuối liên thông | Đã đo số sự kiện thực tế của toàn bộ kịch bản hiện tại (`EVENTS_GENERATION.md` mục 7.2, chấp nhận ít sự kiện). Còn lại: chưa đo khi chỉ yêu cầu đầu cuối liên thông |
 | V5 | Số cầu và nút lá thay đổi thế nào sau khi bỏ nút (0, 0) | |
 | V6 | Đối chiếu sha256 các file SNDlib với bản chính thức | Hiện lấy từ bản sao GitHub vì trang chính thức lỗi chứng chỉ |
@@ -44,7 +43,7 @@ Còn các việc "chốt sau" dưới đây.
 | V9 | Giấy phép phần dữ liệu REPETITA bổ sung | Có thể hỏi tác giả nếu cần đăng lại dữ liệu đã chỉnh |
 | V10 | Thí nghiệm riêng về "UAV tự ngắt" (nếu cần thêm bằng chứng) | Chỉ 5/26 mạng SNDlib và không mạng REPETITA nào có loại sự kiện này |
 | V11 | Vì sao `Roedunet#2` ghi 1560 luồng trong `configs/network_split.yaml` nhưng chỉ còn 1524 sau `build_instance` | Chưa tìm hiểu (hoãn 2026-11-05). Có thể do bước làm sạch bỏ luồng; kiểm tra xem các mạng khác có lệch số luồng không |
-| V14 | **Đo khi chạy 7 tiến trình mỗi máy (giả định 8 lõi):** (a) thời gian một kịch bản chạy một mình so với lúc đầy tải, có lệch không; (b) RAM trên mạng lớn ($K \ge 1000$). Số lõi thật của 5 máy khác nhau | Cần trước khi chạy full; kèm V13 |
+| V14 | **Phần còn lại của V14 (7 tiến trình mỗi máy, giả định 8 lõi):** (1) ghi số lõi và RAM thật của 5 máy khác nhau (máy đã đo: 8 lõi vật lý, 12 luồng, 11,7 GiB; một tiến trình MILP trên `ta2` ≤ 307 MiB nên 7 tiến trình khoảng 2,1 GiB); (2) chốt giữ 7 tiến trình mỗi máy (D30) hay giảm, hoặc giữ và chấp nhận MILP bị cắt: ở 7 tiến trình MILP chậm ×1,6 (`polska`, `france`) và ×3,1 (`ta2`), và ở 30 s hai sự kiện của `ta2` bị cắt (mục 56). V14(a) và V14(b) đã đo xong | Cần trước khi chạy full; số đo ở `DECISION_LOG.md` mục 55 và 56, file kết quả ở `results/benchmarks/README.md` |
 | V15 | **`path_set_time` của sự kiện `congestion` lớn bất thường** | Thấy khi chạy thử B1, B2 2026-11-11 (abilene, medium, seed 0): khoảng 3,6–4,7 s với `congestion` so với khoảng 0,015 s với `link_failure`. Cột này đo `update_candidates` trong `run.py`, không thuộc thuật toán. Chưa điều tra |
 
 ## 3. Cần cài đặt
