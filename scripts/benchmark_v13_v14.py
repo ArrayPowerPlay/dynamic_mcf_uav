@@ -28,12 +28,24 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # o
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.core.candidates import lp_paths_enabled  # noqa: E402
-from src.core.utils import load_config  # noqa: E402
-from src.experiments.bench_report import (ROW_FIELDS, SUMMARY_FIELDS, find_budget_bound, group_notes,  # noqa: E402
-                                           render_report, row_note, time_breakdown, write_csv)
-from src.experiments.bench_timing import machine_info, run_copies, run_ram_probes  # noqa: E402
-from src.experiments.run import git_commit, write_run_meta  # noqa: E402
+from src.core.candidates import lp_paths_enabled
+from src.core.utils import load_config
+from src.experiments.bench_report import (
+    ROW_FIELDS,
+    SUMMARY_FIELDS,
+    find_budget_bound,
+    group_notes,
+    render_report,
+    row_note,
+    time_breakdown,
+    write_csv,
+)
+from src.experiments.bench_timing import (
+    machine_info,
+    run_copies,
+    run_ram_probes,
+)
+from src.experiments.run import git_commit, write_run_meta
 
 
 def parse_args() -> argparse.Namespace:

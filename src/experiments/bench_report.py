@@ -178,8 +178,8 @@ def _paired_table(rows: list[dict], budget_bound: set[str], algorithms: list[str
         return statistics.median(r[metric] for r in rows
                                  if (r["instance"], r["algorithm"], r["mode"]) == (inst, algo, mode))
 
-    lines = ["| Mạng | Thuật toán | Chỉ số | Alone (trung vị) | Đầy tải (trung vị, mọi bản sao) | "
-             "Tỉ lệ theo cặp: trung vị [min–max] | Lệch giữa các bản sao (max/min) | Nhận xét |",
+    lines = [("| Mạng | Thuật toán | Chỉ số | Alone (trung vị) | Đầy tải (trung vị, mọi bản sao) | "
+             "Tỉ lệ theo cặp: trung vị [min–max] | Lệch giữa các bản sao (max/min) | Nhận xét |"),
              "|:---|:---|:---|---:|---:|:---:|:---:|:---|"]
     for inst in instances:
         for algo in algorithms:
@@ -218,8 +218,8 @@ def render_report(path: Path, *, run_name: str, params: dict[str, Any], machine:
         f"| {b['instance']} | {'alone' if b['mode'] == 'alone' else f'{workers} bản sao'} | {fmt_time(b['solve'])} | "
         f"{fmt_time(b['yen'])} | {fmt_time(b['lp'])} | {fmt_time(b['other'])} | {fmt_time(b['wall'])} | "
         f"{b['rss_max']:.0f} |" for b in breakdown)
-    ram_lines = ["| Thuật toán | Mạng | K (số luồng) | RAM peak của 1 tiến trình (MiB) | "
-                 f"{workers} × peak (GiB) | RAM máy (GiB) | Ghi chú |", "|:---|:---|---:|---:|---:|---:|:---|"]
+    ram_lines = [("| Thuật toán | Mạng | K (số luồng) | RAM peak của 1 tiến trình (MiB) | "
+                 f"{workers} × peak (GiB) | RAM máy (GiB) | Ghi chú |"), "|:---|:---|---:|---:|---:|---:|:---|"]
     total_gib = machine.get("RAM tổng (GiB)")
     for rr in ram_rows:
         peak = rr["peak_rss_mib"]

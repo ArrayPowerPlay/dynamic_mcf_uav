@@ -26,7 +26,6 @@ from ..core.network import Demand, Network, Solution
 from .base import Algorithm, register
 from .greedy import Greedy, greedy_route
 
-
 EVICT_RULES = ("largest", "smallest_sufficient", "most_edges", "most_edges_sufficient")
 
 

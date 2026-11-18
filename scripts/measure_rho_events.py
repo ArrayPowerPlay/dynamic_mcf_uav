@@ -23,12 +23,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.core.evaluate import default_params  # noqa: E402
-from src.core.loaders.sndlib import load_sndlib  # noqa: E402
-from src.core.lp import min_max_utilization, solve_lp_bound  # noqa: E402
-from src.core.uav import UavConfig, build_instance  # noqa: E402
-from src.core.utils import load_config  # noqa: E402
-from src.events.generator import generate_scenario, replay  # noqa: E402
+from src.core.evaluate import default_params
+from src.core.loaders.sndlib import load_sndlib
+from src.core.lp import min_max_utilization, solve_lp_bound
+from src.core.uav import UavConfig, build_instance
+from src.core.utils import load_config
+from src.events.generator import generate_scenario, replay
 
 FIELDS = ["dataset", "instance", "rho", "severity", "seed", "n_events", "t", "kind", "z_star",
           "cap_left"]

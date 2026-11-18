@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from src.core.evaluate import EvalParams, evaluate
-from src.core.lp import min_max_utilization
 from src.core.loaders.sndlib import load_sndlib
+from src.core.lp import min_max_utilization
 from src.core.network import Demand, Network, Solution
 from src.core.paths import candidate_paths
 from src.core.uav import UavConfig, build_instance

@@ -1,4 +1,5 @@
 """Tests for the experiment runner (src/experiments/run.py) on a tiny generated scenario."""
+import itertools
 from dataclasses import replace
 
 import pytest
@@ -9,7 +10,12 @@ from src.core.utils import load_config
 from src.events.generator import generate_scenario
 from src.events.store import save_scenario, scenario_path
 from src.experiments.initial import initial_path, save_initial
-from src.experiments.run import FIELDS, TRACE_FIELDS, build_scenario_instance, run_scenario
+from src.experiments.run import (
+    FIELDS,
+    TRACE_FIELDS,
+    build_scenario_instance,
+    run_scenario,
+)
 from tests.dummy_algo import _Cheapest  # noqa: F401  (registers "_test_cheapest")
 
 
@@ -39,7 +45,7 @@ def test_run_scenario_one_row_per_event_and_algorithm(tmp_path):
     assert trace_rows and set(trace_rows[0]) == set(TRACE_FIELDS)
     for t in range(1, len(sc.events) + 1):
         pts = [r for r in trace_rows if r["t"] == t]
-        assert pts and all(a["time"] <= b["time"] and a["objective"] > b["objective"] for a, b in zip(pts, pts[1:]))
+        assert pts and all(a["time"] <= b["time"] and a["objective"] > b["objective"] for a, b in itertools.pairwise(pts))
 
 
 def test_run_scenario_initial_solution_disk_caching(tmp_path):
@@ -231,6 +237,7 @@ def _grid_run(tmp_path, **kwargs):
 def test_resume_skips_finished_scenarios_and_writes_atomically(tmp_path, monkeypatch):
     """An interrupted run continues in the same folder; finished CSVs are kept, no .tmp is left behind."""
     import yaml
+
     import src.experiments.run as run_mod
 
     calls: list = []
@@ -256,6 +263,7 @@ def test_resume_skips_finished_scenarios_and_writes_atomically(tmp_path, monkeyp
 def test_resume_refuses_other_settings_and_bad_use(tmp_path, monkeypatch):
     """Rows of two setups must not share a folder; resume needs a run folder; variants are not resumable."""
     import yaml
+
     import src.experiments.run as run_mod
 
     monkeypatch.setattr(run_mod, "run_scenario", _fake_scenario([]))

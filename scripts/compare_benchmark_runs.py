@@ -20,8 +20,17 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.experiments.bench_report import (ALGO_NAMES, cut_cases, effect_vs_noise, find_budget_bound,  # noqa: E402
-                                           fmt_time, load_events, noise_ratios, paired_ratios, write_csv)
+from src.experiments.bench_report import (
+    ALGO_NAMES,
+    cut_cases,
+    effect_vs_noise,
+    find_budget_bound,
+    fmt_time,
+    load_events,
+    noise_ratios,
+    paired_ratios,
+    write_csv,
+)
 
 
 def run_dir(arg: str) -> Path:
@@ -78,7 +87,7 @@ def main() -> None:
                            "verdict": verdict})
         lines.append(f"| {inst} | {ALGO_NAMES.get(algo, algo)} | {metric} | ×{nz['median']:.2f} "
                      f"[{nz['p25']:.2f}–{nz['p75']:.2f}] ({nz['min']:.2f}–{nz['max']:.2f}) | "
-                     f"{'×%.2f' % lo1['median'] if lo1 else 'n/a'} | {'×%.2f' % lo2['median'] if lo2 else 'n/a'} | "
+                     f"{'×{:.2f}'.format(lo1['median']) if lo1 else 'n/a'} | {'×{:.2f}'.format(lo2['median']) if lo2 else 'n/a'} | "
                      f"{verdict} |")
     write_csv(out / "noise.csv", list(noise_rows[0]), noise_rows)
     noise_table = "\n".join(lines)
@@ -88,7 +97,7 @@ def main() -> None:
     if dl:
         rows_l, tl_l = load_events(dl / "events.csv"), time_limit_of(dl)
         algos_l = sorted({r["algorithm"] for r in rows_l})
-        cuts, parts = [], []
+        cuts, _parts = [], []
         for algo in algos_l:
             if algo in bound:
                 continue

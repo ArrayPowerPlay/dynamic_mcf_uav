@@ -1,9 +1,19 @@
 """Tests for the V13/V14 benchmark analysis (src/experiments/bench_report.py) on made-up rows, and peak_rss_mib."""
 import math
 
-from src.experiments.bench_report import (cut_cases, effect_vs_noise, find_budget_bound, group_notes, load_events,
-                                          noise_ratios, paired_ratios, ratio_word, render_report, row_note,
-                                          time_breakdown)
+from src.experiments.bench_report import (
+    cut_cases,
+    effect_vs_noise,
+    find_budget_bound,
+    group_notes,
+    load_events,
+    noise_ratios,
+    paired_ratios,
+    ratio_word,
+    render_report,
+    row_note,
+    time_breakdown,
+)
 from src.experiments.bench_timing import peak_rss_mib
 
 TL = 30.0

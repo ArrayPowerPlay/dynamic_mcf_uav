@@ -22,9 +22,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.core.utils import load_config  # noqa: E402
-from src.experiments.instances import list_instances, split_instance_names  # noqa: E402
-from src.experiments.run import run_experiment  # noqa: E402
+from src.core.utils import load_config
+from src.experiments.instances import list_instances, split_instance_names
+from src.experiments.run import run_experiment
 
 
 def main() -> None:

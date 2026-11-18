@@ -1,11 +1,18 @@
 """Tests for the shared GA loop (src/algorithms/ga_base.py) and the GA-from-scratch baseline B3 (ga_scratch.py)."""
+import itertools
 import time
 
 import numpy as np
 import pytest
 
 from src.algorithms.base import get_algorithm
-from src.algorithms.ga_base import GeneticAlgorithm, cost_order, decode, encode, random_genes
+from src.algorithms.ga_base import (
+    GeneticAlgorithm,
+    cost_order,
+    decode,
+    encode,
+    random_genes,
+)
 from src.algorithms.ga_scratch import GAScratch
 from src.core.candidates import CandidateSet, build_candidates
 from src.core.evaluate import EvalParams, default_params, evaluate
@@ -31,7 +38,7 @@ def ga(seed: int = 0, **override) -> GAScratch:
 
 
 def test_encode_decode_round_trip(abilene):
-    net, dem, _, cands = abilene
+    _net, dem, _, cands = abilene
     counts = cands.counts()
     genes = random_genes(make_rng(0, 9), (len(dem),), counts, 0.5, drop_prob=0.2)
     sol = decode(genes, cands, counts)
@@ -118,7 +125,7 @@ def test_trace_improves_monotonically(abilene):
     res = get_algorithm("ga_scratch", seed=2).solve(net, dem, None, 2.0, params, cands)
     times = [p.t for p in res.trace]
     objs = [p.objective for p in res.trace]
-    assert times == sorted(times) and all(b < a for a, b in zip(objs, objs[1:]))
+    assert times == sorted(times) and all(b < a for a, b in itertools.pairwise(objs))
 
 
 def test_ignores_old_solution_when_lam_is_zero(abilene):

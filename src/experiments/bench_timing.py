@@ -59,7 +59,7 @@ def machine_info() -> dict[str, Any]:
         if sys.platform == "win32":
             out = subprocess.run(["powershell", "-NoProfile", "-Command",
                                   "Get-CimInstance Win32_Processor | ForEach-Object { $_.Name + '|' + $_.NumberOfCores }"],
-                                 capture_output=True, text=True, timeout=60).stdout.strip().splitlines()
+                                 capture_output=True, text=True, timeout=60, check=False).stdout.strip().splitlines()
             parts = [line.split("|") for line in out if "|" in line]
             if parts:
                 info["CPU"] = parts[0][0].strip()
