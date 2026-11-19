@@ -1,0 +1,30 @@
+# Lưu ý cho thành viên khi chạy thí nghiệm
+
+Đọc trước khi chạy. Bảng phân việc và deadline nằm ở `docs/project/WORKS.md`.
+
+**1. Máy nào của ai** 
+
+| Máy | Người | Seed thí nghiệm chính | Seed ablation, độ nhạy | Seed scalability | Việc thêm |
+|---|---|---|---|---|---|
+| 1 | thành viên 1 | 0–3 | 0–1 | 0 | Tuning WIR-GA (mục 2) |
+| 2 | thành viên 2 | 4–7 | 2–3 | 1 | Tuning GA (mục 6); giữ kết quả để gộp |
+| 3 | thành viên 3 | 8–11 | 4–5 | 2 | Tuning B5 (mục 11) |
+| 4 | thành viên 4 | 12–15 | 6–7 | 3 | — |
+| 5 | thành viên 5 | 16–19 | 8–9 | 4 | Chạy thêm B1 và LP cho mọi seed 0–19 (mục 22) |
+
+**2. Luôn chạy bằng `--machine m`.** Chỉ chạy khi mục 15 của `WORKS.md` đã nhập `main`; trước đó không chạy chính. Dùng đúng số máy của mình (thành viên 2 luôn là `--machine 2`), không tự gõ `--first-seed` / `--n-seeds` để chọn dải seed. Chạy nhầm số máy là chạy trùng seed của người khác và bỏ trống seed của mình. Ví dụ (cú pháp cuối cùng theo mục 15 khi xong): `uv run python scripts/run_experiment.py --dataset sndlib --split test --machine 2 --name main`. Làm đủ cho cả `sndlib` và `topology_zoo`.
+
+**3. Sau khi chốt tham số khi không được đổi.** Không đổi file trong `configs/*.yaml`, không đổi code thuật toán. Trước khi chạy, `git pull` nhánh `main` đã đóng băng và kiểm tra `pytest` qua.
+
+**4. Một lần chạy một thư mục.** Mỗi lần bấm lệnh tạo một thư mục `<run>` mới. Nếu bị ngắt (mất điện, tắt máy), chạy lại bằng `--resume <RUN_DIR>` với **đúng thư mục cũ** để bỏ qua kịch bản đã xong. Đừng bấm lại lệnh gốc, vì nó tạo thư mục mới và chạy lại từ đầu. Không chạy hai lệnh cùng ghi một thư mục.
+
+**5. Dùng máy cho đúng.**
+- Mỗi máy dùng 7 tiến trình. Khi máy đang chạy, không mở việc nặng khác (build, tuning, trình duyệt nhiều tab), vì MILP chậm 2,6–3,1 lần khi máy đầy tải và làm sai thời gian đo.
+- Tắt chế độ ngủ / tự khóa máy; cắm sạc; với WSL thì giữ cửa sổ terminal mở hoặc dùng `tmux`.
+- Không đổi số lõi / RAM giữa chừng.
+
+**6. Kết quả: không ghi đè, không đổi tên.** Mỗi máy ghi vào `results/` trên máy mình. Không sửa tay CSV, không đổi tên file, không xóa kịch bản. Mọi máy gửi kết quả chính cho thành viên 2 để gộp.
+
+**7. Không tự đổi mô hình bài toán.** Không đổi unsplittable, số luồng K, mục tiêu có λ, quy tắc sự kiện (sự kiện không bao giờ xóa nút đầu cuối), cách chia mạng tuning / độ nhạy / test (D31). Muốn đổi phải hỏi nhóm và ghi vào `DECISION_LOG.md`.
+
+**8. Bài viết.** Mọi bản nháp viết trong LaTeX. Nói đúng cái gì đã chạy, cái gì chưa kiểm tra; không viết kết quả khi chưa có số.
