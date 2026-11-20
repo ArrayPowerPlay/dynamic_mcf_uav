@@ -1,0 +1,8 @@
+# Split of the scenario seeds over the team's machines (src/experiments/machines.py, run_experiment.py --machine m)
+# Machine m (1..n_machines) runs seeds (m-1)*k .. m*k-1, k = seeds_per_machine[experiment]: the same for every network and algorithm.
+# docs/guide/RUN_NOTES.md section 1: main 0-3, 4-7, ..., 16-19 (5 x 4 = 20 seeds); scalability 0, 1, ..., 4 (5 seeds).
+# Ablation and sensitivity (2 seeds per machine, 10 in total) are added here when their runner exists.
+n_machines: 5
+seeds_per_machine:
+  main: 4
+  scalability: 1
