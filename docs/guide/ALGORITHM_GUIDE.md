@@ -174,6 +174,7 @@ Giải thích các cờ:
 | `--instances` | tên mạng (bỏ cờ này thì chạy mọi mạng của dataset). Có thể dùng `--split tuning`, `--split sensitivity` hoặc `--split test` để chạy cả một tập mạng |
 | `--severities` | `light`, `medium`, `heavy` (bỏ thì chạy cả ba) |
 | `--n-seeds`, `--first-seed` | chạy seed từ `first-seed` đến `first-seed + n - 1` (mặc định bắt đầu từ 0) |
+| `--machine m` | chỉ cho nhóm 5 máy (m = 1..5), dùng **thay cho** `--n-seeds`/`--first-seed` (không dùng chung). Máy m tự chọn dải seed của mình theo `--experiment` (`configs/machines.yaml`): `main` 4 seed mỗi máy (0–3, 4–7, 8–11, 12–15, 16–19), `scalability` 1 seed mỗi máy (0–4); giống nhau cho mọi mạng và mọi thuật toán |
 | `--time-limit` | ghi đè `time_limit` trong `configs/experiments.yaml` (giây mỗi lần gọi) |
 | `--algorithms` | ghi đè danh sách thuật toán, chỉ để chạy thử |
 | `--initial-algorithm` | thuật toán dựng lời giải khởi đầu trên mạng ban đầu. Mặc định là `milp` (trong config); khi chưa có MILP thì chọn một thuật toán khác để thử, như trên |
