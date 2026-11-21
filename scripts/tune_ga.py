@@ -68,8 +68,8 @@ def plan(instances: dict[str, list[str]], tcfg: dict, time_limit: float, workers
     print(f"{tcfg['n_seeds']} seeds, severity {tcfg['severity']}, {n_events} events per configuration, "
           f"time limit {time_limit:g} s")
     print(f"GA time budget: {hours:.1f} CPU hours = {hours / workers:.1f} h with {workers} workers if perfectly "
-          "balanced. Not included: building S_0 and candidate paths, I/O, uneven jobs. The GA stops early on easy "
-          "networks, so the solve time itself is usually lower")
+          "balanced. Every solve uses the whole time limit (D47). Not included: building S_0 and candidate paths "
+          "(Yen + LP after every event), I/O, uneven jobs")
 
 
 def score(run_dir: Path) -> list[dict]:
