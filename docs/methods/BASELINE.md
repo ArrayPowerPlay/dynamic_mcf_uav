@@ -126,7 +126,7 @@ Mỗi luồng $k$ đã có sẵn một danh sách $n_k$ đường ứng viên (Y
 
 ### 5.3 Quần thể đầu
 
-Quần thể đầu gồm **1 cá thể từ B1 (tham lam)** và 49 cá thể ngẫu nhiên (`pop_size` = 50), và vì kết quả trả về là cá thể tốt nhất đã gặp nên B3 không tệ hơn B1. Mỗi gen ngẫu nhiên rút một **thứ hạng chi phí** theo phân phối hình học (`cheap_bias` = 0,5): đường rẻ nhất có xác suất 1/2, đường rẻ thứ hai 1/4, ...; thứ hạng vượt danh sách thì lấy đường đắt nhất. Rút theo thứ hạng chứ không theo vị trí trong danh sách, vì với WIR-GA đường cũ được chèn ở cuối danh sách dù rẻ hay đắt (với B3 danh sách Yen đã xếp từ rẻ đến đắt nên hai cách như nhau). Lý do: đường rẻ thường là đường đúng; rút đều thì cá thể rất tệ.
+Quần thể đầu gồm **1 cá thể từ B1 (tham lam)** và 99 cá thể ngẫu nhiên (`pop_size` = 100, đã chỉnh, `HYPERPARAMETERS.md` mục 5.2), và vì kết quả trả về là cá thể tốt nhất đã gặp nên B3 không tệ hơn B1. Mỗi gen ngẫu nhiên rút một **thứ hạng chi phí** theo phân phối hình học (`cheap_bias` = 0,5): đường rẻ nhất có xác suất 1/2, đường rẻ thứ hai 1/4, ...; thứ hạng vượt danh sách thì lấy đường đắt nhất. Rút theo thứ hạng chứ không theo vị trí trong danh sách, vì với WIR-GA đường cũ được chèn ở cuối danh sách dù rẻ hay đắt (với B3 danh sách Yen đã xếp từ rẻ đến đắt nên hai cách như nhau). Lý do: đường rẻ thường là đường đúng; rút đều thì cá thể rất tệ.
 
 ### 5.4 Vòng lặp tiến hóa
 
