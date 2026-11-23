@@ -194,6 +194,19 @@ def test_make_room_skipped_when_the_flow_alone_does_not_fit():
     assert r.solution.paths[1] is None and r.meta["n_room_tried"] == 0
 
 
+def test_make_room_not_tried_for_a_routed_flow_off_the_candidate_set():
+    """x sits on the diagonal, which is not among its candidates (k_paths=1 keeps only the two 0-1-2 / 0-3-2 ties),
+    and both candidates are blocked by z and w. best_reroute finds nothing, but x is routed, not dropped:
+    no room-making move may be tried for it."""
+    net = square()
+    dem = [Demand("x", 0, 2, 4.0), Demand("z", 0, 2, 8.0), Demand("w", 0, 2, 8.0)]
+    cands = build_candidates(net, dem, k_paths=1)
+    assert (4,) not in cands.paths[0]
+    old = Solution(((4,), (0, 1), (3, 2)))
+    r = get_algorithm("repair_ls").solve(net, dem, old, None, P, cands)
+    assert r.solution == old and r.meta["n_room_tried"] == 0
+
+
 def test_empty_demand_list():
     r = get_algorithm("repair_ls").solve(square(), [], None, 1.0, P, build_candidates(square(), [], 5))
     assert r.solution.paths == () and r.n_evals == 1

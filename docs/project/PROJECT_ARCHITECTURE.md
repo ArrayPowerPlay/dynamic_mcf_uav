@@ -61,7 +61,7 @@ dynamic_mcf_uav/
 │   ├── events/               sinh và áp dụng sự kiện (đã có): generator, store
 │   ├── algorithms/           baseline và thuật toán đề xuất: base.py (lớp Algorithm + registry), greedy.py (B1), repair.py (B2), milp.py, ga_base.py (khung GA chung) + ga_scratch.py (B3), milp_old.py (B4), repair_ls.py (B5), wir_ga.py (WIR-GA)
 │   └── experiments/          instances.py + run.py (đã có); thống kê, vẽ hình (chưa làm)
-├── tests/                    pytest: test_core.py, test_lp.py, test_events.py, test_candidates.py, test_algorithm_base.py, test_algorithm_contract.py, test_experiments.py, test_evaluate_reference.py, test_greedy.py, test_repair.py, test_milp.py, test_ga_scratch.py (+ dummy_algo.py: thuật toán giả cho test)
+├── tests/                    pytest: test_core.py, test_lp.py, test_events.py, test_candidates.py, test_algorithm_base.py, test_algorithm_contract.py, test_experiments.py, test_evaluate_reference.py, test_greedy.py, test_repair.py, test_milp.py, test_ga_scratch.py, test_repair_ls.py (+ dummy_algo.py: thuật toán giả cho test)
 ├── results/                  kết quả thô CSV: results/<tên>_<giờ>/<dataset>/<instance>/<mức>_seed<k>.csv (mỗi kịch bản một file, không ghi đè)
 ├── figures/                  hình (thư mục rỗng)
 └── docs/                     tài liệu
