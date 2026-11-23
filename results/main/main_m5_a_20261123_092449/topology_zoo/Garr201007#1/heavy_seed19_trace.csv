@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Garr201007#1,heavy,19,1,milp,6.163793601999714,237222115.2040984,True,0
+main,,topology_zoo,Garr201007#1,heavy,19,1,milp_old,27.755588625999735,212098812.98382708,True,0
+main,,topology_zoo,Garr201007#1,heavy,19,1,repair,0.007926129999759723,402196922.8852937,True,196
+main,,topology_zoo,Garr201007#1,heavy,19,2,milp,8.773804270000255,241020438.79060215,True,0
+main,,topology_zoo,Garr201007#1,heavy,19,2,milp_old,27.904904027998782,204292586.81158295,True,0
+main,,topology_zoo,Garr201007#1,heavy,19,2,repair,0.009352836999823921,464857402.6932051,True,92
+main,,topology_zoo,Garr201007#1,heavy,19,3,milp,27.928489116999117,359634502.5707148,True,0
+main,,topology_zoo,Garr201007#1,heavy,19,3,milp_old,27.96219689499958,352433919.27750134,True,1
+main,,topology_zoo,Garr201007#1,heavy,19,3,repair,0.009519131999695674,1378466539.3286347,True,580
+main,,topology_zoo,Garr201007#1,heavy,19,4,milp,27.921955484000136,381044409.803353,True,0
+main,,topology_zoo,Garr201007#1,heavy,19,4,milp_old,30.15441292000105,354915348.4616091,True,1
+main,,topology_zoo,Garr201007#1,heavy,19,4,repair,0.00823647300057928,1608333427.40208,True,401
+main,,topology_zoo,Garr201007#1,heavy,19,5,milp,27.963126425000155,348541239.6384306,True,0
+main,,topology_zoo,Garr201007#1,heavy,19,5,milp_old,23.0444992190005,344470218.22932637,True,1
+main,,topology_zoo,Garr201007#1,heavy,19,5,repair,0.006600766999326879,1590360275.3807647,True,401

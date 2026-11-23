@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,sndlib,cost266,heavy,18,1,milp,3.182937835001212,139993.08110177907,True,0
+main,,sndlib,cost266,heavy,18,1,milp_old,1.4638957059978566,139674.80178470106,True,0
+main,,sndlib,cost266,heavy,18,1,repair,0.007686836001084885,140742.94119594028,True,6
+main,,sndlib,cost266,heavy,18,2,milp,4.1971543680010654,207277.86032282276,True,0
+main,,sndlib,cost266,heavy,18,2,milp_old,3.6503157000006468,204564.07699300212,True,0
+main,,sndlib,cost266,heavy,18,2,repair,0.009528541002509883,288610.0053209149,True,121
+main,,sndlib,cost266,heavy,18,3,milp,5.989897036000912,216518.3385472563,True,0
+main,,sndlib,cost266,heavy,18,3,milp_old,5.0217264460006845,212487.2951392947,True,0
+main,,sndlib,cost266,heavy,18,3,repair,0.02263829299772624,296337.2288526872,True,87
+main,,sndlib,cost266,heavy,18,4,milp,7.191245572001208,235030.42799057323,True,0
+main,,sndlib,cost266,heavy,18,4,milp_old,8.687378588001593,234888.79634764136,True,0
+main,,sndlib,cost266,heavy,18,4,repair,0.010436014999868348,502893.1742760661,True,233

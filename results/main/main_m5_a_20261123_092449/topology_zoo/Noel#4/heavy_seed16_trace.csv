@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Noel#4,heavy,16,1,milp,0.2704877950000082,49186948.60522674,True,0
+main,,topology_zoo,Noel#4,heavy,16,1,milp_old,0.34547919500073476,49018926.94253276,True,0
+main,,topology_zoo,Noel#4,heavy,16,1,repair,0.0020859250016656006,50547566.85593109,True,0
+main,,topology_zoo,Noel#4,heavy,16,2,milp,0.0944458920002944,70391978.8966661,True,0
+main,,topology_zoo,Noel#4,heavy,16,2,milp_old,0.045869628000218654,70393660.35955016,True,0
+main,,topology_zoo,Noel#4,heavy,16,2,repair,0.0016983300010906532,71762192.82912478,True,0
+main,,topology_zoo,Noel#4,heavy,16,3,milp,0.011101463000159129,82468118.16631515,True,0
+main,,topology_zoo,Noel#4,heavy,16,3,milp_old,0.011510781998367747,82301460.61561559,True,0
+main,,topology_zoo,Noel#4,heavy,16,3,repair,0.0016552420001971768,81968145.51421648,True,0
+main,,topology_zoo,Noel#4,heavy,16,4,milp,0.013041677000728669,66968965.951256156,True,0
+main,,topology_zoo,Noel#4,heavy,16,4,milp_old,0.011524375000590226,66968965.951256156,True,0
+main,,topology_zoo,Noel#4,heavy,16,4,repair,0.0016515480001544347,66968965.951256156,True,0
