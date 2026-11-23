@@ -166,8 +166,8 @@ class RepairLS(Algorithm):
                         trial[k] = new
                         improved |= keep_if_better(trial, "")
                     continue
-                # step 2b: k is dropped and fits on no candidate; make room for it
-                if not room:
+                # step 2b: k is dropped and fits on no candidate; make room for it (never for a routed flow)
+                if not room or cur[k] is not None:
                     continue
                 unit = candidates.unit_cost[k].tolist()
                 for i in sorted(range(len(unit)), key=lambda i: (unit[i], i)):
