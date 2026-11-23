@@ -179,34 +179,49 @@ Mô tả đầy đủ WIR-GA (neo B2, đột biến theo tầng, bộ nhớ, abl
 
 ---
 
-## 7. B5: Sửa xong rồi leo đồi (Repair + Local Search) — *mới thêm, chưa cài đặt*
+## 7. B5: Sửa xong rồi leo đồi (Repair + Local Search)
 
 **Tại sao chọn.** Câu hỏi của đề tài là "sửa lời giải cũ rồi để GA cải thiện thêm có tốt hơn không". B2 chỉ sửa mà không cải thiện, B4 cải thiện rất mạnh nhưng bằng toán học chính xác (đắt). Còn thiếu một bước trung gian: **sửa rồi cải thiện bằng cách đơn giản, không phải tiến hóa**. Nếu thiếu mốc này thì có thể bị phản biện: "GA hơn B2 chỉ vì *bất kỳ* cách cải thiện nào cũng hơn B2, chưa chứng minh được tiến hóa có ích". B5 trả lời câu hỏi đó: nếu WIR-GA hơn B5 trong cùng ngân sách thì phần tiến hóa mới có giá trị thật.
 
 **Ý tưởng.** Bắt đầu từ nghiệm của B2, rồi lặp lại việc thử "nhấc một luồng ra, đặt lại chỗ rẻ hơn" (kỹ thuật *rip-up-and-reroute*), như người xếp lại đồ trong vali để dồn được thêm chỗ.
 
-**Cách hoạt động** (thiết kế dự kiến, chi tiết sẽ chốt khi cài):
+**Cách hoạt động** (đã cài 2026-11-23, code `src/algorithms/repair_ls.py`, tên đăng ký `repair_ls`, tham số `configs/repair_ls.yaml`):
 
-1. Lấy nghiệm của B2 làm điểm xuất phát.
-2. Lặp: chọn một luồng (kể cả luồng đang bị bỏ), gỡ nó khỏi đường hiện tại, rồi đặt lại vào đường ứng viên tốt nhất còn đủ chỗ. Nếu mục tiêu không tệ hơn (có tính $\lambda \cdot$ churn) thì giữ thay đổi; ngược lại hoàn lại.
-3. Dừng khi một vòng không còn cải thiện, hoặc hết ngân sách (số lần chấm điểm hoặc thời gian).
+1. **Xuất phát:** nghiệm B2 (`keep_old` + `route_unrouted`), chấm qua `self.score`. Bước này luôn chạy dù vượt `time_limit` (quy tắc ân hạn, như cá thể đầu của GA), nên lúc nào cũng có lời giải trả về.
+2. **Một vòng** thử lần lượt mọi luồng $k$ theo thứ tự `order` (mặc định `largest`: $d_k$ giảm dần, hòa thì theo chỉ số; `random`: xáo lại mỗi vòng bằng `self.rng`). Với luồng $k$ (kể cả luồng đang bị bỏ): gỡ nó khỏi đường hiện tại, rồi chọn trong các đường ứng viên **còn đủ chỗ** đường có $d_k \cdot c(P) + \lambda \cdot [P \ne \text{đường cũ của } k]$ nhỏ nhất. Đây là phần của mục tiêu phụ thuộc vào đường của riêng $k$, nên khi $\lambda > 0$ luồng có thể được đưa về đường cũ. Đường hiện tại thắng khi hòa, nên không đổi đường khi không có lợi. Đủ chỗ kiểm như greedy (tải $+ d_k \le u_e (1 - \texttt{fit\_tol})$), chỉ trên các cạnh mà đường hiện tại của $k$ chưa dùng. Không bao giờ chọn bỏ luồng, vì phạt $M$ lớn hơn chi phí mọi đường.
+3. **Nhận hay hoàn:** nếu đường chọn được khác đường hiện tại thì lời giải thử được chấm qua `self.score`. Chỉ giữ nếu nó khả thi và `objective` **giảm hẳn** (giảm hơn `improve_tol` $= 10^{-9}$ tương đối), không thì hoàn lại. Giữ ngay khi có cải thiện (*first improvement*).
+4. **Nhường chỗ** (`make_room: true`, thêm 2026-11-23): nếu $k$ đang bị bỏ và không đường ứng viên nào còn đủ chỗ, thử lần lượt các đường của $k$ từ rẻ đến đắt (bỏ qua đường mà riêng $k$ đã vượt sức chứa). Với mỗi đường: đặt $k$ vào, đuổi các luồng chắn đường khỏi cạnh quá tải (`evict_overloaded`, luật `evict_rule`, luôn đuổi luồng khác trước $k$), rồi xếp lại mọi luồng chưa có đường bằng greedy (`greedy_route`, như bước 3 của B2). Lời giải thử được chấm và giữ theo đúng luật ở bước 3; đường đầu tiên được giữ thì dừng thử cho $k$. Đây là bước "nhấc luồng chắn ra, xếp lại" mà bước 2 không làm được: luồng chắn có thể phải sang đường *đắt hơn*, nên nếu chỉ dời riêng nó thì mục tiêu tăng; gộp với việc xếp được $k$ (bớt phạt $M d_k$) thì mục tiêu giảm. `make_room: false` là bản chỉ dời một luồng (dùng để so sánh).
+5. **Dừng:** khi cả một vòng không giữ được bước nào (trạng thái `local_optimum`), hoặc hết `time_limit` (`time_limit`).
 
-Dùng đúng tập đường ứng viên và đúng ngân sách như WIR-GA. Phần lớn có sẵn: `keep_old` và `route_unrouted` (bước sửa của B2), `greedy_route(order=..., base=...)` (đặt lại một luồng) và hàm `evaluate` chung.
+Khác bản dự kiến: (1) bản dự kiến giữ thay đổi khi mục tiêu "không tệ hơn". Bản cài chỉ giữ khi mục tiêu giảm hẳn, vì hai lý do: thuật toán chắc chắn dừng (mỗi bước giữ lại làm mục tiêu giảm, mà số lời giải là hữu hạn), và không phát sinh churn vô ích giữa các đường cùng giá. (2) Có thêm bước nhường chỗ (bước 4), vì bản chỉ dời một luồng gần như không hơn B2 (`DECISION_LOG.md` mục 57). Mọi bước giữ lại đều khả thi, nên B5 không bao giờ quá tải. **Từ cùng một lời giải cũ, B5 không bao giờ tệ hơn B2** (có test). Qua cả chuỗi sự kiện thì B5 có thể tệ hơn B2 ở một vài sự kiện, vì mỗi thuật toán đi theo chuỗi lời giải cũ của riêng mình.
 
-**Điểm mạnh (dự kiến).** Rất rẻ và đơn giản; luôn khả thi nếu chỉ chấp nhận thay đổi khả thi; có tính anytime; không thay đổi đường cho luồng mà việc đổi không có lợi.
+**Độ phức tạp.** Mỗi vòng thử $K$ luồng. Chọn đường cho một luồng tốn $O(n_k \cdot L)$ ($L$ là độ dài đường). Mỗi lần thử được chấm bằng `evaluate`, tốn $O(\sum_k |P_k|)$. Mỗi lần thử nhường chỗ (đuổi, xếp lại bằng greedy, chấm) tốn $O(K \log K + \sum_k n_k L)$, tối đa $n_k$ lần cho mỗi luồng đang bị bỏ. Một vòng tối đa $O(K \cdot \sum_k |P_k| + D \cdot n_{\max} (K \log K + \sum_k n_k L))$ với $D$ là số luồng đang bị bỏ. Số vòng bị chặn vì mục tiêu giảm hẳn sau mỗi bước giữ lại; thực tế chỉ vài vòng.
 
-**Điểm yếu (dự kiến).** Dễ kẹt ở cực trị địa phương (chỉ dời một luồng mỗi lần); kết quả phụ thuộc thứ tự thử luồng.
+**Số đo thử** (2026-11-23; một seed, mức nặng, `time_limit` 5 s; mỗi thuật toán đi theo chuỗi lời giải cũ của riêng nó; tổng qua 10 sự kiện):
+
+| Mạng, $\lambda$ | B2: Gap TB, bỏ luồng | B5: Gap TB, bỏ luồng, thời gian max | B4: Gap TB, bỏ luồng |
+|---|---|---|---|
+| geant, $\lambda = 0$ | 26,8%, 74 | 15,5%, 13, 1,0 s | 0,05%, 0 |
+| germany50, $\lambda = 0$ | 88,4%, 400 | 52,3%, 147, 1,6 s | 0,05%, 0 |
+| geant, $\lambda = \bar c$ | 42,3%, 74 | 30,9%, 3, 0,4 s | 15,3%, 0 |
+| germany50, $\lambda = \bar c$ | 96,1%, 400 | 61,1%, 202, 2,7 s | 9,8%, 0 |
+
+Bản chỉ dời một luồng (tương đương `make_room: false`, lần chạy thử trước đó trên cùng kịch bản) gần như trùng B2 (germany50, $\lambda = 0$: Gap 91,6%, bỏ 398 luồng; geant: 27,9%, 106). Mọi lượt B5 dừng ở `local_optimum`. Trên abilene cả ba thuật toán trùng nhau.
+
+**Điểm mạnh.** Rẻ (chạy thử: dưới 3 s mỗi sự kiện, phần lớn vài mili-giây) và đơn giản; luôn khả thi; có tính anytime; không đổi đường của luồng khi việc đổi không có lợi; dùng đúng tập đường ứng viên và ngân sách như WIR-GA. Bớt được phần lớn số luồng bị bỏ của B2.
+
+**Điểm yếu.** Vẫn kẹt ở cực trị địa phương: bước 2 chỉ dời một luồng, bước 4 chỉ xếp lại các luồng bị đuổi bằng greedy và chỉ được kích hoạt bởi luồng đang bị bỏ; vẫn còn xa B4 (chạy thử: germany50 vẫn bỏ 147–202 luồng, B4 bỏ 0). Với $\lambda = \bar c$, dời một luồng đang chạy hiếm khi bù được $\lambda$, nên phần cải thiện gần như chỉ đến từ bước 4. B5 dừng ở cực trị địa phương, không dùng hết 30 s như GA. Kết quả phụ thuộc thứ tự thử luồng.
 
 ---
 
 ## Bảng so sánh tổng hợp
 
-| | Cận LP | MILP từ đầu | B1 Greedy | B2 Repair | B3 GA từ đầu | B4 MILP biết lời giải cũ | B5 Repair + LS (dự kiến) |
+| | Cận LP | MILP từ đầu | B1 Greedy | B2 Repair | B3 GA từ đầu | B4 MILP biết lời giải cũ | B5 Repair + LS |
 |---|---|---|---|---|---|---|---|
 | Loại | Tối ưu nới lỏng (chia luồng) | Tối ưu chính xác | Heuristic | Heuristic sửa cục bộ | Tiến hóa | Tối ưu chính xác có nhớ | Heuristic cải thiện |
 | Là lời giải dùng được | Không | Có | Có | Có | Có | Có | Có |
-| Chất lượng mục tiêu | Sàn tuyệt đối | Rất cao | Thấp | Khá | Khá–Tốt | Kỳ vọng tốt nhất (chưa kiểm chứng) | Kỳ vọng khá–tốt |
-| Tốc độ (số đo thử, 1 seed) | ~0,3 s | 1–30 s | ≤ 0,02 s | ≤ 0,04 s | 5–30 s | Đến vài giây | Nhanh |
+| Chất lượng mục tiêu | Sàn tuyệt đối | Rất cao | Thấp | Khá | Khá–Tốt | Kỳ vọng tốt nhất (chưa kiểm chứng) | Giữa B2 và B4 (chạy thử 1 seed) |
+| Tốc độ (số đo thử, 1 seed) | ~0,3 s | 1–30 s | ≤ 0,02 s | ≤ 0,04 s | 5–30 s | Đến vài giây | Vài ms đến ~3 s, dừng ở cực trị địa phương |
 | Churn | Không áp dụng | Rất cao | Cực cao | Thấp nhất | Rất cao | Thấp | Thấp |
 | Anytime | Không | Không | Không | Không | **Có** | Không | **Có** |
 | Dùng lời giải cũ | Không | Không | Không | Có (giữ đường sống) | Không | Có (giữ + phạt churn) | Có (xuất phát từ B2) |

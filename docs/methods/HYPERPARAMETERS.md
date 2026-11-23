@@ -112,6 +112,9 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 | | `mutation_drop_prob` | Xác suất gen đột biến thành "bỏ luồng" | $0{,}02$ | Cố định | Đề xuất |
 | WIR-GA (`wir_ga.yaml`) | `impact_weight`, `memory_frac` | Trọng số đột biến tầng T1, T2; tỉ lệ quần thể lấy từ bộ nhớ | $(16, 4)$; $0{,}3$ | **Trong lưới chỉnh riêng** 3 × 3 = 9 cấu hình, sau khi chỉnh B3 (mục 5.3) | Đề xuất (2026-11-17) |
 | | `hot_util`, `perturb_max`, `immigrant_frac`, `revert_prob` | Cạnh nóng, cỡ nhiễu quanh neo, tỉ lệ ngẫu nhiên, xác suất về đường cũ | $0{,}8$; $8$; $0{,}1$; $0{,}2$ | Cố định | Đề xuất (2026-11-17); chi tiết `WIR_GA.md` mục 6 |
+| B5 repair + leo đồi (`repair_ls.yaml`) | `order` | Thứ tự thử luồng trong một vòng: `largest` ($d_k$ giảm dần) hoặc `random` (xáo lại mỗi vòng bằng `self.rng`) | `largest` | Tất định, giống thứ tự của B1/B2. Ứng viên cho bước 2 của pha tuning (mục 5) nếu cần | Đề xuất (2026-11-23) |
+| | `make_room` | Bật bước nhường chỗ cho luồng đang bị bỏ (đặt vào, đuổi luồng chắn, xếp lại bằng greedy) | `true` | Cố định; `false` = chỉ dời một luồng, dùng để so sánh (`BASELINE.md` mục 7) | Đã chốt (2026-11-23) |
+| | `improve_tol` | Chỉ giữ bước làm `objective` giảm hơn `improve_tol` $\cdot \max(1, \lvert\text{objective}\rvert)$ | $10^{-9}$ | Cố định; chống nhiễu làm tròn, bảo đảm dừng | Đề xuất (2026-11-23) |
 
 Greedy (B1) không có tham số thuộc nhóm C. MILP chỉ có `mip_rel_gap` (cố định, không chỉnh).
 
