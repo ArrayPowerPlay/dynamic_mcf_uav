@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Dataxchange#1,medium,18,1,milp,0.1695858759994735,6451660.872556349,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,1,milp_old,0.04710170299949823,6315069.466978325,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,1,repair,0.00014547099999617785,6449475.722301973,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,2,milp,0.11286503700011963,15182931.200410057,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,2,milp_old,0.059392612999545236,14482865.38723186,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,2,repair,0.00012093200075469213,14601387.088422272,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,3,milp,0.11692136400051822,14125079.862002485,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,3,milp_old,0.020339182000498113,12467260.22885264,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,3,repair,0.00025957600064430153,16117848.07324647,True,1
+main,,topology_zoo,Dataxchange#1,medium,18,4,milp,0.1204678159992909,11704341.73662223,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,4,milp_old,0.010928048999630846,11722417.728735639,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,4,repair,0.00017488499997853069,15559216.198158719,True,1
+main,,topology_zoo,Dataxchange#1,medium,18,5,milp,0.08629428900076164,15783351.578288903,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,5,milp_old,0.02376124200054619,15371361.131038968,True,0
+main,,topology_zoo,Dataxchange#1,medium,18,5,repair,0.00013199899967730744,16476895.79401532,True,1

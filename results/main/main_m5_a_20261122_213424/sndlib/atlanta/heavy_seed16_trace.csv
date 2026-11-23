@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,sndlib,atlanta,heavy,16,1,milp,0.13663035499848775,210467.4940372698,True,0
+main,,sndlib,atlanta,heavy,16,1,milp_old,0.16821616200104472,210467.71098389712,True,0
+main,,sndlib,atlanta,heavy,16,1,repair,0.0011701910007104743,217168.44796023783,True,0
+main,,sndlib,atlanta,heavy,16,2,milp,0.0920695809982135,273427.7979722571,True,0
+main,,sndlib,atlanta,heavy,16,2,milp_old,0.06970039500083658,273006.0584677415,True,0
+main,,sndlib,atlanta,heavy,16,2,repair,0.0011372129993105773,276054.62214727694,True,0
+main,,sndlib,atlanta,heavy,16,3,milp,0.190536649999558,244160.3860693159,True,0
+main,,sndlib,atlanta,heavy,16,3,milp_old,0.09575265500097885,241984.03316264405,True,0
+main,,sndlib,atlanta,heavy,16,3,repair,0.0012582640010805335,253097.09356776963,True,0
+main,,sndlib,atlanta,heavy,16,4,milp,0.11258327399991686,244833.24375376815,True,0
+main,,sndlib,atlanta,heavy,16,4,milp_old,0.05143315699751838,242644.1838182355,True,0
+main,,sndlib,atlanta,heavy,16,4,repair,0.0009530620009172708,263842.53247292823,True,0
+main,,sndlib,atlanta,heavy,16,5,milp,0.26134878900120384,255090.24079693586,True,0
+main,,sndlib,atlanta,heavy,16,5,milp_old,0.3740705909985991,253328.21254379203,True,0
+main,,sndlib,atlanta,heavy,16,5,repair,0.0009095660025195684,403364.22793728474,True,1

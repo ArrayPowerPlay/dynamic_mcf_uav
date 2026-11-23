@@ -1,0 +1,10 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Cwix#0,heavy,18,1,milp,0.16080375799992908,1514129.4254340604,True,0
+main,,topology_zoo,Cwix#0,heavy,18,1,milp_old,0.16413367099994502,1514129.4254340604,True,0
+main,,topology_zoo,Cwix#0,heavy,18,1,repair,0.0016089780001493637,1514129.4254340604,True,0
+main,,topology_zoo,Cwix#0,heavy,18,2,milp,0.07955681400017056,2083597.7721421355,True,0
+main,,topology_zoo,Cwix#0,heavy,18,2,milp_old,0.08173773500038806,2083597.7721421355,True,0
+main,,topology_zoo,Cwix#0,heavy,18,2,repair,0.001769288000105007,2384309.7283314434,True,0
+main,,topology_zoo,Cwix#0,heavy,18,3,milp,0.49064354399979493,2574943.7439791714,True,0
+main,,topology_zoo,Cwix#0,heavy,18,3,milp_old,0.3365343820005364,2553076.427935166,True,0
+main,,topology_zoo,Cwix#0,heavy,18,3,repair,0.00331871499929548,3859910.913393196,True,3

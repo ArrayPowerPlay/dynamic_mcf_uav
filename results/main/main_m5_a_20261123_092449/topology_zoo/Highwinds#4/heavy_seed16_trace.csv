@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Highwinds#4,heavy,16,1,milp,0.9196871170006489,88120266.18546799,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,1,milp_old,0.8888309930007381,86013335.61001447,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,1,repair,0.0019537680000212276,92016111.52646942,True,2
+main,,topology_zoo,Highwinds#4,heavy,16,2,milp,0.1863420709996717,109259443.82572487,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,2,milp_old,0.20457953199911572,109288531.5115273,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,2,repair,0.001716949998808559,110045597.17907766,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,3,milp,0.18297666999933426,97691428.82962658,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,3,milp_old,0.16191196799991303,97691428.82962658,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,3,repair,0.0013334850009414367,98314549.15829696,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,4,milp,0.13671598700057075,88624416.7129225,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,4,milp_old,0.15061599999899045,88624416.7129225,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,4,repair,0.0021287239997036522,88671282.58924855,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,5,milp,0.03966417899937369,113335134.64364582,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,5,milp_old,0.042006367999420036,113335134.64364582,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,5,repair,0.00188298700049927,113382000.51997188,True,0

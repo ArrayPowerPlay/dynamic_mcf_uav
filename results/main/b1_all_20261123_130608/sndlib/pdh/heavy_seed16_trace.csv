@@ -1,0 +1,7 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,sndlib,pdh,heavy,16,1,greedy,0.0001787569999578409,5069.652143364204,True,0
+main,,sndlib,pdh,heavy,16,2,greedy,0.00013480699999490753,7021.044389005363,True,0
+main,,sndlib,pdh,heavy,16,3,greedy,0.00014511400149785914,8576.392442140837,True,1
+main,,sndlib,pdh,heavy,16,4,greedy,0.00019313700249767862,12337.392958362943,True,2
+main,,sndlib,pdh,heavy,16,5,greedy,0.00024465599926770665,16787.464789429578,True,3
+main,,sndlib,pdh,heavy,16,6,greedy,0.00023502200201619416,17139.955603413146,True,4
