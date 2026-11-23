@@ -10,7 +10,7 @@
 | 2 | HuyA | 4–7 | 2–3 | 1 | Tuning GA (mục 6); giữ kết quả để gộp |
 | 3 | Quang | 8–11 | 4–5 | 2 | Tuning B5 (mục 11) |
 | 4 | Nhẫn | 12–15 | 6–7 | 3 | — |
-| 5 | Định | 16–19 | 8–9 | 4 | Chạy thêm B1 và LP cho mọi seed 0–19 (mục 22) |
+| 5 | Định | 16–19 | 8–9 | 4 | Chạy thêm B1 cho mọi seed 0–19 (mục 22); LP không cần chạy riêng |
 
 **2. Luôn chạy bằng `--machine m`.** Chỉ chạy khi mục 15 của `WORKS.md` đã nhập `main`; trước đó không chạy chính. Dùng đúng số máy của mình (HuyA luôn là `--machine 2`), không tự gõ `--first-seed` / `--n-seeds` để chọn dải seed. Chạy nhầm số máy là chạy trùng seed của người khác và bỏ trống seed của mình. Ví dụ (cú pháp cuối cùng theo mục 15 khi xong): `uv run python scripts/run_experiment.py --dataset sndlib --split test --machine 2 --name main`. Làm đủ cho cả `sndlib` và `topology_zoo`.
 

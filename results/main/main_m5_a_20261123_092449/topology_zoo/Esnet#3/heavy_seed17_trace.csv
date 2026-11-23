@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Esnet#3,heavy,17,1,milp,0.16587790199992014,700631266.4054608,True,0
+main,,topology_zoo,Esnet#3,heavy,17,1,milp_old,0.1488137549995372,694020347.1473873,True,0
+main,,topology_zoo,Esnet#3,heavy,17,1,repair,0.000898233999578224,751760408.2413132,True,6
+main,,topology_zoo,Esnet#3,heavy,17,2,milp,0.15681008599949564,484004479.2578126,True,0
+main,,topology_zoo,Esnet#3,heavy,17,2,milp_old,0.11091663700062782,487875501.31333494,True,0
+main,,topology_zoo,Esnet#3,heavy,17,2,repair,0.0006892250003147637,545615562.4072609,True,6
+main,,topology_zoo,Esnet#3,heavy,17,3,milp,0.15748606500073947,484004479.2578126,True,0
+main,,topology_zoo,Esnet#3,heavy,17,3,milp_old,0.09566479800014349,487875501.31333494,True,0
+main,,topology_zoo,Esnet#3,heavy,17,3,repair,0.0007317370000237133,545615562.4072609,True,6
+main,,topology_zoo,Esnet#3,heavy,17,4,milp,0.7595554609997635,635596448.7943258,True,0
+main,,topology_zoo,Esnet#3,heavy,17,4,milp_old,0.3633061819991781,588081217.8199,True,0
+main,,topology_zoo,Esnet#3,heavy,17,4,repair,0.0013749279996773112,615948797.74099,True,0
+main,,topology_zoo,Esnet#3,heavy,17,5,milp,1.684407882999949,637725921.2782692,True,0
+main,,topology_zoo,Esnet#3,heavy,17,5,milp_old,1.4811783119994288,582713313.7854003,True,0
+main,,topology_zoo,Esnet#3,heavy,17,5,repair,0.0008997899994938052,1616199426.039624,True,6

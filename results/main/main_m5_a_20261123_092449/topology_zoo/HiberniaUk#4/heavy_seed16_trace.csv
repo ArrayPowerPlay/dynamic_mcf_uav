@@ -1,0 +1,4 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,HiberniaUk#4,heavy,16,1,milp,0.00632821200088074,55307893.44890657,True,0
+main,,topology_zoo,HiberniaUk#4,heavy,16,1,milp_old,0.00842959100009466,55307893.44890657,True,0
+main,,topology_zoo,HiberniaUk#4,heavy,16,1,repair,0.0008680419996380806,55307893.44890657,True,0
