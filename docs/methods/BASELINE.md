@@ -223,7 +223,7 @@ Bản chỉ dời một luồng (tương đương `make_room: false`, lần ch�
 | Chất lượng mục tiêu | Sàn tuyệt đối | Rất cao | Thấp | Khá | Khá–Tốt | Kỳ vọng tốt nhất (chưa kiểm chứng) | Giữa B2 và B4 (chạy thử 1 seed) |
 | Tốc độ (số đo thử, 1 seed) | ~0,3 s | 1–30 s | ≤ 0,02 s | ≤ 0,04 s | 5–30 s | Đến vài giây | Vài ms đến ~3 s, dừng ở cực trị địa phương |
 | Churn | Không áp dụng | Rất cao | Cực cao | Thấp nhất | Rất cao | Thấp | Thấp |
-| Anytime | Không | Không | Không | Không | **Có** | Không | **Có** (nhưng dừng sớm ở cực trị địa phương) |
+| Anytime | Không | Không | Không | Không | **Có** | Không | **Có** |
 | Dùng lời giải cũ | Không | Không | Không | Có (giữ đường sống) | Không | Có (giữ + phạt churn) | Có (xuất phát từ B2) |
 | Vai trò | Thước đo gap | Mốc trần tĩnh | Mốc tối thiểu, nền cho cái khác | Mốc bóc tách | Đối chứng tiến hóa từ đầu | Đối thủ mạnh nhất | Đối chứng "cải thiện không tiến hóa" |
 
