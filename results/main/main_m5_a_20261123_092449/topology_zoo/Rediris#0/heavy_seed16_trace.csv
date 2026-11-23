@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Rediris#0,heavy,16,1,milp,1.189732480001112,64367495.86418564,True,0
+main,,topology_zoo,Rediris#0,heavy,16,1,milp_old,1.75903751900114,61421011.43233325,True,0
+main,,topology_zoo,Rediris#0,heavy,16,1,repair,0.001795607000531163,83094360.84254006,True,23
+main,,topology_zoo,Rediris#0,heavy,16,2,milp,10.065199701999518,73869326.62287569,True,0
+main,,topology_zoo,Rediris#0,heavy,16,2,milp_old,0.9600941240005341,68747224.55934215,True,0
+main,,topology_zoo,Rediris#0,heavy,16,2,repair,0.002061201999822515,91693308.72191197,True,35
+main,,topology_zoo,Rediris#0,heavy,16,3,milp,16.717766246001702,69936325.4557837,True,0
+main,,topology_zoo,Rediris#0,heavy,16,3,milp_old,0.46169956199992157,60124681.341910146,True,0
+main,,topology_zoo,Rediris#0,heavy,16,3,repair,0.001808457000151975,102966819.27198167,True,17
+main,,topology_zoo,Rediris#0,heavy,16,4,milp,1.9113874960003159,89001590.5368971,True,0
+main,,topology_zoo,Rediris#0,heavy,16,4,milp_old,2.1373913049992552,86390066.60627872,True,0
+main,,topology_zoo,Rediris#0,heavy,16,4,repair,0.0018169300001318334,164356742.12577978,True,53

@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,sndlib,norway,heavy,16,1,milp,0.3123860870000499,540480.4512287707,True,0
+main,,sndlib,norway,heavy,16,1,milp_old,0.3032135539979208,528358.7867787213,True,0
+main,,sndlib,norway,heavy,16,1,repair,0.0021047059999546036,528358.7867787213,True,0
+main,,sndlib,norway,heavy,16,2,milp,0.42818493700178806,657290.1592678827,True,0
+main,,sndlib,norway,heavy,16,2,milp_old,0.7131389159985702,640259.776668062,True,0
+main,,sndlib,norway,heavy,16,2,repair,0.0023284979979507625,971135.7851469493,True,52
+main,,sndlib,norway,heavy,16,3,milp,0.9553042289990117,629512.863499488,True,0
+main,,sndlib,norway,heavy,16,3,milp_old,1.5084533839981304,611759.5871260155,True,0
+main,,sndlib,norway,heavy,16,3,repair,0.0022640489987679757,894083.25498376,True,63
+main,,sndlib,norway,heavy,16,4,milp,1.1474928550014738,817143.2076796242,True,0
+main,,sndlib,norway,heavy,16,4,milp_old,1.3551813899975969,797857.9556870485,True,0
+main,,sndlib,norway,heavy,16,4,repair,0.0024346099999092985,1111383.6312396287,True,70

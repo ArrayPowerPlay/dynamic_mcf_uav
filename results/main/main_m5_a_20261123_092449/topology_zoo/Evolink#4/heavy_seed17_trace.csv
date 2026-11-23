@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Evolink#4,heavy,17,1,milp,0.3106179910000719,42092218.55427198,True,0
+main,,topology_zoo,Evolink#4,heavy,17,1,milp_old,0.2658119940006145,42092218.55427198,True,0
+main,,topology_zoo,Evolink#4,heavy,17,1,repair,0.004166552000242518,42092218.55427198,True,0
+main,,topology_zoo,Evolink#4,heavy,17,2,milp,0.591031412999655,39188689.26142472,True,0
+main,,topology_zoo,Evolink#4,heavy,17,2,milp_old,0.3001448140003049,35824646.37148304,True,0
+main,,topology_zoo,Evolink#4,heavy,17,2,repair,0.016805723000288708,40264810.37134591,True,2
+main,,topology_zoo,Evolink#4,heavy,17,3,milp,0.027378921000490664,104673100.74797557,True,0
+main,,topology_zoo,Evolink#4,heavy,17,3,milp_old,0.02498851200016361,105305072.3374839,True,0
+main,,topology_zoo,Evolink#4,heavy,17,3,repair,0.0038372560002244427,105509533.73408954,True,0
+main,,topology_zoo,Evolink#4,heavy,17,4,milp,0.02016797000032966,93762297.12911126,True,0
+main,,topology_zoo,Evolink#4,heavy,17,4,milp_old,0.027524436000021524,93762297.12911126,True,0
+main,,topology_zoo,Evolink#4,heavy,17,4,repair,0.005253815000287432,93762297.12911126,True,0
+main,,topology_zoo,Evolink#4,heavy,17,5,milp,0.017675277999842365,93762297.12911126,True,0
+main,,topology_zoo,Evolink#4,heavy,17,5,milp_old,0.01830175200029771,93762297.12911126,True,0
+main,,topology_zoo,Evolink#4,heavy,17,5,repair,0.004008167999927537,93762297.12911126,True,0

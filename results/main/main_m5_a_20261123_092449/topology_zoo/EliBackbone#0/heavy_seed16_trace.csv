@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,EliBackbone#0,heavy,16,1,milp,0.20218008499978168,54982691.22641054,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,1,milp_old,0.23087127200051327,54982691.22641054,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,1,repair,0.0015230349999910686,54982691.22641054,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,2,milp,0.1819466269998884,60769391.78378174,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,2,milp_old,0.1784371720004856,60769391.78378174,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,2,repair,0.0015525229991908418,60769391.78378174,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,3,milp,0.12433500599945546,62688231.559534706,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,3,milp_old,0.13451910200001294,62688231.559534706,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,3,repair,0.00145628999962355,62688231.559534706,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,4,milp,0.03652610399967671,76462054.844345,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,4,milp_old,0.038097677000223484,76462054.844345,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,4,repair,0.0013131270006851992,76462054.844345,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,5,milp,0.22075468100047146,65029109.40457961,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,5,milp_old,0.2900947919997634,63706531.78482068,True,0
+main,,topology_zoo,EliBackbone#0,heavy,16,5,repair,0.0013556009998865193,91695782.81308098,True,3
