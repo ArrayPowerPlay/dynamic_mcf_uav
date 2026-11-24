@@ -1,5 +1,5 @@
 # Shared GA parameters (src/algorithms/ga_base.py): B3 ga_scratch now, WIR-GA later (same values, HYPERPARAMETERS.md 5.3)
-pop_size: 100             # individuals per generation; tuned 2026-11-22 (grid D11, DECISION_LOG section 57)
+pop_size: 100             # individuals per generation; tuned 2026-11-22 (grid D11, DECISION_LOG section 58)
 n_elite: 2                # best individuals copied unchanged to the next generation
 tournament: 3             # tournament size for parent selection
 crossover_prob: 0.9       # chance a child mixes both parents gene by gene (uniform crossover); otherwise it copies parent a
