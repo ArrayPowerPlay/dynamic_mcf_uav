@@ -103,15 +103,18 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 |---|---|---|---|---|---|
 | B2 repair (`repair.yaml`) | `evict_rule` | Luồng nào bị đuổi khỏi cạnh quá tải | `largest` | Đã chốt giữ `largest` (2026-11-09). Bản so bốn luật chạy ở cấu hình sự kiện cũ nên đã xóa; đo lại là việc tùy chọn (`TASKS.md` V12). | Đã chốt, đo lại tùy chọn |
 | MILP, B4 (`milp.yaml`) | `mip_rel_gap` | Khoảng cách tương đối để HiGHS dừng và coi là tối ưu | $10^{-4}$ | Cố định (mặc định của HiGHS). Chỉ MILP và B4 dùng, nên thuộc nhóm C. "Tối ưu" của MILP là tối ưu trong tập đường chung | Đã chốt |
-| B3 GA, WIR-GA (`ga.yaml`, dùng chung) | `pop_size` | Số cá thể mỗi thế hệ | $100$ | **Đã chỉnh** trong lưới {20, 50, 100} (D11); trước khi chỉnh là 50 | Đã chỉnh (2026-11-22, `DECISION_LOG.md` mục 57) |
+| B3 GA, WIR-GA (`ga.yaml`, dùng chung) | `pop_size` | Số cá thể mỗi thế hệ | $100$ | **Đã chỉnh** trong lưới {20, 50, 100} (D11); trước khi chỉnh là 50 | Đã chỉnh (2026-11-22, `DECISION_LOG.md` mục 58) |
 | | `n_elite` | Số cá thể tốt nhất chép nguyên sang thế hệ sau | $2$ | Cố định | Đề xuất |
 | | `tournament` | Số cá thể bốc ra để chọn một cha/mẹ | $3$ | Cố định | Đề xuất |
 | | `crossover_prob` | Xác suất con lai đều từ cha và mẹ (ngược lại chép cha) | $0{,}9$ | Cố định | Đề xuất |
-| | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (tỉ lệ mỗi gen = giá trị / $K$) | $2$ | **Đã chỉnh** trong lưới {1, 2, 4} (D11); giữ 2 | Đã chỉnh (2026-11-22, mục 57) |
+| | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (tỉ lệ mỗi gen = giá trị / $K$) | $2$ | **Đã chỉnh** trong lưới {1, 2, 4} (D11); giữ 2 | Đã chỉnh (2026-11-22, mục 58) |
 | | `cheap_bias` | Tham số phân phối hình học khi rút chỉ số đường (lớn = thiên về đường rẻ hơn) | $0{,}5$ | Cố định (không trong lưới D11) | Đề xuất |
 | | `mutation_drop_prob` | Xác suất gen đột biến thành "bỏ luồng" | $0{,}02$ | Cố định | Đề xuất |
 | WIR-GA (`wir_ga.yaml`) | `impact_weight`, `memory_frac` | Trọng số đột biến tầng T1, T2; tỉ lệ quần thể lấy từ bộ nhớ | $(16, 4)$; $0{,}3$ | **Trong lưới chỉnh riêng** 3 × 3 = 9 cấu hình, sau khi chỉnh B3 (mục 5.3) | Đề xuất (2026-11-17) |
 | | `hot_util`, `perturb_max`, `immigrant_frac`, `revert_prob` | Cạnh nóng, cỡ nhiễu quanh neo, tỉ lệ ngẫu nhiên, xác suất về đường cũ | $0{,}8$; $8$; $0{,}1$; $0{,}2$ | Cố định | Đề xuất (2026-11-17); chi tiết `WIR_GA.md` mục 6 |
+| B5 repair + leo đồi (`repair_ls.yaml`) | `order` | Thứ tự thử luồng trong một vòng: `largest` ($d_k$ giảm dần) hoặc `random` (xáo lại mỗi vòng bằng `self.rng`) | `largest` | Tất định, giống thứ tự của B1/B2. Ứng viên cho bước 2 của pha tuning (mục 5) nếu cần | Đề xuất (2026-11-23) |
+| | `make_room` | Bật bước nhường chỗ cho luồng đang bị bỏ (đặt vào, đuổi luồng chắn, xếp lại bằng greedy) | `true` | Cố định; `false` = chỉ dời một luồng, dùng để so sánh (`BASELINE.md` mục 7) | Đã chốt (2026-11-23) |
+| | `improve_tol` | Chỉ giữ bước làm `objective` giảm hơn `improve_tol` $\cdot \max(1, \lvert\text{objective}\rvert)$ | $10^{-9}$ | Cố định; chống nhiễu làm tròn, bảo đảm dừng | Đề xuất (2026-11-23) |
 
 Greedy (B1) không có tham số thuộc nhóm C. MILP chỉ có `mip_rel_gap` (cố định, không chỉnh).
 
@@ -160,7 +163,7 @@ Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập
 
 Trước khi chạy lưới đầy đủ, chạy thử một mạng, một seed để đo thời gian thật.
 
-**Kết quả (2026-11-22, `DECISION_LOG.md` mục 57):** chạy đủ lưới, 55/55 kịch bản được xếp hạng; thắng `pop100_mut2` (`pop_size` 100, `mutation_genes` 2), hạng trung bình 4,42, sát `pop100_mut1` (4,44) và `pop50_mut2` (4,46, cấu hình cũ). Bảng hạng: `results/tuning/tune_ga_20261122_001110/summary/`.
+**Kết quả (2026-11-22, `DECISION_LOG.md` mục 58):** chạy đủ lưới, 55/55 kịch bản được xếp hạng; thắng `pop100_mut2` (`pop_size` 100, `mutation_genes` 2), hạng trung bình 4,42, sát `pop100_mut1` (4,44) và `pop50_mut2` (4,46, cấu hình cũ). Bảng hạng: `results/tuning/tune_ga_20261122_001110/summary/`.
 
 ### 5.3 Công bằng giữa B3 và WIR-GA
 

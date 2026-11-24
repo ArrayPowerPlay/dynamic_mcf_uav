@@ -1,0 +1,2 @@
+experiment,variant,variant_params,dataset,instance,severity,seed,t,event_kind,algorithm,objective,lp_bound,ratio,cost,overload,n_dropped,n_invalid,churn,lam,cbar,feasible,runtime,path_set_time,lp_path_time,t_feas,t_1pct,status,n_evals,n_flows,n_nodes,n_edges
+main,,,topology_zoo,Netrail#0,heavy,16,1,link_failure,greedy,6197434.073237244,2194988.026780745,2.8234477808640452,1802627.7827329559,0.0,6,0,27,42071.537194243014,42071.537194243014,True,0.00020258800213923678,0.0025054159996216185,0.003817528999206843,,,done,1,42,7,7

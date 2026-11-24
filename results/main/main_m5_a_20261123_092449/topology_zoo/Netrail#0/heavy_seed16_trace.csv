@@ -1,0 +1,4 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Netrail#0,heavy,16,1,milp,0.04701183099859918,3289385.546784669,True,0
+main,,topology_zoo,Netrail#0,heavy,16,1,milp_old,0.03401941599986458,3289385.546784669,True,0
+main,,topology_zoo,Netrail#0,heavy,16,1,repair,0.000243630000113626,7337507.701099613,True,7

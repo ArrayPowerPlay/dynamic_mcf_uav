@@ -1,0 +1,7 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Marwan#1,medium,19,1,milp,0.01594654300060938,2372960.907683976,True,0
+main,,topology_zoo,Marwan#1,medium,19,1,milp_old,0.016718488001060905,2372960.907683976,True,0
+main,,topology_zoo,Marwan#1,medium,19,1,repair,0.0002203780004492728,3082592.182750472,True,0
+main,,topology_zoo,Marwan#1,medium,19,2,milp,0.0030326099986268673,4888318.477672868,True,0
+main,,topology_zoo,Marwan#1,medium,19,2,milp_old,0.00314116299887246,4888318.477672868,True,0
+main,,topology_zoo,Marwan#1,medium,19,2,repair,0.0002345730008528335,4735267.548927219,True,0

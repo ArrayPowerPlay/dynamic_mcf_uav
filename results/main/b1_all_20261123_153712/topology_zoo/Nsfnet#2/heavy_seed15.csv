@@ -1,0 +1,2 @@
+experiment,variant,variant_params,dataset,instance,severity,seed,t,event_kind,algorithm,objective,lp_bound,ratio,cost,overload,n_dropped,n_invalid,churn,lam,cbar,feasible,runtime,path_set_time,lp_path_time,t_feas,t_1pct,status,n_evals,n_flows,n_nodes,n_edges
+main,,,topology_zoo,Nsfnet#2,heavy,15,1,link_failure,greedy,183039.55342687212,109117.29351230193,1.6774568680649706,104605.91500933703,0.0,22,0,94,397.14785059725995,397.14785059725995,True,0.0003915490015060641,0.01615181799934362,0.007312492001801729,,,done,1,153,13,13

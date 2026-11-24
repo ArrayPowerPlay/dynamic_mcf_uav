@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Sanet#1,medium,16,1,milp,0.9830821499999729,90788714.29682806,True,0
+main,,topology_zoo,Sanet#1,medium,16,1,milp_old,0.9506710370005749,90788714.29682806,True,0
+main,,topology_zoo,Sanet#1,medium,16,1,repair,0.005564334000155213,90788714.29682806,True,0
+main,,topology_zoo,Sanet#1,medium,16,2,milp,0.40944833399953495,118197995.2419851,True,0
+main,,topology_zoo,Sanet#1,medium,16,2,milp_old,0.4474033930000587,118197995.2419851,True,0
+main,,topology_zoo,Sanet#1,medium,16,2,repair,0.0057930299990403,118197995.2419851,True,0
+main,,topology_zoo,Sanet#1,medium,16,3,milp,0.2174164269999892,138268697.700398,True,0
+main,,topology_zoo,Sanet#1,medium,16,3,milp_old,0.18862336299935123,138268697.700398,True,0
+main,,topology_zoo,Sanet#1,medium,16,3,repair,0.006583562000741949,138268697.700398,True,0
+main,,topology_zoo,Sanet#1,medium,16,4,milp,0.03711043899966171,155416804.26729637,True,0
+main,,topology_zoo,Sanet#1,medium,16,4,milp_old,0.04484801000035077,155416804.26729637,True,0
+main,,topology_zoo,Sanet#1,medium,16,4,repair,0.011631400999249308,155416804.26729637,True,0

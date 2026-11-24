@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Netrail#0,medium,18,1,milp,0.1358092039990879,1978054.1518316625,True,0
+main,,topology_zoo,Netrail#0,medium,18,1,milp_old,0.021538373999646865,1809819.59502348,True,0
+main,,topology_zoo,Netrail#0,medium,18,1,repair,0.0004452270004549064,1810195.6277624432,True,0
+main,,topology_zoo,Netrail#0,medium,18,2,milp,0.04216928599998937,2193157.641639647,True,0
+main,,topology_zoo,Netrail#0,medium,18,2,milp_old,0.013006764998863218,2193157.641639647,True,0
+main,,topology_zoo,Netrail#0,medium,18,2,repair,0.0002059719990938902,2204270.2185865045,True,0
+main,,topology_zoo,Netrail#0,medium,18,3,milp,0.057366046001334325,2114853.8101217085,True,0
+main,,topology_zoo,Netrail#0,medium,18,3,milp_old,0.06633610400058387,2034864.0792314247,True,0
+main,,topology_zoo,Netrail#0,medium,18,3,repair,0.0003026949998456985,2138531.7620497253,True,0
+main,,topology_zoo,Netrail#0,medium,18,4,milp,0.04713082200032659,2816408.1549251312,True,0
+main,,topology_zoo,Netrail#0,medium,18,4,milp_old,0.02797375599948282,2774797.595239077,True,0
+main,,topology_zoo,Netrail#0,medium,18,4,repair,0.0004698040011135163,2905834.3869447997,True,0
+main,,topology_zoo,Netrail#0,medium,18,5,milp,0.06605922400012787,3497029.139587569,True,0
+main,,topology_zoo,Netrail#0,medium,18,5,milp_old,0.04038029799994547,3337734.289527889,True,0
+main,,topology_zoo,Netrail#0,medium,18,5,repair,0.00046784000005573034,3440683.5807005744,True,0
