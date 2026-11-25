@@ -4,6 +4,7 @@ Usage:
   python scripts/tune_ga.py --dry-run                       # plan and GA time budget, runs nothing
   python scripts/tune_ga.py --workers 7 [--name tune_ga]    # run the grid of configs/tuning.yaml, then score it
   python scripts/tune_ga.py --score results/tuning/<run>    # score an existing tuning run again
+  python scripts/tune_ga.py --config configs/tuning_wir_ga.yaml --name tune_wir_ga --workers 7   # WIR-GA grid
 Trial first: --instances polska --n-seeds 1 --time-limit 5.
 
 Every grid point is a variant of one run: results/tuning/<run>/<variant>/<dataset>/<instance>/<severity>_seed<N>.csv.
@@ -88,7 +89,7 @@ def score(run_dir: Path) -> list[dict]:
     r0 = rows[0]
     print(f"{r0['n_scenarios']} of {len(expected)} scenarios ranked; {r0['n_incomplete']} incomplete "
           f"(a variant missing or without a row for every event), {r0['n_missing']} with no CSV at all")
-    print("best:", r0["variant"], {k: r0[k] for k in tcfg["grid"]}, "-> copy into configs/ga.yaml by hand")
+    print("best:", r0["variant"], {k: r0[k] for k in tcfg["grid"]}, "-> copy into the algorithm config (configs/ga.yaml or configs/wir_ga.yaml) by hand")
     print("wrote", out)
     return rows
 
@@ -99,6 +100,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="print the plan and the GA time budget, run nothing")
     ap.add_argument("--score", type=Path, help="only score this existing tuning run folder (with its saved configs)")
     ap.add_argument("--workers", type=int, default=1, help="parallel processes (one CPU thread each)")
+    ap.add_argument("--config", default="configs/tuning.yaml", help="tuning grid (configs/tuning_wir_ga.yaml for WIR-GA)")
     ap.add_argument("--name", default="tune_ga", help="prefix of the run folder name")
     ap.add_argument("--instances", nargs="*", help="restrict to these tuning networks (trial runs)")
     ap.add_argument("--n-seeds", type=int, help="override n_seeds of configs/tuning.yaml (trial runs)")
@@ -108,7 +110,7 @@ def main() -> None:
     if args.score:
         score(args.score)
         return
-    tcfg = load_config("configs/tuning.yaml")
+    tcfg = load_config(args.config)
     if args.n_seeds is not None:
         tcfg["n_seeds"] = args.n_seeds
     instances = {ds: [n for n in split_instance_names(ds, "tuning") if not args.instances or n in args.instances]

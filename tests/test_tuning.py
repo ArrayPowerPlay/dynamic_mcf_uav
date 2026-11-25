@@ -101,3 +101,52 @@ def test_load_tuning_meta_uses_the_run_snapshot(tmp_path):
     n = len(load_scenario(scenario_path(ev_cfg, "sndlib", "polska", "medium", 0, uav_cfg["rho"])).events)
     assert set(expected) == {("sndlib", "polska", "medium", 0), ("sndlib", "polska", "medium", 1)}
     assert expected[("sndlib", "polska", "medium", 0)] == n > 0
+
+
+# ---- WIR-GA grid: impact_weight (a list) x memory_frac (can be 0), configs/tuning_wir_ga.yaml
+
+WIR_GRID = {"impact_weight": [[1, 1], [4, 2], [16, 4]], "memory_frac": [0.0, 0.3, 0.6]}
+
+
+def test_wir_grid_variant_names_are_folder_names():
+    from src.experiments.run import VARIANT_NAME
+    grid = grid_variants(WIR_GRID)
+    names = [n for n, _ in grid]
+    assert len(names) == 9 and len(set(names)) == 9 and all(VARIANT_NAME.fullmatch(n) for n in names)
+    assert names[0] == "iw1-1_mem0" and names[-1] == "iw16-4_mem0.6"
+    assert grid[4][1] == {"impact_weight": [4, 2], "memory_frac": 0.3}
+
+
+def test_distance_to_current_handles_lists_and_zeros():
+    cur = {"impact_weight": [16, 4], "memory_frac": 0.3}
+    assert distance_to_current(cur, cur) == 0.0
+    d_mem0 = distance_to_current({"impact_weight": [16, 4], "memory_frac": 0.0}, cur)
+    assert math.isfinite(d_mem0) and d_mem0 > 0  # log(0) must not blow up
+    near = distance_to_current({"impact_weight": [4, 2], "memory_frac": 0.3}, cur)
+    far = distance_to_current({"impact_weight": [1, 1], "memory_frac": 0.3}, cur)
+    assert 0 < near < far
+
+
+def test_load_tuning_meta_merges_the_algorithm_config(tmp_path):
+    """For WIR-GA the `current` values are ga.yaml plus the snapshot of wir_ga.yaml (its own parameters win)."""
+    import yaml
+    from src.core.utils import load_config
+    tcfg = {"algorithm": "wir_ga", "grid": WIR_GRID, "severity": "medium", "n_seeds": 1, "first_seed": 0,
+            "lam_mult": 1.0}
+    ev_cfg, uav_cfg = load_config("configs/events.yaml"), load_config("configs/uav.yaml")
+    meta = {"tuning_config": tcfg, "networks": {"sndlib": ["polska"]},
+            "configs": {"ga.yaml": {"pop_size": 9, "memory_frac": -1}, "wir_ga.yaml": {"memory_frac": 0.3},
+                        "events.yaml": ev_cfg, "uav.yaml": uav_cfg}}
+    (tmp_path / "run_meta.yaml").write_text(yaml.safe_dump(meta))
+    _, current, _ = load_tuning_meta(tmp_path)
+    assert current == {"pop_size": 9, "memory_frac": 0.3}
+
+
+def test_rank_table_with_list_valued_grid(tmp_path):
+    grid = {"impact_weight": [[1, 1], [16, 4]]}
+    for v, ratio in {"iw1-1": 1.2, "iw16-4": 1.1}.items():
+        rows = [{"dataset": "sndlib", "instance": "polska", "severity": "medium", "seed": 0, "t": 1,
+                 "algorithm": "wir_ga", "ratio": ratio}]
+        _write(tmp_path / v / "sndlib" / "polska" / "medium_seed0.csv", rows)
+    table = rank_table(tmp_path, grid, "wir_ga", {"impact_weight": [16, 4]})
+    assert table[0]["variant"] == "iw16-4" and table[0]["impact_weight"] == [16, 4]
