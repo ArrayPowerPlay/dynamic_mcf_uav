@@ -1,0 +1,10 @@
+# B5 tuning grid (scripts/tune_ga.py --config configs/tuning_repair_ls.yaml; HYPERPARAMETERS.md section 5.2, D27 step 2)
+# Same procedure and scoring as the GA grid (configs/tuning.yaml): mean rank of the mean gap to the LP bound.
+algorithm: repair_ls            # B5 (src/algorithms/repair_ls.py)
+algorithm_config: repair_ls.yaml  # its config file: current values (tie-break) and where the winner is written by hand
+grid:                           # swept keys of configs/repair_ls.yaml; every other parameter stays fixed
+  order: [largest, random]      # the only B5-specific choice: make_room is fixed by design, improve_tol is a float guard
+severity: medium                # main level only (HYPERPARAMETERS.md 5.2 step 3)
+n_seeds: 5                      # scenario seeds 0..4 per network
+first_seed: 0
+lam_mult: 1.0                   # lambda = 1 x cbar during tuning (D27)
