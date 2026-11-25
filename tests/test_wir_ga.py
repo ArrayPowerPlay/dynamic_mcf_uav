@@ -7,13 +7,14 @@ import pytest
 from src.algorithms.base import get_algorithm
 from src.algorithms.ga_base import cost_order, decode, random_genes, repair_solution
 from src.algorithms.repair import evict_overloaded
-from src.algorithms.wir_ga import WIRGA, gene_weights, path_index, translate_memory
+from src.algorithms.wir_ga import (WIRGA, gene_weights, path_index, translate_memory, variant_config, variant_names,
+                                   variant_overrides, wir_variant)
 from src.core.candidates import build_candidates
 from src.core.evaluate import EvalParams, default_params, evaluate
 from src.core.network import Demand, Solution
 from src.core.utils import load_config, make_rng
 from src.events.generator import Event, apply_event
-from src.experiments.run import build_scenario_instance
+from src.experiments.run import VARIANT_NAME, build_scenario_instance
 from tests.test_core import square
 
 ALL_OFF = {"anchor": "none", "warm_start": False, "impact_weight": [1, 1], "revert_prob": 0.0,
@@ -100,13 +101,13 @@ def test_memory_chain_and_event_zero_reset():
     algo = wir(2)
     a = algo.solve(net, dem, old, 0.5, p, cands)
     pop = algo.config["pop_size"]
-    assert 0 < len(algo._memory) <= int(0.3 * pop) and a.meta["n_memory_in"] == 0
+    assert 0 < len(algo._memory) <= int(algo.config["memory_frac"] * pop) and a.meta["n_memory_in"] == 0
     assert len({m.paths for m in algo._memory}) == len(algo._memory)  # distinct
     stored = len(algo._memory)
     edge = next(e for q in a.solution.paths if q for e in q)
     net2 = apply_event(net, Event("link_failure", edges=(edge,)))
     c = algo.solve(net2, dem, a.solution, 0.5, p, build_candidates(net2, dem, None, a.solution))
-    assert c.meta["n_memory_in"] == min(stored, int(0.3 * pop))
+    assert c.meta["n_memory_in"] == min(stored, int(algo.config["memory_frac"] * pop))
     assert evaluate(net2, dem, c.solution, a.solution, p).feasible
     first = algo.solve(net, dem, None, 0.3, p, build_candidates(net, dem, None, None))
     assert first.meta["n_memory_in"] == 0 and first.meta["n_t1"] == len(dem)  # event 0: everything affected
@@ -170,3 +171,75 @@ def test_rejects_bad_settings():
                 {"perturb_max": 0}, {"hot_util": 0.0}):
         with pytest.raises(ValueError):
             wir(**bad)
+
+
+# ---- named variants (ablation, WIR_GA.md s.8): configs/wir_ga.yaml `variants`, label for the CSV column `variant`
+
+EXPECTED_VARIANTS = {"full": {}, "no_anchor": {"anchor": "none"}, "no_prefer": {"prefer_changed": False},
+                     "no_impact": {"impact_weight": [1, 1]}, "no_memory": {"memory_frac": 0.0},
+                     "no_warm": {"warm_start": False}, "no_revert": {"revert_prob": 0.0}, "b3_like": ALL_OFF}
+
+
+def test_variant_names_and_overrides_match_the_ablation_table():
+    assert variant_names() == list(EXPECTED_VARIANTS)  # "full" first, order as in the table
+    for name, expected in EXPECTED_VARIANTS.items():
+        assert variant_overrides(name) == expected
+    with pytest.raises(KeyError):
+        variant_overrides("nope")
+
+
+def test_variant_names_are_valid_csv_labels():
+    """Each name is one safe folder name, so run_experiment can write it to `variant` and use it as a folder."""
+    from src.experiments.run import check_variant
+    for name in variant_names():
+        assert VARIANT_NAME.fullmatch(name)
+        check_variant("sensitivity", name, variant_overrides(name) or {"full": True})  # must not raise
+
+
+def test_variants_are_not_algorithm_parameters():
+    """The `variants` table is not part of the config the algorithm sees, and its keys are real parameters."""
+    base = WIRGA.default_config()
+    assert "variants" not in base
+    for name in variant_names():
+        assert set(variant_overrides(name)) <= set(base)
+
+
+@pytest.mark.parametrize("name", list(EXPECTED_VARIANTS))
+def test_variant_config_differs_from_full_only_in_its_keys(name):
+    full, cfg = variant_config("full"), variant_config(name)
+    assert full == WIRGA.default_config()
+    assert {k for k in cfg if cfg[k] != full[k]} <= set(EXPECTED_VARIANTS[name])
+    assert all(cfg[k] == v for k, v in EXPECTED_VARIANTS[name].items())
+    cfg["pop_size"] = -1  # a fresh dict: editing it must not change the defaults
+    assert variant_config("full")["pop_size"] != -1
+
+
+def test_wir_variant_builds_a_labelled_algorithm():
+    algo = wir_variant("no_prefer", seed=5)
+    assert isinstance(algo, WIRGA) and algo.variant == "no_prefer" and not algo.prefer_changed
+    assert algo.seed == 5 and wir_variant("full").variant == "full"
+    assert wir().variant == "full"  # a plain WIR-GA is the full variant
+    with pytest.raises(KeyError):
+        wir_variant("nope")
+
+
+def test_b3_like_variant_is_b3():
+    """The all-off variant equals B3 (T5), now reached by name."""
+    net, dem, p, old, cands = _scenario(lam=1.0)
+    a = wir_variant("b3_like", seed=3).solve(net, dem, old, 0.0, p, cands)
+    b = get_algorithm("ga_scratch", seed=3).solve(net, dem, old, 0.0, p, cands)
+    assert a.solution == b.solution and a.n_evals == b.n_evals
+
+
+@pytest.mark.parametrize("name", list(EXPECTED_VARIANTS))
+def test_every_named_variant_runs_feasible(name):
+    net, dem, p, old, cands = _scenario(lam=1.0)
+    r = wir_variant(name, seed=1).solve(net, dem, old, 0.3, p, cands)
+    assert evaluate(net, dem, r.solution, old, p).feasible and r.trace
+
+
+def test_variant_flows_through_the_runner_config():
+    """algorithm_config turns a variant's overrides into the config the runner gives to the algorithm."""
+    from src.experiments.run import algorithm_config
+    cfg = algorithm_config("wir_ga", {"algorithm_configs": {"wir_ga": variant_overrides("no_impact")}})
+    assert cfg["impact_weight"] == [1, 1] and cfg["anchor"] == "repair"

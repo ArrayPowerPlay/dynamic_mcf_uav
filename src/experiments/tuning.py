@@ -9,8 +9,8 @@ Scoring by mean rank: for each scenario (dataset, instance, severity, seed) take
 events, rank the variants (1 = best, ties get the average rank), then average the ranks over all scenarios that
 every variant finished with the same number of events (a run with none raises an error). Ranks, not raw cost,
 so large networks (much larger costs) do not outweigh small ones. Ties in mean rank go to the variant closest to
-the values of the algorithm's config file (`algorithm_config` of the tuning config, default ga.yaml) as snapshot
-in the run's run_meta.yaml.
+the values the run started from (snapshot in its run_meta.yaml): ga.yaml overridden by the tuned algorithm's own
+file (`algorithm_config` of the tuning config, else <algorithm>.yaml when it exists).
 
 CLI: scripts/tune_ga.py.
 """
@@ -30,11 +30,13 @@ from ..events.store import load_scenario, scenario_path
 
 SHORT = {"pop_size": "pop", "mutation_genes": "mut", "cheap_bias": "bias", "tournament": "tour",
          "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop",
-         "make_room": "room", "improve_tol": "tol"}
+         "impact_weight": "iw", "memory_frac": "mem", "make_room": "room", "improve_tol": "tol"}
 
 
 def _fmt(v: Any) -> str:
-    """2.0 -> '2', 0.5 -> '0.5', 20 -> '20'."""
+    """2.0 -> '2', 0.5 -> '0.5', 20 -> '20', [16, 4] -> '16-4' (a folder-name-safe text)."""
+    if isinstance(v, (list, tuple)):
+        return "-".join(_fmt(x) for x in v)
     return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
 
 
@@ -115,16 +117,23 @@ def mean_ranks(gaps: dict[tuple, dict[str, float]], variants: list[str]) -> tupl
     return {v: (total[v] / n if n else math.nan) for v in variants}, n, len(gaps) - n
 
 
+def _distance(a: Any, b: Any) -> float:
+    """|log(a / b)| for positive numbers, |a - b| when one is not positive (log undefined), summed over lists;
+    0 / 1 (equal / not) for anything that is not a number (names such as B5's order, bools)."""
+    if isinstance(a, (list, tuple)):
+        return sum(_distance(x, y) for x, y in zip(a, b))
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (a, b)):
+        return float(a != b)
+    return abs(math.log(a / b)) if a > 0 and b > 0 else abs(a - b)
+
+
 def distance_to_current(params: dict[str, Any], current: dict[str, Any]) -> float:
     """Distance of a grid point to the current configuration (0 = the current one), summed over the swept keys.
 
-    Positive numbers: |log(value / current value)|; any other value (a name such as order 'random', a bool):
-    0 if equal, 1 if not.
+    Per value (_distance): numbers |log(a / b)|, or |a - b| when one is not positive (memory_frac = 0); lists
+    (impact_weight) element by element; names and bools (B5's order) 0 if equal, 1 if not.
     """
-    def one(v: Any, c: Any) -> float:
-        num = all(isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 for x in (v, c))
-        return abs(math.log(v / c)) if num else float(v != c)
-    return sum(one(params[k], current[k]) for k in params)
+    return sum(_distance(params[k], current[k]) for k in params)
 
 
 def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: dict[str, Any],
@@ -156,14 +165,18 @@ def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: di
 def load_tuning_meta(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any], dict[tuple, int]]:
     """(tuning config, tuned algorithm's config, {expected scenario: number of events}) as when the run started.
 
-    The algorithm's config is the snapshot of `algorithm_config` (default ga.yaml, for runs made before the key).
+    The algorithm's config is ga.yaml overridden by the algorithm's own file: `algorithm_config` of the tuning
+    config, else <algorithm>.yaml when the snapshot has it (wir_ga.yaml); plain ga.yaml for the GA (ga_scratch).
 
     Scoring reads these snapshots, not today's configs/*.yaml, so re-scoring an old run gives the same table.
     """
     with (run_dir / "run_meta.yaml").open() as f:
         meta = yaml.safe_load(f)
     tcfg = meta["tuning_config"]
-    algo_cfg = meta["configs"][tcfg.get("algorithm_config", "ga.yaml")]
+    # values the run started from: the shared GA parameters, overridden by the tuned algorithm's own file
+    # (algorithm_config, else <algorithm>.yaml when it exists: wir_ga.yaml, repair_ls.yaml)
+    own = tcfg.get("algorithm_config", f"{tcfg['algorithm']}.yaml")
+    algo_cfg = {**meta["configs"]["ga.yaml"], **meta["configs"].get(own, {})}
     ev_cfg, rho = meta["configs"]["events.yaml"], meta["configs"]["uav.yaml"]["rho"]
     seeds = range(tcfg["first_seed"], tcfg["first_seed"] + tcfg["n_seeds"])
     expected = {(ds, inst, tcfg["severity"], s):

@@ -1,20 +1,21 @@
 """Tune an algorithm on the tuning networks and rank the grid points by mean rank (HYPERPARAMETERS.md 5.2, I12, D11).
 
 The grid and the algorithm come from a tuning config: configs/tuning.yaml (GA, default) or another one given with
---config, e.g. configs/tuning_repair_ls.yaml (B5).
+--config, e.g. configs/tuning_wir_ga.yaml (WIR-GA) or configs/tuning_repair_ls.yaml (B5).
 
 Usage:
   python scripts/tune_ga.py --dry-run                       # plan and GA time budget, runs nothing
   python scripts/tune_ga.py --workers 7 [--name tune_ga]    # run the grid of configs/tuning.yaml, then score it
   python scripts/tune_ga.py --score results/tuning/<run>    # score an existing tuning run again
   python scripts/tune_ga.py --config configs/tuning_repair_ls.yaml --workers 7 --name tune_b5   # B5 grid
+  python scripts/tune_ga.py --config configs/tuning_wir_ga.yaml --name tune_wir_ga --workers 7   # WIR-GA grid
 Trial first: --instances polska --n-seeds 1 --time-limit 5.
 
 Every grid point is a variant of one run: results/tuning/<run>/<variant>/<dataset>/<instance>/<severity>_seed<N>.csv.
 Jobs (one per variant x network) run in parallel processes, one CPU thread each (D38). S_0 of every network is
 built before the jobs start, so parallel jobs never write the same S_0 file. The ranking is printed and saved to
-<run>/summary/; the chosen values are NOT written to the algorithm's config file (`algorithm_config` of the tuning
-config, default configs/ga.yaml) automatically (do it by hand, then record the choice in DECISION_LOG.md).
+<run>/summary/; the chosen values are NOT written to the algorithm's config file (configs/ga.yaml, or the
+algorithm's own file such as configs/wir_ga.yaml or configs/repair_ls.yaml) automatically (do it by hand, then record the choice in DECISION_LOG.md).
 """
 from __future__ import annotations
 
@@ -92,8 +93,8 @@ def score(run_dir: Path) -> list[dict]:
     r0 = rows[0]
     print(f"{r0['n_scenarios']} of {len(expected)} scenarios ranked; {r0['n_incomplete']} incomplete "
           f"(a variant missing or without a row for every event), {r0['n_missing']} with no CSV at all")
-    print("best:", r0["variant"], {k: r0[k] for k in tcfg["grid"]},
-          f"-> copy into configs/{tcfg.get('algorithm_config', 'ga.yaml')} by hand")
+    target = tcfg.get("algorithm_config") or "the algorithm config (configs/ga.yaml or configs/<algorithm>.yaml)"
+    print("best:", r0["variant"], {k: r0[k] for k in tcfg["grid"]}, f"-> copy into {target} by hand")
     print("wrote", out)
     return rows
 
@@ -103,7 +104,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="print the plan and the GA time budget, run nothing")
     ap.add_argument("--score", type=Path, help="only score this existing tuning run folder (with its saved configs)")
-    ap.add_argument("--config", default="configs/tuning.yaml", help="tuning config: algorithm, grid, seeds (default GA)")
+    ap.add_argument("--config", default="configs/tuning.yaml",
+                    help="tuning config: algorithm, grid, seeds (default GA; tuning_wir_ga.yaml, tuning_repair_ls.yaml)")
     ap.add_argument("--workers", type=int, default=1, help="parallel processes (one CPU thread each)")
     ap.add_argument("--name", default="tune_ga", help="prefix of the run folder name")
     ap.add_argument("--instances", nargs="*", help="restrict to these tuning networks (trial runs)")
