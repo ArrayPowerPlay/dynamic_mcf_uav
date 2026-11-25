@@ -1,6 +1,7 @@
-"""GA parameter tuning on the tuning split (HYPERPARAMETERS.md section 5.2, I12, D11).
+"""Parameter tuning on the tuning split (HYPERPARAMETERS.md section 5.2, I12, D11).
 
-A small grid of GA parameters (configs/tuning.yaml) is run with the normal runner on the tuning networks
+A small grid of one algorithm's parameters (configs/tuning.yaml for the GA, configs/tuning_<algorithm>.yaml for
+the others) is run with the normal runner on the tuning networks
 (rho = 0.4, one severity, a few seeds, lambda = lam_mult * cbar). Each grid point is a variant of one tuning run:
 results/tuning/<run>/<variant>/<dataset>/<instance>/<severity>_seed<N>.csv (DATA_LAYOUT.md B.5).
 
@@ -8,7 +9,8 @@ Scoring by mean rank: for each scenario (dataset, instance, severity, seed) take
 events, rank the variants (1 = best, ties get the average rank), then average the ranks over all scenarios that
 every variant finished with the same number of events (a run with none raises an error). Ranks, not raw cost,
 so large networks (much larger costs) do not outweigh small ones. Ties in mean rank go to the variant closest to
-the configs/ga.yaml values of the run (snapshot in its run_meta.yaml).
+the values of the algorithm's config file (`algorithm_config` of the tuning config, default ga.yaml) as snapshot
+in the run's run_meta.yaml.
 
 CLI: scripts/tune_ga.py.
 """
@@ -27,7 +29,8 @@ import yaml
 from ..events.store import load_scenario, scenario_path
 
 SHORT = {"pop_size": "pop", "mutation_genes": "mut", "cheap_bias": "bias", "tournament": "tour",
-         "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop"}
+         "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop",
+         "make_room": "room", "improve_tol": "tol"}
 
 
 def _fmt(v: Any) -> str:
@@ -113,8 +116,15 @@ def mean_ranks(gaps: dict[tuple, dict[str, float]], variants: list[str]) -> tupl
 
 
 def distance_to_current(params: dict[str, Any], current: dict[str, Any]) -> float:
-    """Sum of |log(value / current value)| over the swept keys (0 = the current configuration)."""
-    return sum(abs(math.log(params[k] / current[k])) for k in params)
+    """Distance of a grid point to the current configuration (0 = the current one), summed over the swept keys.
+
+    Positive numbers: |log(value / current value)|; any other value (a name such as order 'random', a bool):
+    0 if equal, 1 if not.
+    """
+    def one(v: Any, c: Any) -> float:
+        num = all(isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 for x in (v, c))
+        return abs(math.log(v / c)) if num else float(v != c)
+    return sum(one(params[k], current[k]) for k in params)
 
 
 def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: dict[str, Any],
@@ -144,16 +154,19 @@ def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: di
 
 
 def load_tuning_meta(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any], dict[tuple, int]]:
-    """(tuning config, GA config, {expected scenario: number of events}) as when the run started (run_meta.yaml).
+    """(tuning config, tuned algorithm's config, {expected scenario: number of events}) as when the run started.
+
+    The algorithm's config is the snapshot of `algorithm_config` (default ga.yaml, for runs made before the key).
 
     Scoring reads these snapshots, not today's configs/*.yaml, so re-scoring an old run gives the same table.
     """
     with (run_dir / "run_meta.yaml").open() as f:
         meta = yaml.safe_load(f)
-    tcfg, ga_cfg = meta["tuning_config"], meta["configs"]["ga.yaml"]
+    tcfg = meta["tuning_config"]
+    algo_cfg = meta["configs"][tcfg.get("algorithm_config", "ga.yaml")]
     ev_cfg, rho = meta["configs"]["events.yaml"], meta["configs"]["uav.yaml"]["rho"]
     seeds = range(tcfg["first_seed"], tcfg["first_seed"] + tcfg["n_seeds"])
     expected = {(ds, inst, tcfg["severity"], s):
                 len(load_scenario(scenario_path(ev_cfg, ds, inst, tcfg["severity"], s, rho)).events)
                 for ds, names in meta["networks"].items() for inst in names for s in seeds}
-    return tcfg, ga_cfg, expected
+    return tcfg, algo_cfg, expected
