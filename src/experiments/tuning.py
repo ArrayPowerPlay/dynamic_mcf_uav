@@ -41,7 +41,10 @@ def _fmt(v: Any) -> str:
 
 
 def variant_name(params: dict[str, Any]) -> str:
-    """Folder name listing every swept value in the given key order, e.g. {'pop_size': 50, 'mutation_genes': 2.0} -> 'pop50_mut2'."""
+    """Folder name listing every swept value in the given key order.
+
+    E.g. {'pop_size': 50, 'mutation_genes': 2.0} -> 'pop50_mut2'.
+    """
     return "_".join(f"{SHORT.get(k, k)}{_fmt(v)}" for k, v in params.items())
 
 
