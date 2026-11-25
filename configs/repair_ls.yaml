@@ -1,5 +1,6 @@
 # Repair + local search baseline B5 (src/algorithms/repair_ls.py, docs/methods/BASELINE.md section 7)
 # The eviction rule of the B2 start comes from configs/repair.yaml and fit_tol from configs/greedy.yaml.
 order: largest       # order in which one pass tries the demands: largest (value descending, ties by index) | random (reshuffled each pass with the seeded rng)
+                     # tuned 2026-11-24 (configs/tuning_repair_ls.yaml, results/tuning/tune_b5_20261124_165911/): largest won, mean rank 1.445 vs 1.555 (DECISION_LOG entry 59)
 make_room: true      # step 2b: a dropped demand that fits nowhere is put on a candidate, the blocking flows are evicted and greedily rerouted; false = single-flow moves only
 improve_tol: 1.0e-9  # a move is kept only if the objective drops by more than improve_tol * max(1, |objective|); guards against float noise
