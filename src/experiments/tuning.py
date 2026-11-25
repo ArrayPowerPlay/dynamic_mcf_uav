@@ -27,11 +27,14 @@ import yaml
 from ..events.store import load_scenario, scenario_path
 
 SHORT = {"pop_size": "pop", "mutation_genes": "mut", "cheap_bias": "bias", "tournament": "tour",
-         "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop"}
+         "crossover_prob": "cx", "n_elite": "elite", "mutation_drop_prob": "drop",
+         "impact_weight": "iw", "memory_frac": "mem"}
 
 
 def _fmt(v: Any) -> str:
-    """2.0 -> '2', 0.5 -> '0.5', 20 -> '20'."""
+    """2.0 -> '2', 0.5 -> '0.5', 20 -> '20', [16, 4] -> '16-4' (a folder-name-safe text)."""
+    if isinstance(v, (list, tuple)):
+        return "-".join(_fmt(x) for x in v)
     return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
 
 
@@ -112,9 +115,19 @@ def mean_ranks(gaps: dict[tuple, dict[str, float]], variants: list[str]) -> tupl
     return {v: (total[v] / n if n else math.nan) for v in variants}, n, len(gaps) - n
 
 
+def _distance(a: Any, b: Any) -> float:
+    """|log(a / b)| for positive numbers, |a - b| when one is not positive (log undefined), summed over lists."""
+    if isinstance(a, (list, tuple)):
+        return sum(_distance(x, y) for x, y in zip(a, b))
+    return abs(math.log(a / b)) if a > 0 and b > 0 else abs(a - b)
+
+
 def distance_to_current(params: dict[str, Any], current: dict[str, Any]) -> float:
-    """Sum of |log(value / current value)| over the swept keys (0 = the current configuration)."""
-    return sum(abs(math.log(params[k] / current[k])) for k in params)
+    """Sum of |log(value / current value)| over the swept keys (0 = the current configuration).
+
+    List values (impact_weight) are compared element by element; a zero value (memory_frac = 0) uses |a - b|.
+    """
+    return sum(_distance(params[k], current[k]) for k in params)
 
 
 def rank_table(run_dir: Path, grid: dict[str, list], algorithm: str, current: dict[str, Any],
@@ -150,7 +163,9 @@ def load_tuning_meta(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any], dic
     """
     with (run_dir / "run_meta.yaml").open() as f:
         meta = yaml.safe_load(f)
-    tcfg, ga_cfg = meta["tuning_config"], meta["configs"]["ga.yaml"]
+    tcfg = meta["tuning_config"]
+    # values the run started from: the shared GA parameters, plus the algorithm's own file when it has one (wir_ga.yaml)
+    ga_cfg = {**meta["configs"]["ga.yaml"], **meta["configs"].get(f"{tcfg['algorithm']}.yaml", {})}
     ev_cfg, rho = meta["configs"]["events.yaml"], meta["configs"]["uav.yaml"]["rho"]
     seeds = range(tcfg["first_seed"], tcfg["first_seed"] + tcfg["n_seeds"])
     expected = {(ds, inst, tcfg["severity"], s):
