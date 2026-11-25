@@ -22,6 +22,9 @@ information is used: everything comes from `network`, `old_solution`, the candid
 The memory lives on the instance: the runner keeps one instance per algorithm for the whole event chain of a
 scenario (one chain per algorithm), and a call without `old_solution` (event 0) clears it.
 
+Named variants (ablation, WIR_GA.md s.8) are the `variants` table of configs/wir_ga.yaml: `variant_names()`,
+`variant_overrides(name)`, `variant_config(name)` and `wir_variant(name, seed)`; the name goes to the CSV column `variant`.
+
 Config: configs/ga.yaml (shared GA parameters) merged with configs/wir_ga.yaml (this file's parameters);
 fit_tol from configs/greedy.yaml and evict_rule from configs/repair.yaml, as B2 and the shared GA.
 """
@@ -42,6 +45,8 @@ from .greedy import greedy_route
 from .repair import evict_overloaded, route_unrouted
 
 ANCHORS = ("repair", "none")
+VARIANTS_KEY = "variants"  # table in configs/wir_ga.yaml; not an algorithm parameter
+FULL = "full"  # the variant with no override
 
 
 def path_index(cands: CandidateSet) -> list[dict[Path, int]]:
@@ -101,6 +106,36 @@ def translate_memory(memory: list[Solution], idx: list[dict[Path, int]], counts:
     return np.array(rows, dtype=np.int64).reshape(len(memory), len(counts))
 
 
+def _variant_table() -> dict[str, dict[str, Any]]:
+    """The `variants` table of configs/wir_ga.yaml: name -> partial override, in file order."""
+    return load_config(ROOT / "configs" / "wir_ga.yaml")[VARIANTS_KEY]
+
+
+def variant_names() -> list[str]:
+    """Names of the ablation variants (valid values of the CSV column `variant`), the full method first."""
+    return list(_variant_table())
+
+
+def variant_overrides(name: str) -> dict[str, Any]:
+    """The parameters variant `name` changes with respect to the full WIR-GA (also its `variant_params`)."""
+    table = _variant_table()
+    if name not in table:
+        raise KeyError(f"unknown WIR-GA variant {name!r}; known: {list(table)}")
+    return dict(table[name] or {})
+
+
+def variant_config(name: str) -> dict[str, Any]:
+    """Full config of variant `name`: the defaults with its overrides applied (a fresh dict)."""
+    return {**WIRGA.default_config(), **variant_overrides(name)}
+
+
+def wir_variant(name: str, seed: int = 0) -> "WIRGA":
+    """A WIR-GA built as variant `name`; `.variant` holds the label."""
+    algo = WIRGA(seed, variant_config(name))
+    algo.variant = name
+    return algo
+
+
 @register("wir_ga")
 class WIRGA(GeneticAlgorithm):
     """The proposed method: B3's GA with a repaired anchor, impact-focused mutation and a warm population."""
@@ -110,7 +145,8 @@ class WIRGA(GeneticAlgorithm):
     @classmethod
     def default_config(cls) -> dict[str, Any]:
         """Shared GA parameters (configs/ga.yaml) merged with the WIR-GA parameters (configs/wir_ga.yaml)."""
-        return {**super().default_config(), **load_config(ROOT / "configs" / "wir_ga.yaml")}
+        own = {k: v for k, v in load_config(ROOT / "configs" / "wir_ga.yaml").items() if k != VARIANTS_KEY}
+        return {**super().default_config(), **own}
 
     def __init__(self, seed: int = 0, config: dict[str, Any] | None = None) -> None:
         """Check the WIR-GA parameters; start with an empty memory."""
@@ -126,6 +162,7 @@ class WIRGA(GeneticAlgorithm):
         if c["perturb_max"] < 1 or not 0 < c["hot_util"] <= 1:
             raise ValueError("perturb_max must be >= 1 and hot_util in (0, 1]")
         self.prefer_changed = bool(c["prefer_changed"])
+        self.variant = FULL  # label for the CSV column `variant`; wir_variant() sets it
         self._memory: list[Solution] = []
         self._rates: np.ndarray | None = None
         self._revert = 0.0
