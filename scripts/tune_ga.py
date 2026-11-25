@@ -15,7 +15,8 @@ Every grid point is a variant of one run: results/tuning/<run>/<variant>/<datase
 Jobs (one per variant x network) run in parallel processes, one CPU thread each (D38). S_0 of every network is
 built before the jobs start, so parallel jobs never write the same S_0 file. The ranking is printed and saved to
 <run>/summary/; the chosen values are NOT written to the algorithm's config file (configs/ga.yaml, or the
-algorithm's own file such as configs/wir_ga.yaml or configs/repair_ls.yaml) automatically (do it by hand, then record the choice in DECISION_LOG.md).
+algorithm's own file such as configs/wir_ga.yaml or configs/repair_ls.yaml) automatically (do it by hand,
+then record the choice in DECISION_LOG.md).
 """
 from __future__ import annotations
 
@@ -73,8 +74,8 @@ def plan(instances: dict[str, list[str]], tcfg: dict, time_limit: float, workers
     print(f"{tcfg['n_seeds']} seeds, severity {tcfg['severity']}, {n_events} events per configuration, "
           f"time limit {time_limit:g} s")
     print(f"time budget: {hours:.1f} CPU hours = {hours / workers:.1f} h with {workers} workers if perfectly "
-          "balanced. The GA uses the whole time limit (D47); B5 stops at a local optimum, far sooner. Not included: building S_0 and candidate paths "
-          "(Yen + LP after every event), I/O, uneven jobs")
+          "balanced. The GA uses the whole time limit (D47); B5 stops at a local optimum, far sooner. "
+          "Not included: building S_0 and candidate paths (Yen + LP after every event), I/O, uneven jobs")
 
 
 def score(run_dir: Path) -> list[dict]:
@@ -102,14 +103,15 @@ def score(run_dir: Path) -> list[dict]:
 def main() -> None:
     """Parse arguments; plan, run or score the tuning grid."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--dry-run", action="store_true", help="print the plan and the GA time budget, run nothing")
+    ap.add_argument("--dry-run", action="store_true", help="print the plan and the time budget, run nothing")
     ap.add_argument("--score", type=Path, help="only score this existing tuning run folder (with its saved configs)")
     ap.add_argument("--config", default="configs/tuning.yaml",
-                    help="tuning config: algorithm, grid, seeds (default GA; tuning_wir_ga.yaml, tuning_repair_ls.yaml)")
+                    help="tuning config: algorithm, grid, seeds (default GA; e.g. tuning_wir_ga.yaml, "
+                         "tuning_repair_ls.yaml)")
     ap.add_argument("--workers", type=int, default=1, help="parallel processes (one CPU thread each)")
     ap.add_argument("--name", default="tune_ga", help="prefix of the run folder name")
     ap.add_argument("--instances", nargs="*", help="restrict to these tuning networks (trial runs)")
-    ap.add_argument("--n-seeds", type=int, help="override n_seeds of configs/tuning.yaml (trial runs)")
+    ap.add_argument("--n-seeds", type=int, help="override n_seeds of the tuning config (trial runs)")
     ap.add_argument("--time-limit", type=float, help="override time_limit (trial runs)")
     args = ap.parse_args()
 
