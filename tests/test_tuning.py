@@ -154,6 +154,7 @@ def test_distance_to_current_handles_lists_and_zeros():
 def test_load_tuning_meta_merges_the_algorithm_config(tmp_path):
     """For WIR-GA the `current` values are ga.yaml plus the snapshot of wir_ga.yaml (its own parameters win)."""
     import yaml
+
     from src.core.utils import load_config
     tcfg = {"algorithm": "wir_ga", "grid": WIR_GRID, "severity": "medium", "n_seeds": 1, "first_seed": 0,
             "lam_mult": 1.0}
