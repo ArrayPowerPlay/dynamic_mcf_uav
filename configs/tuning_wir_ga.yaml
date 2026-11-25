@@ -1,0 +1,10 @@
+# WIR-GA tuning grid (scripts/tune_ga.py --config configs/tuning_wir_ga.yaml; WIR_GA.md s.6, HYPERPARAMETERS.md 5.2-5.3, D36)
+# Run after B3 is tuned: the shared GA values of configs/ga.yaml stay fixed, only WIR-GA's own parameters are swept.
+algorithm: wir_ga
+grid:                     # swept keys of configs/wir_ga.yaml; 3 x 3 = 9 configurations, every other parameter stays fixed
+  impact_weight: [[1, 1], [4, 2], [16, 4]]  # I: mutation weights of tiers T1, T2; [1, 1] = I off
+  memory_frac: [0.0, 0.3, 0.6]              # W: share of the initial population taken from the previous event; 0 = no memory
+severity: medium          # same as tuning.yaml
+n_seeds: 5
+first_seed: 0
+lam_mult: 1.0             # lambda = 1 x cbar (D27): revert_prob is active

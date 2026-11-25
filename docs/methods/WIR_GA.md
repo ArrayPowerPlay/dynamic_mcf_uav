@@ -134,7 +134,7 @@ Quần thể đầu kích thước $P$ (`pop_size` của B3) gồm, theo thứ t
 | Nhóm | Số lượng | Cách tạo |
 |---|---|---|
 | Neo | 1 | $S_{\text{rep}}$ |
-| Bộ nhớ | $\lfloor$`memory_frac`$\cdot P\rfloor$ (mặc định 0,3) | Top cá thể của quần thể cuối ở sự kiện trước, **dịch** sang $\Pi$ mới (dưới đây), rồi sửa (R) |
+| Bộ nhớ | $\lfloor$`memory_frac`$\cdot P\rfloor$ (mặc định 0,6, chỉnh 2026-11-25) | Top cá thể của quần thể cuối ở sự kiện trước, **dịch** sang $\Pi$ mới (dưới đây), rồi sửa (R) |
 | Nhiễu quanh neo | phần lớn còn lại | $S_{\text{rep}}$ đột biến $j$ gen theo trọng số I, $j$ trải đều từ 1 tới `perturb_max` (mặc định 8), rồi sửa |
 | Greedy | 1 (nếu `seed_greedy`) | B1, như B3 |
 | Ngẫu nhiên | $\lfloor$`immigrant_frac`$\cdot P\rfloor$ (mặc định 0,1) | Như B3 (thiên rẻ), rồi sửa; giữ đa dạng |
@@ -206,7 +206,7 @@ Nằm ở `configs/wir_ga.yaml`; các tham số GA chung (quần thể, tourname
 | Tham số | Nghĩa | Mặc định | Cách chọn |
 |---|---|---|---|
 | `impact_weight` $(w_1, w_2)$ | Trọng số đột biến tầng 1, 2 (tầng 3 = 1) | $(16, 4)$ | **Chỉnh**: $\{(1,1), (4,2), (16,4)\}$; $(1,1)$ = tắt I |
-| `memory_frac` | Tỉ lệ quần thể lấy từ bộ nhớ (và cỡ bộ nhớ giữ lại) | 0,3 | **Chỉnh**: $\{0;\ 0{,}3;\ 0{,}6\}$ |
+| `memory_frac` | Tỉ lệ quần thể lấy từ bộ nhớ (và cỡ bộ nhớ giữ lại) | 0,6 (đã chỉnh) | **Chỉnh**: $\{0;\ 0{,}3;\ 0{,}6\}$ |
 | `hot_util` $\tau$ | Ngưỡng hệ số sử dụng để coi cạnh là nóng | 0,8 | Cố định |
 | `perturb_max` | Số gen tối đa đột biến khi tạo nhiễu quanh neo | 8 | Cố định |
 | `immigrant_frac` | Tỉ lệ cá thể ngẫu nhiên trong quần thể đầu | 0,1 | Cố định |
