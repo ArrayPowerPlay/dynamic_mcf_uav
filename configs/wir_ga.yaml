@@ -4,9 +4,21 @@
 anchor: repair          # R: repair = the B2 solution is the first individual; none = ablation, B2 solution only used for the tiers
 prefer_changed: true    # R: the repair of a child evicts first the flows whose gene the child changed; false = as B3
 warm_start: true        # W: anchor + memory + perturbations + greedy + immigrants; false = B3's population (+ anchor)
-memory_frac: 0.3        # W: share of the initial population taken from the previous event (also size of the memory kept); 0 = no memory
+memory_frac: 0.6        # W: tuned 2026-11-25 (0.3 before); share of the initial population taken from the previous event (also size of the memory kept); 0 = no memory
 immigrant_frac: 0.1     # W: share of random cheap-biased individuals in the initial population
 perturb_max: 8          # W: perturbed copies of the anchor mutate 1..perturb_max genes (cycled)
 impact_weight: [16, 4]  # I: mutation weight of tiers T1, T2 (T3 = 1); [1, 1] turns I off
 hot_util: 0.8           # I: utilisation threshold of a hot edge in the anchor
 revert_prob: 0.2        # I: chance that a mutated gene returns to its old path; used only when lam > 0
+
+# Named variants for the ablation (docs/methods/WIR_GA.md s.8). Each is a partial override of the keys above; its name
+# is the value of the CSV column `variant`. Not an algorithm parameter (wir_ga.py strips it from the config).
+variants:
+  full: {}                          # WIR-GA as configured above
+  no_anchor: {anchor: none}         # -anchor: S_rep not in the population (still used for the tiers)
+  no_prefer: {prefer_changed: false}  # -prefer: repair evicts as B3 does
+  no_impact: {impact_weight: [1, 1]}  # -I: uniform mutation
+  no_memory: {memory_frac: 0.0}     # -W_mem: no memory between events
+  no_warm: {warm_start: false}      # -W: B3's initial population plus the anchor
+  no_revert: {revert_prob: 0.0}     # -revert: no return to the old path (matters only when lam > 0)
+  b3_like: {anchor: none, warm_start: false, impact_weight: [1, 1], revert_prob: 0.0, prefer_changed: false}  # all off = B3
