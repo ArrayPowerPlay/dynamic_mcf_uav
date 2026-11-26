@@ -9,9 +9,9 @@ Usage: python scripts/run_experiment.py --dataset sndlib --instances abilene --s
        algorithm, so the five machines never overlap and their CSVs merge into the full 20 seeds.
        Resume an interrupted run: repeat the same command (without --name) plus --resume results/<experiment>/<name>_<timestamp>;
        scenarios whose CSV exists are skipped, and the settings (with the same overrides) must match the folder's run_meta.yaml.
-       Tuning runs use scripts/tune_ga.py (each grid point is a variant, DATA_LAYOUT.md B.5). Sensitivity runs
-       (rho, lam_mult, k_paths) need a runner that applies every swept value; not written yet, so this script
-       does not take a variant: a variant label that does not match the effective settings would be wrong.
+       Tuning runs use scripts/tune_ga.py (each grid point is a variant, DATA_LAYOUT.md B.5); sensitivity runs
+       (rho, lam_mult, k_paths) use scripts/run_sensitivity.py, which applies every swept value. This script does not
+       take a variant: a variant label that does not match the effective settings would be wrong.
 
 Scenarios must exist (scripts/make_scenarios.py). Algorithms and budgets: configs/experiments.yaml.
 Try a small run first (one instance, 1-2 seeds, small time_limit) before the full grid.
@@ -48,7 +48,7 @@ def main() -> None:
     ap.add_argument("--algorithms", nargs="*", help="override the algorithm list (trial runs)")
     ap.add_argument("--initial-algorithm", help="override initial_algorithm (builds the starting solution on G_0)")
     ap.add_argument("--experiment", default="main", choices=["main", "scalability"],
-                    help="tuning: scripts/tune_ga.py; sensitivity: runner not written yet")
+                    help="tuning: scripts/tune_ga.py; sensitivity: scripts/run_sensitivity.py")
     ap.add_argument("--lam-mult", type=float, help="override lam_mult (lambda = lam_mult * cbar of S_0)")
     args = ap.parse_args()
     overrides = {k: v for k, v in (("time_limit", args.time_limit), ("algorithms", args.algorithms),

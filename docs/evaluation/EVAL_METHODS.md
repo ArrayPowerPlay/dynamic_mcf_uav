@@ -218,6 +218,8 @@ Về nhóm tham số trong `HYPERPARAMETERS.md`: ρ và λ thuộc nhóm A (đ�
 
 Hệ số phạt bỏ luồng $M$ được chốt cố định bằng $10$ ở mọi thí nghiệm, không quét.
 
+**Thuật toán chạy ở độ nhạy (chốt 2026-11-26).** Năm thuật toán: WIR-GA, B3 (`ga_scratch`), B5 (`repair_ls`), B2 (`repair`), B4 (`milp_old`); cấu hình ở `configs/sensitivity.yaml`. **Không chạy B1 (`greedy`) và MILP giải từ đầu.** B1 chỉ là mốc tham chiếu rất đơn giản, không phải phương pháp cần xem độ nhạy. MILP từ đầu quá chậm cho 8 biến thể × 11 mạng × 10 seed (cận trên ngân sách của 5 thuật toán đã khoảng 293 giờ CPU, `DECISION_LOG.md` mục 62).
+
 **Vì sao chỉ mức sự kiện vừa (đề xuất).**
 
 - Chạy cả ba mức nghĩa là tốn gấp ba số lần chạy, mà độ nhạy đã có nhiều biến thể (ρ, λ, `k_paths`).
