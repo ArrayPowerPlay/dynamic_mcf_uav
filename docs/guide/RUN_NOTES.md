@@ -14,6 +14,8 @@
 
 **2. Luôn chạy bằng `--machine m`.** Chỉ chạy khi mục 15 của `WORKS.md` đã nhập `main`; trước đó không chạy chính. Dùng đúng số máy của mình (HuyA luôn là `--machine 2`), không tự gõ `--first-seed` / `--n-seeds` để chọn dải seed. Chạy nhầm số máy là chạy trùng seed của người khác và bỏ trống seed của mình. Ví dụ (cú pháp cuối cùng theo mục 15 khi xong): `uv run python scripts/run_experiment.py --dataset sndlib --split test --machine 2 --name main`. Làm đủ cho cả `sndlib` và `topology_zoo`.
 
+**2b. Độ nhạy:** chạy bằng `scripts/run_sensitivity.py --machine m --workers 7 --name sens` (seed 0–1, ..., 8–9, chọn theo `--machine` như trên). Trước đó một người chạy `--prepare-initial` một lần để tạo S₀ cho `k_paths` 5 và 20 rồi commit; thiếu S₀ thì lệnh dừng. Bị ngắt thì chạy lại đúng lệnh đó kèm `--resume <RUN_DIR>`.
+
 **3. Sau khi chốt tham số khi không được đổi.** Không đổi file trong `configs/*.yaml`, không đổi code thuật toán. Trước khi chạy, `git pull` nhánh `main` đã đóng băng và kiểm tra `pytest` qua.
 
 **4. Một lần chạy một thư mục.** Mỗi lần bấm lệnh tạo một thư mục `<run>` mới. Nếu bị ngắt (mất điện, tắt máy), chạy lại bằng `--resume <RUN_DIR>` với **đúng thư mục cũ** để bỏ qua kịch bản đã xong. Đừng bấm lại lệnh gốc, vì nó tạo thư mục mới và chạy lại từ đầu. Không chạy hai lệnh cùng ghi một thư mục.
