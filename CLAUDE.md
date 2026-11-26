@@ -29,7 +29,7 @@ Project môn Tính toán tiến hóa.
 - Báo cáo như bài báo bao gồm: Abstract, Introduction, Related Work, Proposed Method, Experiment Results, Discussion, Conclusion.
 
 ## 3. Hướng đã chọn
-- **Pha 2:** Tối ưu động/online (chính) + constraint repair (công cụ bên trong). Đa mục tiêu (cost vs churn, NSGA-II) chỉ làm nếu còn thời gian.
+- **Pha 2:** Tối ưu động/online (chính) + constraint repair (công cụ bên trong). Đa mục tiêu (cost vs churn, NSGA-II) đã bỏ (`docs/project/DECISION_LOG.md` mục 29, 2026-11-07).
 - **Câu hỏi:** Xuất phát từ lời giải cũ, sửa chỗ hỏng rồi để GA cải thiện (WIR-GA) có nhanh hơn, gap nhỏ, ít churn hơn giải lại từ đầu không?
 - **Mạng UAV:** Mỗi nút là một UAV, độ dài link = khoảng cách haversine, thu để hai nút xa nhất cách 10 km (không dùng tọa độ phẳng); cost cạnh $\propto$ bình phương khoảng cách; capacity = 1 module SNDlib.
 - **Sự kiện (có seed):** 10 sự kiện/kịch bản, trộn 3 loại (đứt cạnh chở nhiều luồng; giảm 1–3 cạnh còn 40–80%; xóa 1 UAV ngẫu nhiên), 3 mức nhẹ/vừa/nặng.

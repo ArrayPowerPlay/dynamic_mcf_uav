@@ -1,6 +1,6 @@
 # Mô hình UAV: từ dữ liệu sạch đến mạng UAV
 
-Tài liệu này mô tả cách biến dữ liệu mạng đã làm sạch thành một instance của bài toán trong `README.md`: ánh xạ khái niệm, chi phí, dung lượng và mức tải $\rho$. Việc làm sạch, lọc và chọn mạng nằm ở `DATA_PREPARATION.md`; cách tính độ dài link ở `PROJECTION.md`. Giá trị các siêu tham số nằm ở `docs/methods/HYPERPARAMETERS.md`.
+Tài liệu này mô tả cách biến dữ liệu mạng đã làm sạch thành một instance của bài toán trong `README.md` ở thư mục gốc: ánh xạ khái niệm, chi phí, dung lượng và mức tải $\rho$. Việc làm sạch, lọc và chọn mạng nằm ở `DATA_PREPARATION.md`; cách tính độ dài link ở `PROJECTION.md`. Giá trị các siêu tham số nằm ở `docs/methods/HYPERPARAMETERS.md`.
 
 **Nhãn trạng thái:** **[Đang chạy]** có trong code; **[Đã chốt]** đã đồng ý, chưa cài đặt; **[Đề xuất]** chưa được duyệt; **[Mở]** chưa quyết.
 
@@ -15,7 +15,7 @@ Tài liệu này mô tả cách biến dữ liệu mạng đã làm sạch thàn
 | Demand $(s,t,d)$ | Một luồng dữ liệu từ nguồn $s_k$ tới đích $t_k$ với lưu lượng $d_k$; đi trọn trên một đường đơn |
 | Không có dữ liệu pin | Không mô phỏng pin; "UAV hết pin" là một sự kiện tự ngắt |
 
-## 2. Hình học và chi phí — [Đang chạy] cho SNDlib, [Đã chốt] cho REPETITA
+## 2. Hình học và chi phí — [Đang chạy] cho cả SNDlib và REPETITA
 
 - **Độ dài link (đổi ngày 2026-11-07):** haversine, tức khoảng cách đường chim bay trên mặt cầu giữa hai nút, nhân mọi độ dài với một hệ số chung sao cho hai nút xa nhau nhất cách nhau đúng `area_km` = 10 km (hàm `link_lengths_km`). **Không còn tọa độ phẳng** (`Network.coords` đã bỏ). Cách tính từng bước và lý do nằm ở `PROJECTION.md`. Trước đó: equirectangular, rồi azimuthal equidistant (2026-10-26 đến 2026-11-07).
 - $c_e = \kappa \cdot L_e^2$ với $L_e$ là độ dài đã thu của link, `cost_scale` $\kappa=1$, cộng `cost_epsilon` (`DATA_PREPARATION.md` mục 3, R4-a).
@@ -29,11 +29,11 @@ Tài liệu này mô tả cách biến dữ liệu mạng đã làm sạch thàn
 
 - **SNDlib — [Đang chạy]:** Lấy dung lượng của module đầu tiên trong danh sách module (nếu link không có module thì lấy dung lượng lắp sẵn); link song song được gộp và **cộng** dung lượng.
 - **SNDlib — [Chốt 2026-11-05, D6a]:** Chỉ dùng module đầu tiên; dung lượng lắp sẵn và các module khác bỏ qua (trừ khi link không có module). **[Chốt 2026-11-05, D6b]** Không áp giới hạn số chặng của SNDlib (3 file); lý do ở `DECISION_LOG.md` mục 18, hạn chế L7 ở `LIMITATIONS.md`.
-- **REPETITA — [Đã chốt]:** Dung lượng một chiều (`bw`) làm dung lượng chung của link vô hướng.
+- **REPETITA — [Đang chạy]:** Dung lượng một chiều (`bw`) làm dung lượng chung của link vô hướng.
 
 ## 4. Lưu lượng
 
-**[Đang chạy]** (SNDlib): `rho` trong `configs/uav.yaml` (mặc định $0{,}4$): mọi lưu lượng được nhân với $s = \rho / z^\star_0$ để mức đầy nhỏ nhất của link đông nhất ($z^\star$, LP cho phép tách luồng, `min_max_utilization`) đúng bằng $\rho$. Các luồng giữ đúng tỉ lệ của dữ liệu gốc (mục 5). REPETITA dùng cùng cách khi có loader.
+**[Đang chạy]** (SNDlib và REPETITA): `rho` trong `configs/uav.yaml` (mặc định $0{,}4$): mọi lưu lượng được nhân với $s = \rho / z^\star_0$ để mức đầy nhỏ nhất của link đông nhất ($z^\star$, LP cho phép tách luồng, `min_max_utilization`) đúng bằng $\rho$. Các luồng giữ đúng tỉ lệ của dữ liệu gốc (mục 5). REPETITA dùng cùng cách (loader đã cài 2026-11-05).
 
 ## 5. Hiệu chuẩn lưu lượng: $\rho$ — [Đã chốt]
 

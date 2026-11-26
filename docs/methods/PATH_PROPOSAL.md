@@ -2,7 +2,7 @@
 
 **Trạng thái:** **Đã chốt 2026-11-17 làm tập đường chính** (D37, `DECISION_LOG.md` mục 52, 53): thay Yen thuần của D2; `lp_paths: false` giữ lại làm biến thể Yen thuần để so sánh. **Đã cài 2026-11-17** (I27, `DECISION_LOG.md` mục 54) và đã kiểm tra hợp lý (V16, `scripts/check_lp_paths.py`). Phương pháp chính thức: `PATH_REPRESENTATION.md` mục 9; file này giữ lập luận, độ phức tạp, danh sách code và kế hoạch đo (mục 8 nay là kiểm tra hợp lý sau khi cài, không còn là điều kiện quyết định). Đề xuất gốc viết ngày 2026-11-10 (thành viên 1).
 
-**Ban đầu đề xuất này chỉ thêm một biến thể (mặc định tắt); từ 2026-11-17 nó là tập chính. D2 (Yen $K=10$ + đường cũ cho thuật toán dùng lời giải cũ, D32; `docs/methods/PATH_REPRESENTATION.md`) vẫn là tập đường của thí nghiệm chính cho tới khi có số đo và bạn quyết định khác.
+Ban đầu đề xuất này chỉ thêm một biến thể (mặc định tắt, mục 52); từ 2026-11-17 (mục 53) nó là tập chính, nên thí nghiệm chính **không** còn dùng D2 thuần (Yen $K=10$ + đường cũ cho thuật toán dùng lời giải cũ, D32). Các mục 1–8 và 10 dưới đây giữ lời văn của đề xuất gốc: "tập hiện tại" $\Pi_k$ nghĩa là tập D2 trước D37.
 
 ## 1. Tóm tắt
 
@@ -72,7 +72,7 @@ lặp khi còn đích t với r(t) > tol:
 
 **(T2) LP biểu diễn được.** Phân rã ở mục 4.2 cho một nghiệm theo đường dùng toàn đường trong $\Pi^{+}$ với cùng chi phí, cùng tải, cùng lượng bỏ như nghiệm LP. Vì vậy LP tách luồng **giới hạn trên $\Pi^{+}$** có cùng giá trị với cận dưới LP. Hệ quả: gap MILP($\Pi^{+}$) so với LP chỉ còn do ràng buộc không tách luồng (và do time limit nếu MILP không giải xong). Với tập D2 hiện tại thì không có tính chất này.
 
-**(T3) Thứ tự chi phí được giữ.** Một đường đơn không nằm trong $\mathrm{Yen}_{10}(k)$ có chi phí $\ge$ đường thứ 10 của Yen (Yen trả đúng 10 đường đơn rẻ nhất). Nên nối phần LP (đã xếp theo chi phí) sau phần Yen thì cả danh sách vẫn xếp theo chi phí tăng dần (trừ đường cũ ở cuối và các ca hòa chi phí). Điều này quan trọng vì GA bốc chỉ số theo phân phối hình học (`cheap_bias`, `src/algorithms/ga_scratch.py:40`), ngầm coi chỉ số nhỏ là đường rẻ. Khi luồng có ít hơn 10 đường Yen (Yen đã liệt kê hết đường đơn) thì phần LP chắc chắn rỗng.
+**(T3) Thứ tự chi phí được giữ.** Một đường đơn không nằm trong $\mathrm{Yen}_{10}(k)$ có chi phí $\ge$ đường thứ 10 của Yen (Yen trả đúng 10 đường đơn rẻ nhất). Nên nối phần LP (đã xếp theo chi phí) sau phần Yen thì cả danh sách vẫn xếp theo chi phí tăng dần (trừ đường cũ ở cuối và các ca hòa chi phí). Điều này quan trọng vì GA bốc chỉ số theo phân phối hình học (`cheap_bias`, hàm `random_genes` trong `src/algorithms/ga_base.py`), ngầm coi chỉ số nhỏ là đường rẻ. Khi luồng có ít hơn 10 đường Yen (Yen đã liệt kê hết đường đơn) thì phần LP chắc chắn rỗng.
 
 **(T4) Không phụ thuộc thuật toán.** LP chỉ phụ thuộc mạng và luồng; không nhận tên thuật toán, ngân sách hay seed. Quy tắc "mọi thuật toán chọn trong cùng một tập" (D2) và lưu ý về phụ thuộc gián tiếp qua đường cũ (`PATH_REPRESENTATION.md` mục 4) giữ nguyên.
 
@@ -100,7 +100,7 @@ Phần thêm (LP + phân rã) dự kiến nhỏ hơn nhiều so với Yen ở m�
 | `src/core/lp.py` | Hàm/trường mới trả luồng theo cung của từng nguồn và lượng bỏ của từng cặp. `solve_lp_bound` giữ nguyên giá trị cũ |
 | `src/core/lp_paths.py` (mới) | `decompose_flows`, `lp_path_decomposition(network, flows, min_flow) -> {(src, dst): paths}` theo mục 4.2, `build_lp_paths` (giải LP + phân rã, có thời gian), `path_lp_objective` (LP theo đường trên một tập, kiểm tra T2). Bản cài khác mục này ở một điểm: phần LP thêm bằng hàm riêng `add_lp_paths`, để runner giải LP một lần mỗi sự kiện và dùng chung cho mọi thuật toán |
 | `src/core/candidates.py` | `build_candidates(..., lp_paths=None)`: chèn phần LP giữa phần Yen và đường cũ. `CandidateSet` thêm `n_lp` (số đường LP thêm vào) và thời gian riêng của phần LP. `add_old_paths` không đổi (vẫn kiểm tra trùng với cả danh sách) |
-| `configs/candidates.yaml` | `lp_paths: true` (mặc định bật từ D37; `false` = D2 cũ), `lp_min_flow: 0.0` (tỉ lệ tối thiểu của $d_k$ một đường LP phải chở mới được lấy; 0 = lấy hết, để giữ tính chất T2) |
+| `configs/candidates.yaml` | `lp_paths: true` (mặc định bật từ D37; `false` = D2 cũ), `lp_min_flow: 0.0` (tỉ lệ tối thiểu của lượng LP giao cho cặp (nguồn, đích) mà một đường LP phải chở mới được lấy; 0 = lấy hết, để giữ tính chất T2) |
 | `tests/test_lp_paths.py` (mới) | (1) phân rã khôi phục đúng tải từng cạnh và lượng giao từng cặp; (2) chi phí phân rã = chi phí LP; (3) có chu trình chi phí 0 thì bị khử, đường ra là đường đơn; (4) tất định; (5) thứ tự chi phí của $\Pi^{+}$ (T3); (6) `lp_paths: false` cho đúng tập D2 cũ từng bit; (7) LP theo đường trên $\Pi^{+}$ bằng cận dưới LP (T2) trên vài mạng nhỏ |
 
 Không sửa: `evaluate`, các thuật toán trong `src/algorithms/`, bộ sinh sự kiện, file kịch bản.
@@ -116,7 +116,7 @@ Không sửa: `evaluate`, các thuật toán trong `src/algorithms/`, bộ sinh 
 - thời gian LP + phân rã so với thời gian Yen;
 - kiểm tra T2 bằng số (LP theo đường trên $\Pi^{+}$ = cận dưới LP).
 
-**Bước 2. So sánh thuật toán.** Cùng các kịch bản đó, chạy MILP, B1, B2, B3 trên $\Pi$ và trên $\Pi^{+}$. Đo: objective, gap so với LP, số luồng bị bỏ, overload, churn, runtime (`docs/EVAL_METHODS.md`).
+**Bước 2. So sánh thuật toán.** Cùng các kịch bản đó, chạy MILP, B1, B2, B3 trên $\Pi$ và trên $\Pi^{+}$. Đo: objective, gap so với LP, số luồng bị bỏ, overload, churn, runtime (`docs/evaluation/EVAL_METHODS.md`).
 
 **Tiêu chí để cân nhắc nâng $\Pi^{+}$ thành tập chính** (gợi ý, bạn chốt):
 - gap MILP hoặc số luồng bị bỏ giảm rõ ở mạng chật;
@@ -136,7 +136,7 @@ Nếu không đạt thì giữ D2 và dùng kết quả làm phân tích độ n
 | Hệ thống thật phải trả thêm thời gian giải LP mỗi sự kiện | Thấp | Ghi cột `lp_path_time` riêng; báo cáo cả hai |
 | Ràng buộc gộp theo nguồn của LP làm việc gán đường cho từng cặp phụ thuộc thứ tự phân rã | Thấp | Mọi phân rã đều hợp lệ (T2 vẫn đúng); thứ tự cố định nên tất định |
 
-## 10. Cần bạn chốt
+## 10. Cần bạn chốt (đã xong: D37 chốt ở `DECISION_LOG.md` mục 52, 53; bước 1 đo ở mục 54 (V16) với `lp_min_flow = 0`; danh sách dưới đây giữ làm lịch sử)
 
 1. Có làm đề xuất này không, và làm ở mức nào: (a) chỉ bước 1 thống kê; (b) bước 1 + 2; (c) để sau.
 2. Vị trí trong báo cáo: biến thể của thí nghiệm độ nhạy/ablation (gợi ý), hay ứng viên thay tập chính.

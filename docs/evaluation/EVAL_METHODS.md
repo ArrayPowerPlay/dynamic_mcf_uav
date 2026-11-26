@@ -47,9 +47,9 @@ Báo cáo: **Mean Gap** (trung bình qua sự kiện rồi qua seed). Gap không
 - **Tỉ lệ đạt (%)**: phần trăm lượt đo có $T_{\text{feas}}$ không vượt quá giới hạn thời gian $T_{\max}$ của một lần gọi `solve()`. $T_{\max} = 30$ giây (`time_limit` trong `configs/experiments.yaml`, dùng chung cho mọi thuật toán). Hết $T_{\max}$ mà chưa có lời giải khả thi đầy đủ thì lượt đó ghi `NR`.
 - **Median $T_{\text{feas}}$ (giây)**: trung vị trên các lượt đạt.
 
-Phụ: $T_{1\%}$ là thời gian từ lúc gọi thuật toán đến khi **lần đầu** có lời giải khả thi đầy đủ với Gap $\le 1\%$ (Gap tính theo mục 1). Nếu $T_{\text{feas}}$ trả lời "bao lâu có lời giải *dùng được*" thì $T_{1\%}$ trả lời "bao lâu có lời giải *gần tối ưu*".
+Phụ: $T_{1\%}$ là thời gian từ lúc gọi thuật toán đến khi **lần đầu** có lời giải khả thi đầy đủ với **mục tiêu** $\le 1{,}01 \times LB$ (chốt 2026-11-26, theo code: mục tiêu có cả $\lambda \cdot$ churn, nên chặt hơn Gap ở mục 1, vốn không có phần phạt churn; xem `LIMITATIONS.md` E17). Nếu $T_{\text{feas}}$ trả lời "bao lâu có lời giải *dùng được*" thì $T_{1\%}$ trả lời "bao lâu có lời giải *gần tối ưu*".
 
-> Ví dụ: $LB_t = 100$. Thuật toán ghi lại quá trình: ở giây 0,2 có lời giải khả thi với $F = 130$ (Gap 30%); giây 1,5 có $F = 108$ (Gap 8%); giây 6 có $F = 100{,}8$ (Gap 0,8%). Khi đó $T_{\text{feas}} = 0{,}2$ s còn $T_{1\%} = 6$ s. Thuật toán sửa cục bộ có thể có $T_{\text{feas}}$ rất nhỏ nhưng không bao giờ xuống Gap 1% (ghi `NR`); GA thì chậm hơn lúc đầu nhưng tiếp tục cải thiện nên có thể đạt 1%.
+> Ví dụ: $LB_t = 100$. Thuật toán ghi lại quá trình: ở giây 0,2 có lời giải khả thi với mục tiêu $F = 130$ ($F/LB = 1{,}30$); giây 1,5 có $F = 108$; giây 6 có $F = 100{,}8$ ($F/LB = 1{,}008 \le 1{,}01$). Ở đây $F$ đã gồm phần phạt churn; để đơn giản ví dụ giả sử $\lambda = 0$. Khi đó $T_{\text{feas}} = 0{,}2$ s còn $T_{1\%} = 6$ s. Thuật toán sửa cục bộ có thể có $T_{\text{feas}}$ rất nhỏ nhưng không bao giờ xuống Gap 1% (ghi `NR`); GA thì chậm hơn lúc đầu nhưng tiếp tục cải thiện nên có thể đạt 1%.
 
 Quy ước: $T_{1\%}$ cũng dùng giới hạn $T_{\max}$ và cũng ghi `NR` khi không đạt; báo cáo kèm tỉ lệ đạt riêng của nó. $T_{1\%}$ phải đọc ra từ quá trình cải thiện dần nên **chỉ báo cáo cho thuật toán *anytime*** (GA, sửa rồi leo đồi). **Không** dùng cho MILP: MILP của dự án chỉ trả kết quả lúc dừng (`scipy.optimize.milp` không có callback), nên thời gian giải xong chỉ là cận trên của $T_{1\%}$ thật và so với GA sẽ bất công. Với MILP chỉ so $T_{\text{feas}}$ và Gap cuối trong cùng $T_{\max}$.
 
@@ -205,7 +205,7 @@ Phải xem cùng FFR và `NR`: thuật toán chạy nhanh ở $K$ lớn nhưng t
 
 **Câu hỏi:** đổi một tham số của bài toán thì kết quả thay đổi nhiều hay ít?
 
-**Cách làm: One-Factor-at-a-Time (OFAT).** Giữ mọi tham số ở mức chính, mỗi lần chỉ đổi **một** tham số, chạy lại trên cùng bộ seed. Chạy trên **tập độ nhạy** (11 mạng, 10 seed), ở mức sự kiện "vừa" (đề xuất, chưa chốt: lý do ở mục "Vì sao chỉ mức vừa" bên dưới). Tập này tách khỏi tập chỉnh, nên các tham số được phân tích chưa từng được chọn trên chính các mạng này.
+**Cách làm: One-Factor-at-a-Time (OFAT).** Giữ mọi tham số ở mức chính, mỗi lần chỉ đổi **một** tham số, chạy lại trên cùng bộ seed. Chạy trên **tập độ nhạy** (11 mạng, 10 seed), ở mức sự kiện "vừa" (chốt 2026-11-26: lý do ở mục "Vì sao chỉ mức vừa" bên dưới). Tập này tách khỏi tập chỉnh, nên các tham số được phân tích chưa từng được chọn trên chính các mạng này.
 
 | Tham số | Mức chính | Các mức quét |
 |---|---|---|
@@ -221,7 +221,7 @@ Hệ số phạt bỏ luồng $M$ được chốt cố định bằng $10$ ở m
 
 **Thuật toán chạy ở độ nhạy (chốt 2026-11-26).** Năm thuật toán: WIR-GA, B3 (`ga_scratch`), B5 (`repair_ls`), B2 (`repair`), B4 (`milp_old`); cấu hình ở `configs/sensitivity.yaml`. **Không chạy B1 (`greedy`) và MILP giải từ đầu.** B1 chỉ là mốc tham chiếu rất đơn giản, không phải phương pháp cần xem độ nhạy. MILP từ đầu quá chậm cho 8 biến thể × 11 mạng × 10 seed (cận trên ngân sách của 5 thuật toán đã khoảng 293 giờ CPU, `DECISION_LOG.md` mục 62).
 
-**Vì sao chỉ mức sự kiện vừa (đề xuất).**
+**Vì sao chỉ mức sự kiện vừa (chốt 2026-11-26).**
 
 - Chạy cả ba mức nghĩa là tốn gấp ba số lần chạy, mà độ nhạy đã có nhiều biến thể (ρ, λ, `k_paths`).
 - Giữ mức sự kiện cố định thì mỗi lần chỉ có đúng một thứ thay đổi, đúng tinh thần OFAT.

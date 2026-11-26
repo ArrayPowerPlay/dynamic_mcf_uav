@@ -20,4 +20,5 @@
 | `events/` | `EVENTS.md`, `EVENTS_GENERATION.md` | Các loại sự kiện và cách sinh kịch bản |
 | `guide/` | `ALGORITHM_GUIDE.md` | Hướng dẫn viết và chạy một thuật toán (cho người cài baseline) |
 | | `DATA_LAYOUT.md` | Cấu trúc file kịch bản (`data/scenarios/`) và file kết quả (`results/`), ý nghĩa từng cột |
+| | `RUN_NOTES.md` | Lưu ý cho thành viên khi chạy thí nghiệm trên 5 máy (seed của từng máy, lệnh chạy, `--resume`, không ghi đè) |
 | `references/` | PDF | Paper tham khảo |
