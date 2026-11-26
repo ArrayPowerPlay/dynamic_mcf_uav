@@ -15,7 +15,7 @@ suffixed with the analysis timestamp (nothing is overwritten). <run> is the anal
 one, otherwise a new folder results/<experiment>/<name>_<timestamp>/ holding analysis_meta.yaml (the list of
 merged runs) and summary/; it has no run_meta.yaml, so later merges skip it.
 
-Coverage problems (missing, incomplete, duplicate, extra, bad Gap) are always written to coverage_<ts>.csv.
+Coverage problems (missing, incomplete, duplicate, extra, bad Gap, bad dropped volume) are always written to coverage_<ts>.csv.
 Tests need complete data (STATISTICAL_TESTING_PLAN.md section 2): with problems other than 'extra' the script
 stops unless --partial, which keeps, per network, only the scenarios every compared algorithm has.
 """
@@ -37,7 +37,7 @@ from src.experiments import aggregate as ag
 from src.experiments import plots, report
 from src.experiments.run import git_commit
 
-BLOCKING = ("missing", "incomplete", "duplicate", "bad_gap")
+BLOCKING = ("missing", "incomplete", "duplicate", "bad_gap", "bad_volume")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -87,10 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     res = ag.load_results(exp_dir, args.runs)
     if len(set(res.time_limit.values())) > 1:
         raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
-    rows = ag.with_metrics(res, cfg["anytime"])
+    rows = ag.with_metrics(res, cfg["anytime"], ag.VolumeInfo.from_configs(float(ecfg.get("rho", 0.4))))
     ev_cfg = load_config("configs/events.yaml")
     variants = sorted({r.get("variant") or "" for r in rows})
-    problems = list(res.problems) + ag.bad_gaps([r for r in rows if r["algorithm"] in algorithms])
+    in_scope = [r for r in rows if r["algorithm"] in algorithms]
+    problems = list(res.problems) + ag.bad_gaps(in_scope) + ag.bad_volumes(in_scope)
     for v in variants:
         rho = float(ecfg.get("rho", 0.4))
         vp = next((r["variant_params"] for r in rows if (r.get("variant") or "") == v and r["variant_params"]), "")

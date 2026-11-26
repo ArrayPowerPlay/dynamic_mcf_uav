@@ -1,7 +1,7 @@
 """Summary tables of an experiment (descriptive, tests, sensitivity) built from aggregate.py rows.
 
 Descriptive (EVAL_METHODS.md sections 1-4, 7): over event rows, per algorithm and optionally per severity or event
-kind; Mean Gap, SD and P90 of Gap, churn rate, FFR, FR, dropped share, reach rate and median t_feas over reached
+kind; Mean Gap, SD and P90 of Gap, churn rate, FFR, FR, dropped volume and flows, reach rate and median t_feas over reached
 events, mean runtime, t_1pct reach rate and median (anytime algorithms only).
 Tests (STATISTICAL_TESTING_PLAN.md): one Friedman + Wilcoxon/Holm family per tested metric, on Y[b, a].
 Sensitivity (EVAL_METHODS.md section 6): per variant and algorithm, mean over networks of each metric and its
@@ -57,7 +57,8 @@ def descriptive(rows: list[dict[str, Any]], by: Iterable[str] = ()) -> list[dict
             "p90_gap": _q(gaps, 0.9),
             "churn_rate": _mean([r["churn_rate"] for r in rs]),
             "ffr": _mean([r["ffr"] for r in rs]), "fr": _mean([r["fr"] for r in rs]),
-            "dropped": _mean([r["dropped"] for r in rs]),
+            "dropped_vol": _mean([r["dropped_vol"] for r in rs]),
+            "dropped_flows": _mean([r["dropped_flows"] for r in rs]),
             "reach_rate": _mean([r["reached"] for r in rs]),
             "median_t_feas": float(np.median(reached_t)) if reached_t else math.nan,
             "mean_t_feas_cap": _mean([r["t_feas_cap"] for r in rs]),
