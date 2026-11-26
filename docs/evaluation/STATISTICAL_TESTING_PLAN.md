@@ -229,7 +229,7 @@ Quy tắc viết kết luận:
 
 - [ ] Khóa danh sách mạng test, baseline đăng ký, và **3 nhóm giả thuyết Holm** (Gap, churn, `T_feas` chặn 30 giây).
 - [ ] Chạy thử nhỏ để kiểm tra `T_feas` chặn còn phân biệt được các thuật toán (không quá nhiều lượt tức thời hoặc chạm trần); kiểm tra trace `T_feas` của GA và leo đồi.
-- [ ] Khóa $\alpha$, quy tắc cổng Friedman, dung sai ties, số lần hoán vị/bootstrap, seed, phiên bản SciPy. (Giá trị đã ghi ở `configs/stats.yaml` ngày 2026-11-26 theo đúng kế hoạch này; dung sai ties 1e-9 và seed 0 do người cài chọn; phiên bản SciPy khóa trong `uv.lock`. Chờ nhóm xác nhận.)
+- [ ] Khóa $\alpha$, quy tắc cổng Friedman, dung sai ties, số lần hoán vị/bootstrap, seed, phiên bản SciPy. (Giá trị đã ghi ở `configs/stats.yaml` ngày 2026-11-26 theo đúng kế hoạch này; dung sai ties 1e-9 và seed 0 do người cài chọn, **đã được xác nhận 2026-11-26**; phiên bản SciPy khóa trong `uv.lock`.)
 - [ ] Bảng $Y[b,a]$ đầy đủ, không ô trống, ghép đúng theo ID.
 - [ ] Kiểm tra LB hữu hạn và dương; Gap âm bất thường phải được điều tra, không tự cắt về 0.
 - [ ] Lưu cấu hình và thiết kế trước khi xem kết quả test; không dừng thu dữ liệu vì p vừa xuống dưới 0.05.
