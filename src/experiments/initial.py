@@ -19,9 +19,8 @@ from ..algorithms.base import get_algorithm
 from ..core.candidates import build_candidates, lp_paths_enabled
 from ..core.evaluate import EvalParams, default_params, evaluate
 from ..core.network import Demand, Network, Solution
-from ..core.uav import UavConfig, build_instance
 from ..core.utils import ROOT
-from .instances import list_instances
+from .instances import build_named_instance
 
 
 def initial_folder(rho: float, k_paths: int = 10, lp_paths: bool | None = None) -> str:
@@ -93,8 +92,15 @@ def compute_initial(network: Network, demands: list[Demand], initial_algo: str =
                     time_limit: float | None = 60.0, params: EvalParams | None = None,
                     k_paths: int = 10, seed: int = 0, dataset: str = "",
                     instance: str = "", rho: float = 0.4,
-                    lp_paths: bool | None = None) -> tuple[Solution, dict[str, Any]]:
-    """Compute the starting solution S_0 on G_0 using `initial_algo`, choosing from the Yen (∪ LP) set."""
+                    lp_paths: bool | None = None,
+                    fallback_algo: str | None = None) -> tuple[Solution, dict[str, Any]]:
+    """Compute the starting solution S_0 on G_0 using `initial_algo`, choosing from the Yen (∪ LP) set.
+
+    With `fallback_algo` (scalability levels, EVAL_METHODS.md section 5): if `initial_algo` leaves a flow dropped
+    or the solution infeasible within `time_limit`, S_0 is the fallback's solution on the same candidate set
+    (no time limit: B1 is one greedy pass). The meta then names the fallback in `algorithm` and records what
+    the first algorithm reached (`fallback_from`, `first_*`), so a report can say which level used which.
+    """
     if params is None:
         params = default_params(network, demands)
     lp_paths = lp_paths_enabled(lp_paths)
@@ -102,7 +108,15 @@ def compute_initial(network: Network, demands: list[Demand], initial_algo: str =
     algo = get_algorithm(initial_algo, seed=seed)
     res = algo.solve(network, demands, None, time_limit, params, cset)
     ev = evaluate(network, demands, res.solution, None, params)
+    first: dict[str, Any] = {}
+    if fallback_algo and not (ev.feasible and ev.n_dropped == 0):
+        first = {"fallback_from": initial_algo, "first_status": res.status, "first_objective": float(ev.objective),
+                 "first_feasible": bool(ev.feasible), "first_n_dropped": int(ev.n_dropped)}
+        initial_algo = fallback_algo
+        res = get_algorithm(fallback_algo, seed=seed).solve(network, demands, None, None, params, cset)
+        ev = evaluate(network, demands, res.solution, None, params)
     meta = {
+        **first,
         "dataset": dataset,
         "instance": instance,
         "rho": float(rho),
@@ -143,8 +157,7 @@ def get_or_compute_initial(
     if path.exists() and not force:
         return load_initial(path, expected_rho=rho, expected_k_paths=k_paths, expected_lp_paths=lp_paths)
 
-    raw = list_instances(dataset)[instance]()
-    net, dem = build_instance(raw, UavConfig.from_dict(uav_cfg), instance_seed)
+    net, dem = build_named_instance(dataset, instance, uav_cfg, instance_seed)
     penalty_factor = ev_cfg.get("penalty_factor", 10.0) if ev_cfg else 10.0
     params = default_params(net, dem, factor=penalty_factor)
     sol, meta = compute_initial(

@@ -160,7 +160,7 @@ Chạy: `uv run pytest`.
 | Chọn mạng REPETITA | Loader đã viết; D20b đã chốt (25 / 30 / 10) và `select_repetita.py` đã chạy đầy đủ, ghi 65 mạng vào `SELECTION.json`. Đã dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
 | Kịch bản cho REPETITA | `SELECTION.json` đã có (65 mạng); chưa sinh file kịch bản (`make_scenarios.py --dataset topology_zoo --n-seeds 20`) |
 | Cài các baseline trên lớp `Algorithm` | Xong cả B1–B5 và WIR-GA (B5 ngày 2026-11-23, `DECISION_LOG.md` mục 57). Còn: chạy thí nghiệm chính. |
-| Kịch bản ρ = 0,6 và 0,8 (tập độ nhạy), kịch bản scalability (các mức K lồng nhau của `brain`) | ρ = 0,6 / 0,8: có script `make_scenarios.py --rho`; scalability: chưa có code sinh |
+| Kịch bản ρ = 0,6 và 0,8 (tập độ nhạy), kịch bản scalability (các mức K lồng nhau của `brain`) | ρ = 0,6 / 0,8: có script `make_scenarios.py --rho`; scalability: **đã sinh 2026-11-26** (`make_scenarios.py --scalability`, `DECISION_LOG.md` mục 62) |
 | Cấu hình output cho tuning / sensitivity / scalability | **Đã cài 2026-11-15** (`DATA_LAYOUT.md` B.5): `results/<thí nghiệm>/<run>/[<biến thể>/]<dataset>/<instance>/<mức>_seed<k>.csv`, `run_meta.yaml`, cột `experiment`, `variant`, `variant_params`, `lam`, `cbar`. `--resume` đã cài 2026-11-17 (`DATA_LAYOUT.md` B.1b). Tuning GA: `scripts/tune_ga.py` + `src/experiments/tuning.py` + `configs/tuning.yaml` |
 | Thống kê, vẽ hình (`src/experiments/`) | `instances.py` và `run.py` đã có; kiểm định thống kê, bảng tổng hợp và hình chưa làm |
 

@@ -13,7 +13,11 @@ LISTED_SPLITS = ("tuning", "sensitivity", "excluded")  # splits named explicitly
 
 
 def split_of(dataset: str, instance: str, split_file: str = "configs/network_split.yaml") -> str:
-    """Return the split of one instance. Raises ValueError if it is listed in more than one split."""
+    """Return the split of one instance. Raises ValueError if it is listed in more than one split.
+
+    A scalability level `<network>@K<k>` (instances.py) is split like its network: brain@K1000 is `excluded`.
+    """
+    instance = instance.partition("@K")[0]
     cfg = load_config(split_file)
     hits = [sp for sp in LISTED_SPLITS if instance in (cfg.get(sp) or {}).get(dataset, [])]
     if len(hits) > 1:

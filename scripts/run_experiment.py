@@ -4,6 +4,8 @@ Usage: python scripts/run_experiment.py --dataset sndlib --instances abilene --s
        --n-seeds 20 [--first-seed 0] [--name main]
        (or --split tuning|sensitivity|test instead of --instances, see configs/network_split.yaml)
        [--experiment main|scalability] [--lam-mult M]
+       Scalability: --experiment scalability --dataset sndlib [--instances brain@K1000 ...]; the default instances are
+       the levels of configs/scalability.yaml (brain@K1000 ... brain@K14311) and the default severity is its `medium`.
        Team runs: --machine m (1..5) instead of --n-seeds/--first-seed. Machine m takes its own block of seeds for the
        chosen --experiment (configs/machines.yaml; main: 4 seeds each, 0-3 ... 16-19), the same for every network and
        algorithm, so the five machines never overlap and their CSVs merge into the full 20 seeds.
@@ -26,7 +28,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.core.utils import load_config
-from src.experiments.instances import list_instances, split_instance_names
+from src.experiments.instances import (
+    list_instances,
+    scalability_names,
+    split_instance_names,
+)
 from src.experiments.machines import machine_seeds
 from src.experiments.run import run_experiment
 
@@ -60,11 +66,16 @@ def main() -> None:
         ap.error("--name and --resume are mutually exclusive (resume keeps the folder's name)")
     if args.resume and not Path(args.resume).is_dir():
         ap.error(f"--resume: {args.resume} is not a folder")
+    scal = load_config("configs/scalability.yaml") if args.experiment == "scalability" else None
+    if scal and args.dataset != scal["dataset"]:
+        ap.error(f"the scalability experiment runs on {scal['dataset']} (configs/scalability.yaml)")
     if args.split:
         instances = split_instance_names(args.dataset, args.split)
+    elif args.instances:
+        instances = args.instances
     else:
-        instances = args.instances or list(list_instances(args.dataset))
-    severities = args.severities or list(load_config("configs/events.yaml")["severities"])
+        instances = scalability_names(scal) if scal else list(list_instances(args.dataset))
+    severities = args.severities or ([scal["severity"]] if scal else list(load_config("configs/events.yaml")["severities"]))
     if args.machine is not None:
         if args.n_seeds is not None or args.first_seed is not None:
             ap.error("--machine chooses the seed block itself: do not combine it with --n-seeds or --first-seed")

@@ -59,12 +59,11 @@ from ..core.candidates import (
 from ..core.evaluate import EvalParams, evaluate
 from ..core.lp_paths import build_lp_paths
 from ..core.network import Demand, Network, Solution
-from ..core.uav import UavConfig, build_instance
 from ..core.utils import ROOT, load_config
 from ..events.generator import replay
 from ..events.store import load_scenario, scenario_path
 from .initial import compute_initial, initial_path, load_initial, save_initial
-from .instances import list_instances
+from .instances import build_named_instance, parse_level
 from .lam import compute_lambda
 
 FIELDS = ["experiment", "variant", "variant_params", "dataset", "instance", "severity", "seed", "t", "event_kind",
@@ -109,11 +108,22 @@ def check_variant_matches_settings(cfg: dict, variant_params: dict) -> None:
                          f"(label, applied): {wrong}")
 
 
+def check_level_initial(dataset: str, instances: Iterable[str], cfg: dict) -> None:
+    """Scalability levels need their stored S_0 (built once, shared); refuse before a run folder is created."""
+    eff, use_lp = effective_settings(cfg), lp_paths_enabled(cfg.get("lp_paths"))
+    missing = [str(p) for inst in instances if parse_level(inst)
+               for p in [initial_path(dataset, inst, eff["rho"], k_paths=int(eff["k_paths"]),
+                                      initial_dir=cfg.get("initial_dir"), lp_paths=use_lp)] if not p.exists()]
+    if missing:
+        raise FileNotFoundError(f"S_0 of scalability level not found: {', '.join(missing)}; build it once with "
+                                "scripts/make_initial_solutions.py --scalability and share the file "
+                                "(every machine needs the same S_0)")
+
+
 def build_scenario_instance(dataset: str, instance: str, uav_cfg: dict, instance_seed: int
                             ) -> tuple[Network, list[Demand]]:
-    """Rebuild the G_0 network and demands of `instance` exactly as make_scenarios.py did."""
-    raw = list_instances(dataset)[instance]()
-    return build_instance(raw, UavConfig.from_dict(uav_cfg), instance_seed)
+    """Rebuild the G_0 network and demands of `instance` (a network or a scalability level) as make_scenarios.py did."""
+    return build_named_instance(dataset, instance, uav_cfg, instance_seed)
 
 
 def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dict, ev_cfg: dict,
@@ -148,6 +158,10 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
             sol, _ = load_initial(s0_path, expected_demands=len(dem), expected_rho=rho, expected_k_paths=k_paths,
                                   expected_lp_paths=use_lp)
             initial[instance] = sol
+        elif parse_level(instance):
+            raise FileNotFoundError(  # shared, built once with a wide MILP limit and a B1 fallback
+                f"S_0 of scalability level {instance} not found: {s0_path}; build it once with "
+                "scripts/make_initial_solutions.py --scalability and share the file (every machine needs the same S_0)")
         else:
             init_algo = cfg.get("initial_algorithm", "milp")
             time_limit = cfg.get("initial_time_limit", 60.0)
@@ -342,6 +356,8 @@ def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[
     cfg.update(experiment=experiment, variant=variant, variant_params=variant_params)
     if experiment == "sensitivity":
         check_variant_matches_settings(cfg, variant_params)  # before any work: the label must be what runs
+    instances = list(instances)
+    check_level_initial(dataset, instances, cfg)
     if resume and run_dir is None:
         raise ValueError("resume needs the run folder to continue (run_dir)")
     if resume:
