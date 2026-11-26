@@ -34,7 +34,11 @@ def test_stored_scenarios_sit_under_their_split_folder(dataset):
     """Every stored scenario folder data/scenarios/rho0.4/<split>/<dataset>/<instance> matches split_of, and none is stray."""
     from src.core.split import SPLITS
     from src.core.utils import ROOT
+    from src.experiments.instances import scalability_names
+    scal = load_config("configs/scalability.yaml")
+    levels = set(scalability_names(scal)) if scal["dataset"] == dataset else set()  # brain@K1000 ... live in `excluded`
     found = {s: {p.name for p in (ROOT / "data/scenarios/rho0.4" / s / dataset).glob("*")} for s in SPLITS}
     for split, names in found.items():
-        assert names == set(split_instance_names(dataset, split)) or not names
+        allowed = set(split_instance_names(dataset, split)) | (levels if split == "excluded" else set())
+        assert names == allowed or not names
     assert not (ROOT / "data/scenarios/rho0.4" / dataset).exists()
