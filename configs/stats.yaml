@@ -1,0 +1,22 @@
+# Statistics script (scripts/analyze_results.py, src/experiments/{aggregate,stat_tests,report}.py)
+# Fixed before looking at test results (docs/evaluation/STATISTICAL_TESTING_PLAN.md section 6).
+alpha: 0.05          # two-sided, within each Holm family (one family per tested metric, D34)
+n_perm: 99999        # permutations for the Friedman p-value and Monte Carlo Wilcoxon p-values (plan 4.1, 4.2)
+exact_max: 20        # Wilcoxon: enumerate every sign flip when at most this many block differences are non-zero
+n_boot: 10000        # bootstrap resamples for CIs (plan 4.5, EVAL_METHODS.md section 6)
+seed: 0              # seed of every permutation and bootstrap (metric i uses seed + i)
+tie_tol: 1.0e-9      # |d_b| at or below this counts as a tie (numerical precision, not chosen from p-values)
+proposed: wir_ga     # the method compared with every baseline
+baselines: [repair, ga_scratch, milp, milp_old, repair_ls]   # B2, B3, MILP from scratch, B4, B5 (B1 greedy: appendix only)
+anytime: [ga_scratch, wir_ga, repair_ls]                      # t_1pct is reported for these only (EVAL_METHODS.md section 2)
+experiments:
+  main:
+    split: test
+    n_seeds: 20                  # D13; seeds 0..19 spread over the 5 machines (configs/machines.yaml)
+    severities: [light, medium, heavy]
+    rho: 0.4
+  sensitivity:
+    split: sensitivity
+    n_seeds: 10
+    severities: [medium]
+    base_variant: rho0.4_lam1_k10   # DATA_LAYOUT.md B.5: every parameter at its main level

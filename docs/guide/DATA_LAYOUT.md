@@ -119,7 +119,7 @@ Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 - Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
 - Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15).
-- Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
+- Bảng tổng hợp (gap, FFR, kiểm định, ...) và hình sinh bằng `scripts/analyze_results.py` (mục B.8); hình nằm trong `figures/`.
 
 ### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-17, đã cài)
 
@@ -162,14 +162,14 @@ Mỗi dòng ứng với **một cặp (sự kiện `t`, thuật toán)** trong m
 | `objective` | Mục tiêu = cost + phạt bỏ luồng + phạt quá tải + λ·churn. **Càng nhỏ càng tốt.** |
 | `cost` | Chi phí định tuyến thuần $\sum_k d_k \sum_{e \in P_k} c_e$ trên các luồng được chở. |
 | `lp_bound` | Cận dưới LP trên $G_t$ (từ `lp_bounds[t]` của kịch bản). |
-| `ratio` | `objective / lp_bound`. Gap (%) = $100 \times (\text{ratio} - 1)$. `ratio` nhỏ hơn 1 rõ rệt là lỗi (sai số làm tròn cỡ 1e-15 thì bỏ qua). |
+| `ratio` | `objective / lp_bound`. Có cả λ·churn nên **không** phải Gap của bài: Gap (%) = $100 \times ((\text{objective} - \text{lam} \cdot \text{churn}) / \text{lp\_bound} - 1)$ (`EVAL_METHODS.md` mục 1). `ratio` nhỏ hơn 1 rõ rệt khi `lam × churn` = 0 là lỗi (sai số làm tròn cỡ 1e-15 thì bỏ qua). |
 
 **Tính khả thi**
 
 | Cột | Ý nghĩa |
 |---|---|
 | `overload` | Tổng tải vượt dung lượng trên mọi cạnh. Lời giải tốt phải bằng 0. |
-| `n_dropped` | Số luồng bị bỏ (đường là `None`). |
+| `n_dropped` | Số luồng bị bỏ (đường là `None`). Khối lượng bị bỏ **không có cột riêng**: tính ngược từ `objective`, `cost`, `lam`, `churn`, `overload` và `drop_penalty` của file kịch bản (`EVAL_METHODS.md` mục 4, B.8). |
 | `n_invalid` | Số luồng có đường sai (không nối liền nguồn đến đích, không phải đường đơn, hoặc đi qua link/UAV đã chết). |
 | `feasible` | `True` nếu `n_invalid = 0` **và** `overload = 0`. Lưu ý: vẫn cho phép bỏ luồng. "Khả thi đầy đủ" (FFR) còn đòi `n_dropped = 0`. |
 
@@ -218,7 +218,7 @@ for f in glob.glob("results/main_20261109_120000/**/*.csv", recursive=True):
 
 for algo in sorted({r["algorithm"] for r in rows}):
     r = [x for x in rows if x["algorithm"] == algo]
-    gap = np.mean([100 * (float(x["ratio"]) - 1) for x in r])
+    gap = np.mean([100 * ((float(x["objective"]) - float(x["lam"]) * int(x["churn"])) / float(x["lp_bound"]) - 1) for x in r])
     ffr = np.mean([int(x["n_invalid"]) == 0 and float(x["overload"]) == 0 and int(x["n_dropped"]) == 0 for x in r])
     print(f"{algo}: gap {gap:.2f}%  FFR {100 * ffr:.1f}%  runtime {np.mean([float(x['runtime']) for x in r]):.3f}s")
 ```
@@ -248,7 +248,7 @@ results/
 - **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**, ví dụ `{"rho": 0.6, "lam": 1.0, "k_paths": 10}`).
 - **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
 - **Chạy tiếp được (đã cài 2026-11-17, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
-- Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
+- Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed` (đã cài 2026-11-26: `src/experiments/aggregate.py`, mục B.8).
 
 ### B.6 Lời giải ban đầu S₀ (`data/initial/`) (chốt 2026-11-09; đã cài trong `src/experiments/initial.py`)
 
@@ -283,3 +283,26 @@ $$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số lu�
 - **Runner** gọi hàm này một lần cho mỗi kịch bản, sau khi đọc S₀. S₀ không cần λ (chưa có lời giải cũ nên churn bằng 0) nên không có vòng phụ thuộc.
 - **Ghi vết:** CSV kết quả thêm cột `lam` và `cbar`; `run_meta.yaml` ghi `lam_mult`. Đọc CSV là biết kịch bản dùng λ nào.
 - **Không** lưu λ hay $\bar c$ trong file S₀ hay file kịch bản: dữ liệu suy ra được thì không lưu hai nơi, tránh lệch khi đổi cách tính chi phí.
+
+### B.8 Bảng tổng hợp, kiểm định và hình: `scripts/analyze_results.py` (2026-11-26, Sheet tuần 9 mục 7)
+
+```
+python scripts/analyze_results.py --experiment main --coverage-only   # chỉ kiểm tra thiếu/trùng
+python scripts/analyze_results.py --experiment main                   # gộp mọi lần chạy, bảng + kiểm định + hình
+python scripts/analyze_results.py --experiment sensitivity            # ΔGap theo biến thể (EVAL_METHODS mục 6)
+```
+
+- **Đọc:** mọi thư mục có `run_meta.yaml` dưới `results/<thí nghiệm>/` (hoặc `--runs`), bỏ file trace và thư mục `summary/`. Một đơn vị kết quả là (`algorithm`, `variant`, `dataset`, `instance`, `severity`, `seed`).
+- **Kiểm tra phủ** (luôn ghi `coverage_<giờ>.csv`), so với file kịch bản của tập (`split`, seed, mức trong `configs/stats.yaml`):
+  - `duplicate`: cùng đơn vị ở hơn một CSV (hai máy chạy trùng seed); giữ lần chạy sớm nhất;
+  - `missing`: kịch bản không có dòng của một thuật toán;
+  - `incomplete`: số dòng khác số sự kiện của kịch bản;
+  - `extra`: dòng của kịch bản ngoài tập mong đợi (seed, mức, tập khác); không chặn;
+  - `bad_gap`: Gap không hữu hạn hoặc âm quá 1e-6 %, phải điều tra (`STATISTICAL_TESTING_PLAN.md` mục 6);
+  - `bad_volume`: khối lượng bị bỏ tính ngược không hữu hạn hoặc vượt 100% tổng khối lượng (xem bên dưới), phải điều tra.
+
+  Có `duplicate`, `missing`, `incomplete`, `bad_gap` hoặc `bad_volume` thì script dừng trước khi kiểm định, trừ khi thêm `--partial` (chạy thử: mỗi mạng chỉ dùng các kịch bản mọi thuật toán đều có).
+- **Gap tính lại, không dùng cột `ratio`:** `ratio` = `objective / lp_bound` mà `objective` có cả λ·churn. Gap theo `EVAL_METHODS.md` mục 1 không gồm phần phạt này: Gap = 100 × ((`objective` − `lam` × `churn`) / `lp_bound` − 1).
+- **Khối lượng luồng bị bỏ** (cột `dropped_vol`, % tổng khối lượng; `dropped_flows` là % số luồng): tính ngược từ CSV theo `EVAL_METHODS.md` mục 4, nên **không cần chạy lại** và không cần cột mới trong CSV. Script đọc `drop_penalty`, `overload_penalty` và `meta.instance_seed` trong file kịch bản, dựng lại mạng để lấy tổng $\sum d_k$ (`aggregate.VolumeInfo`), và chỉ đọc khi dòng có bỏ luồng. Vì vậy phải giữ nguyên file kịch bản và các cột của CSV (`RUN_NOTES.md` mục 3).
+- **Ghi ra** (mọi tên file có đuôi giờ phân tích, không ghi đè): `<run>/summary/` gồm `coverage`, `descriptive` (chung, theo mức, theo loại sự kiện), `friedman`, `pairwise` (Wilcoxon, Holm, sign test, rank-biserial, CI), `blocks` (bảng $Y[b,a]$), hoặc `sensitivity`; hình ở `figures/<thí nghiệm>/<run>/`. `<run>` là lần chạy được phân tích nếu `--runs` chỉ có một; nếu gộp nhiều lần chạy thì là thư mục mới `results/<thí nghiệm>/<name>_<giờ>/` chứa `analysis_meta.yaml` (danh sách lần chạy đã gộp) và `summary/`; thư mục này không có `run_meta.yaml` nên lần gộp sau bỏ qua nó.
+
