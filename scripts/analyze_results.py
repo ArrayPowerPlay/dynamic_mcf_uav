@@ -1,0 +1,150 @@
+"""Statistics of an experiment (Sheet week 9 item 7): merge every run, check coverage, tables, tests, figures.
+
+Usage:
+  python scripts/analyze_results.py --experiment main --coverage-only            # missing / duplicate scenarios
+  python scripts/analyze_results.py --experiment main                            # full analysis, all runs merged
+  python scripts/analyze_results.py --experiment main --seeds 16 17 18 19 --algorithms repair milp milp_old \
+         ga_scratch --proposed ga_scratch --partial --name trial                # trial on part of the data
+  python scripts/analyze_results.py --experiment sensitivity                     # ΔGap per variant (OFAT)
+
+Settings (alpha, permutations, bootstrap, seed, proposed method, baselines, split and seeds of each experiment)
+come from configs/stats.yaml. Reads results/<experiment>/*/ (every run folder with run_meta.yaml) or only --runs.
+
+Output (DATA_LAYOUT.md B.5): tables in <run>/summary/ and figures in figures/<experiment>/<run>/, every file name
+suffixed with the analysis timestamp (nothing is overwritten). <run> is the analysed run when --runs names exactly
+one, otherwise a new folder results/<experiment>/<name>_<timestamp>/ holding analysis_meta.yaml (the list of
+merged runs) and summary/; it has no run_meta.yaml, so later merges skip it.
+
+Coverage problems (missing, incomplete, duplicate, extra, bad Gap, bad dropped volume) are always written to coverage_<ts>.csv.
+Tests need complete data (STATISTICAL_TESTING_PLAN.md section 2): with problems other than 'extra' the script
+stops unless --partial, which keeps, per network, only the scenarios every compared algorithm has.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.core.utils import load_config
+from src.experiments import aggregate as ag
+from src.experiments import plots, report
+from src.experiments.run import git_commit
+
+BLOCKING = ("missing", "incomplete", "duplicate", "bad_gap", "bad_volume")
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--experiment", required=True, choices=["main", "sensitivity"])
+    ap.add_argument("--runs", nargs="*", help="run folder names under results/<experiment>/ (default: all)")
+    ap.add_argument("--seeds", nargs="*", type=int, help="expected seeds (default: 0..n_seeds-1 of configs/stats.yaml)")
+    ap.add_argument("--severities", nargs="*", help="expected severities (default: configs/stats.yaml)")
+    ap.add_argument("--algorithms", nargs="*", help="algorithms to compare (default: proposed + baselines)")
+    ap.add_argument("--proposed", help="override the proposed method of configs/stats.yaml")
+    ap.add_argument("--partial", action="store_true", help="analyse despite coverage problems (trial runs)")
+    ap.add_argument("--coverage-only", action="store_true", help="only check coverage")
+    ap.add_argument("--name", default="analysis", help="prefix of the output folder when several runs are merged")
+    ap.add_argument("--no-figures", action="store_true")
+    return ap.parse_args(argv)
+
+
+def output_dirs(exp_dir: Path, args: argparse.Namespace, stamp: str) -> tuple[Path, Path]:
+    """(summary dir, figure dir): the analysed run itself, or a new analysis folder when runs are merged."""
+    if args.runs and len(args.runs) == 1:
+        run = exp_dir / args.runs[0]
+    else:
+        run = exp_dir / f"{args.name}_{stamp}"
+        run.mkdir(parents=True, exist_ok=False)
+        with (run / "analysis_meta.yaml").open("x") as f:
+            yaml.safe_dump({"command": " ".join(sys.argv), "git_commit": git_commit(),
+                            "runs": sorted(p.name for p in ag.find_runs(exp_dir, args.runs))}, f, sort_keys=False)
+    return run / "summary", ROOT / "figures" / exp_dir.name / run.name
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    cfg = load_config("configs/stats.yaml")
+    ecfg = cfg["experiments"][args.experiment]
+    proposed = args.proposed or cfg["proposed"]
+    algorithms = args.algorithms or [proposed, *cfg["baselines"]]
+    if proposed not in algorithms:
+        raise SystemExit(f"--proposed {proposed} is not in the compared algorithms {algorithms}")
+    baselines = [a for a in algorithms if a != proposed]
+    seeds = args.seeds if args.seeds is not None else list(range(int(ecfg["n_seeds"])))
+    severities = args.severities or ecfg["severities"]
+    exp_dir = ROOT / load_config("configs/experiments.yaml")["results_dir"] / args.experiment
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+
+    if not exp_dir.is_dir() or not ag.find_runs(exp_dir, args.runs):
+        raise SystemExit(f"no run folder (with run_meta.yaml) under {exp_dir}")
+    res = ag.load_results(exp_dir, args.runs)
+    if len(set(res.time_limit.values())) > 1:
+        raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
+    rows = ag.with_metrics(res, cfg["anytime"], ag.VolumeInfo.from_configs(float(ecfg.get("rho", 0.4))))
+    ev_cfg = load_config("configs/events.yaml")
+    variants = sorted({r.get("variant") or "" for r in rows})
+    in_scope = [r for r in rows if r["algorithm"] in algorithms]
+    problems = list(res.problems) + ag.bad_gaps(in_scope) + ag.bad_volumes(in_scope)
+    for v in variants:
+        rho = float(ecfg.get("rho", 0.4))
+        vp = next((r["variant_params"] for r in rows if (r.get("variant") or "") == v and r["variant_params"]), "")
+        if vp:
+            rho = float(yaml.safe_load(vp).get("rho", rho))
+        expected = ag.expected_scenarios(ecfg["split"], rho, severities, seeds, ev_cfg)
+        problems += ag.check_coverage(rows, expected, algorithms, v)
+    counts = Counter((p["problem"], p["algorithm"]) for p in problems)
+    print(f"{len(res.rows)} rows from {len(res.time_limit)} runs; variants {variants or ['-']}")
+    for (prob, alg), n in sorted(counts.items()):
+        print(f"  {prob:10s} {alg:12s} {n}")
+    blocking = [p for p in problems if p["problem"] in BLOCKING]
+
+    summary, fig_dir = output_dirs(exp_dir, args, stamp)
+    print("wrote", report.write_table(summary / f"coverage_{stamp}.csv", problems or [{"problem": "none"}]))
+    if args.coverage_only:
+        return 0
+    if blocking and not args.partial:
+        print(f"{len(blocking)} blocking coverage problems: fix the runs, or pass --partial for a trial analysis")
+        return 1
+    rows = [r for r in rows if r["algorithm"] in algorithms and int(r["seed"]) in seeds and r["severity"] in severities]
+    means = ag.scenario_means(rows)
+    written = [report.write_table(summary / f"descriptive_{stamp}.csv", report.descriptive(rows)),
+               report.write_table(summary / f"descriptive_by_severity_{stamp}.csv",
+                                  report.descriptive(rows, ["severity"])),
+               report.write_table(summary / f"descriptive_by_event_kind_{stamp}.csv",
+                                  report.descriptive(rows, ["event_kind"]))]
+    if args.experiment == "main":
+        friedman, pairs, blocks, tables = report.tests(means, algorithms, proposed, baselines, cfg)
+        written += [report.write_table(summary / f"friedman_{stamp}.csv", friedman),
+                    report.write_table(summary / f"pairwise_{stamp}.csv", pairs),
+                    report.write_table(summary / f"blocks_{stamp}.csv", blocks)]
+        for f in friedman:
+            print(f"{f['metric']:11s} Friedman N={f['n_blocks']} chi2={f['statistic']:.2f} p_perm={f['p_perm']:.3g}")
+        for p in pairs:
+            print(f"  {p['metric']:11s} {proposed} vs {p['baseline']:10s} median d={p['median_d']:+.3f} "
+                  f"W/T/L={p['wins']}/{p['ties']}/{p['losses']} p={p['p']:.3g} holm={p['holm_p']:.3g} "
+                  f"r={p['rank_biserial']:+.2f}")
+        if not args.no_figures:
+            for m, (_, y) in tables.items():
+                written.append(plots.block_boxplot(fig_dir / f"block_{m}_{stamp}.png", y, algorithms, m))
+                written.append(plots.diff_histograms(fig_dir / f"diff_{m}_{stamp}.png", y, algorithms, proposed,
+                                                     baselines, m))
+    else:
+        sens = report.sensitivity(means, ecfg["base_variant"], cfg)
+        written.append(report.write_table(summary / f"sensitivity_{stamp}.csv", sens))
+        if not args.no_figures:
+            written += plots.sensitivity_plots(fig_dir / stamp, sens, ecfg["base_variant"],
+                                               list(report.SENSITIVITY_METRICS))
+    for w in written:
+        print("wrote", w)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

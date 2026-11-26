@@ -129,7 +129,7 @@ def variant_config(name: str) -> dict[str, Any]:
     return {**WIRGA.default_config(), **variant_overrides(name)}
 
 
-def wir_variant(name: str, seed: int = 0) -> "WIRGA":
+def wir_variant(name: str, seed: int = 0) -> WIRGA:
     """A WIR-GA built as variant `name`; `.variant` holds the label."""
     algo = WIRGA(seed, variant_config(name))
     algo.variant = name

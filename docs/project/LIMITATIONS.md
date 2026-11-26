@@ -1,6 +1,6 @@
 # Hạn chế của các quyết định
 
-File này liệt kê **cái giá** của từng quyết định đã chốt: quyết định đó làm mất gì, kết quả bị ảnh hưởng ra sao, và ta giảm nhẹ hoặc ghi lại thế nào. Dùng làm nguồn cho phần Discussion (hạn chế) của báo cáo. Cập nhật lần cuối: 2026-11-05.
+File này liệt kê **cái giá** của từng quyết định đã chốt: quyết định đó làm mất gì, kết quả bị ảnh hưởng ra sao, và ta giảm nhẹ hoặc ghi lại thế nào. Dùng làm nguồn cho phần Discussion (hạn chế) của báo cáo. Cập nhật lần cuối: 2026-11-26 (E14, E15).
 
 Tài liệu liên quan: lý do của từng quyết định nằm ở `docs/project/DECISION_LOG.md` (ghi "mục N" là mục của file đó); việc còn chờ nằm ở `docs/project/TASKS.md`; cách xử lý dữ liệu nằm ở `docs/datasets/DATA_PREPARATION.md`.
 
@@ -85,6 +85,8 @@ Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu kh
 | E11 | Số mạng Topology Zoo mỗi cỡ: 25 / 30 / 10 (chốt 2026-11-05; X4 cũ) | Chỉ dùng 65 trong 181 mạng còn sau lọc (251 mạng dùng được) | Kết quả phụ thuộc tập mạng được bốc | Mục 24; bốc ngẫu nhiên có seed, chạy lại cho đúng kết quả cũ |
 | E12 | Chỉnh tham số (tuning) dùng **5 seed** mỗi mạng (chốt 2026-11-09) | Ít hơn độ nhạy (10) và thí nghiệm chính (20); xếp hạng 9 cấu hình GA có thể nhiễu, hai cấu hình gần nhau có thể bị xếp sai do may rủi | Cấu hình GA chọn ra có thể không phải tốt nhất; ảnh hưởng nhỏ vì chọn theo hạng trung bình trên 11 mạng × 5 seed = 55 kịch bản mỗi cấu hình | Chọn vì tiết kiệm máy (495 kịch bản thay cho 1980); tuning không phải kiểm định thống kê nên không cần 20 seed; kết luận chính vẫn dùng 20 seed trên tập test. Không chạy vòng hai (chỉ top 3 với thêm seed) |
 | E13 | Chỉ số thời gian dùng để kiểm định là $T_{\text{feas}}$ chặn ở 30 s: lượt `NR` được gán 30 s (D34, chốt 2026-11-15) | 30 s là mức chặn, không phải thời gian thật của lượt `NR`; chỉ số trộn "thành công nhanh" với "không thành công"; thưởng lời giải dùng được sớm dù chưa tốt | Thuật toán hay thất bại bị phạt đúng bằng mức tệ nhất; nếu hầu hết lượt đạt tức thời hoặc chạm trần thì chỉ số mất khả năng phân biệt | Báo cáo kèm tỉ lệ đạt và median trên lượt đạt; đọc cùng Mean Gap; chạy thử nhỏ trước khi khóa (`STATISTICAL_TESTING_PLAN.md` mục 1, 6) |
+| E14 | Chỉnh tham số chấm theo **mục tiêu đầy đủ** (có λ·chi phí đổi đường, cột `ratio`), còn kết quả cuối báo **Gap không phạt churn** (chốt 2026-11-26) | Hai thước đo khác nhau: cấu hình thắng ở bước chỉnh có thể không phải cấu hình có Gap thấp nhất | Một vài tham số đã chọn (`pop_size`, `mutation_genes`, `memory_frac`, `order`) có thể khác nếu chấm theo Gap; chưa chấm lại | Giữ nguyên vì thuật toán tối ưu mục tiêu đầy đủ; ghi rõ trong báo cáo (Experimental Setup); chấm lại bằng `scripts/tune_ga.py --score` được nếu có CSV thô (đang ở máy chạy, không có trong git); `DECISION_LOG.md` mục 61 |
+| E15 | Khối lượng luồng bị bỏ **tính ngược** từ `objective` thay vì ghi thành cột riêng (chốt 2026-11-26) | Chỉ đúng khi `evaluate` và file kịch bản (`drop_penalty`) không đổi | Nếu ai đổi cách tính mục tiêu hoặc sinh lại kịch bản thì con số sai mà không báo lỗi trừ khi vượt 100% | Đã kiểm tra khớp thật trên cả 7 thuật toán; script báo `bad_volume`; `RUN_NOTES.md` mục 3; `EVAL_METHODS.md` mục 4 |
 
 ## 7. Quyết định đang bàn: hạn chế sẽ phát sinh
 
