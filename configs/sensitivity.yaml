@@ -1,0 +1,14 @@
+# Sensitivity experiment, one factor at a time (scripts/run_sensitivity.py, src/experiments/sensitivity.py; EVAL_METHODS.md section 6, I25)
+# Every other parameter stays at `base`; the base point is one variant too, so 1 + 2 + 3 + 2 = 8 variants.
+algorithms: [wir_ga, ga_scratch, repair_ls, repair, milp_old]  # WIR-GA, B3, B5, B2, B4 (registered names)
+severity: medium        # one severity only (EVAL_METHODS.md section 6, "why only medium")
+n_seeds: 10             # scenario seeds first_seed .. first_seed + n_seeds - 1 (machine m: configs/machines.yaml)
+first_seed: 0
+base:                   # main level of every parameter
+  rho: 0.4              # load level; other levels read data/scenarios/rho<rho>/sensitivity/
+  lam_mult: 1.0         # lambda = lam_mult * cbar of S_0 (DATA_LAYOUT.md B.7)
+  k_paths: 10           # Yen paths per demand; S_0 and every candidate set use it (S_0 files rho<rho>_k<k>_lp)
+sweeps:                 # swept values; must contain the base value; order of keys = order in the variant name
+  rho: [0.4, 0.6, 0.8]
+  lam_mult: [0, 0.5, 1, 2]
+  k_paths: [5, 10, 20]
