@@ -4,6 +4,8 @@ Tài liệu này chỉ nói về **kiểm định thống kê**: dùng phương 
 
 Đây là kế hoạch, chưa phải kết quả. Mọi lựa chọn dưới đây phải được khóa trong cấu hình **trước khi** xem kết quả trên tập test.
 
+**Cài đặt (2026-11-26):** `src/experiments/stat_tests.py` (các phép kiểm định), `src/experiments/aggregate.py` (gộp CSV, bảng $Y[b,a]$), `scripts/analyze_results.py` (chạy cả quy trình); các con số ở `configs/stats.yaml`. Cách dùng: `DATA_LAYOUT.md` mục B.8. Wilcoxon luôn dùng p hoán vị (liệt kê hết khi có tối đa 20 hiệu khác 0, nếu không thì 99.999 lần); khi không có hòa, p này trùng p chính xác của SciPy (có test).
+
 ## 1. Câu hỏi cần kiểm định
 
 > Sau mỗi sự kiện, WIR-GA có chất lượng tốt hơn, ít đổi đường hơn và có lại đường dùng được nhanh hơn từng baseline không?
@@ -227,7 +229,7 @@ Quy tắc viết kết luận:
 
 - [ ] Khóa danh sách mạng test, `network_group_id`, baseline đăng ký, và **3 nhóm giả thuyết Holm** (Gap, churn, `T_feas` chặn 30 giây).
 - [ ] Chạy thử nhỏ để kiểm tra `T_feas` chặn còn phân biệt được các thuật toán (không quá nhiều lượt tức thời hoặc chạm trần); kiểm tra trace `T_feas` của GA và leo đồi.
-- [ ] Khóa $\alpha$, quy tắc cổng Friedman, dung sai ties, số lần hoán vị/bootstrap, seed, phiên bản SciPy.
+- [ ] Khóa $\alpha$, quy tắc cổng Friedman, dung sai ties, số lần hoán vị/bootstrap, seed, phiên bản SciPy. (Giá trị đã ghi ở `configs/stats.yaml` ngày 2026-11-26 theo đúng kế hoạch này; dung sai ties 1e-9 và seed 0 do người cài chọn; phiên bản SciPy khóa trong `uv.lock`. Chờ nhóm xác nhận.)
 - [ ] Bảng $Y[b,a]$ đầy đủ, không ô trống, ghép đúng theo ID.
 - [ ] Kiểm tra LB hữu hạn và dương; Gap âm bất thường phải được điều tra, không tự cắt về 0.
 - [ ] Lưu cấu hình và thiết kế trước khi xem kết quả test; không dừng thu dữ liệu vì p vừa xuống dưới 0.05.
