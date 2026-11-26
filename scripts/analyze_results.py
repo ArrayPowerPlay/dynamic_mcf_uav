@@ -82,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     exp_dir = ROOT / load_config("configs/experiments.yaml")["results_dir"] / args.experiment
     stamp = time.strftime("%Y%m%d_%H%M%S")
 
+    if not exp_dir.is_dir() or not ag.find_runs(exp_dir, args.runs):
+        raise SystemExit(f"no run folder (with run_meta.yaml) under {exp_dir}")
     res = ag.load_results(exp_dir, args.runs)
     if len(set(res.time_limit.values())) > 1:
         raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
