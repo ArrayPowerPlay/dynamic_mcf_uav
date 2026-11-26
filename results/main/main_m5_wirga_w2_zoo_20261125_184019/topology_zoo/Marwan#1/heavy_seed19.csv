@@ -1,0 +1,2 @@
+experiment,variant,variant_params,dataset,instance,severity,seed,t,event_kind,algorithm,objective,lp_bound,ratio,cost,overload,n_dropped,n_invalid,churn,lam,cbar,feasible,runtime,path_set_time,lp_path_time,t_feas,t_1pct,status,n_evals,n_flows,n_nodes,n_edges
+main,,,topology_zoo,Marwan#1,heavy,19,1,link_failure,wir_ga,4811793.0133000435,4199589.298317444,1.1457770442523696,4199589.298317443,0.0,0,0,8,76525.4643728251,76525.4643728251,True,30.000247117999606,0.0011928999992960598,0.004172898999968311,0.0039938549998623785,,time_limit,317,30,6,5
