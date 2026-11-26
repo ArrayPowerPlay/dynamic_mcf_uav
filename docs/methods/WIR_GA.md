@@ -235,7 +235,7 @@ Không sửa: `evaluate`, tập đường, bộ sinh sự kiện, các baseline 
 
 ## 8. Ablation
 
-Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`STATISTICAL_TESTING_PLAN.md` mục ablation), chạy trên tập chỉnh:
+Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`STATISTICAL_TESTING_PLAN.md` mục ablation), chạy trên tập độ nhạy (11 mạng, D31; thiết kế chạy ở `TASKS.md` I32):
 
 | Biến thể | Tắt gì | Trả lời câu hỏi |
 |---|---|---|
