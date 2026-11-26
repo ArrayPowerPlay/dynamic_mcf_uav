@@ -21,7 +21,8 @@ Churn weight: lambda = lam_mult * cbar, recomputed from S_0 for every scenario b
 
 Output layout (DATA_LAYOUT.md B.5): results/<experiment>/<run>/[<variant>/]<dataset>/<instance>/<severity>_seed<N>.csv,
 <run> = <name>_<timestamp>, with run_meta.yaml (command, git commit, config snapshot) in the run folder. Only
-tuning and sensitivity runs have a variant level; every row carries `experiment`, `variant` and `variant_params`
+tuning and sensitivity runs have a variant level (sensitivity: scripts/run_sensitivity.py, whose labels are checked against
+the applied rho, lam_mult and k_paths by `check_variant_matches_settings`); every row carries `experiment`, `variant` and `variant_params`
 (JSON of every swept parameter). Per-algorithm parameter overrides (used by tuning) come from
 cfg["algorithm_configs"] = {name: {key: value}}, merged over the algorithm's own config file.
 
@@ -86,6 +87,28 @@ def first_time(trace, ok) -> float | None:
     """Time of the first trace point satisfying `ok(point)`, or None if there is none (reported as NR)."""
     return next((p.t for p in trace if ok(p)), None)
 
+def effective_settings(cfg: dict) -> dict[str, float | int]:
+    """The sensitivity parameters run_scenario really applies for `cfg`: rho, lam_mult, k_paths.
+
+    Single source for run_scenario and for the check that a sensitivity label matches what ran.
+    """
+    rho = float(cfg["rho"]) if "rho" in cfg else float(load_config("configs/uav.yaml")["rho"])
+    k_paths = int(cfg.get("k_paths") or load_config("configs/candidates.yaml")["k_paths"])
+    return {"rho": rho, "lam_mult": float(cfg["lam_mult"]), "k_paths": k_paths}
+
+
+def check_variant_matches_settings(cfg: dict, variant_params: dict) -> None:
+    """Sensitivity: every swept value in `variant_params` must equal the setting the run applies (else the label lies)."""
+    eff = effective_settings(cfg)
+    unknown = set(variant_params) - set(eff)
+    if unknown:
+        raise ValueError(f"sensitivity variant_params may only name {sorted(eff)}, got {sorted(unknown)}")
+    wrong = {k: (v, eff[k]) for k, v in variant_params.items() if abs(float(v) - eff[k]) > 1e-9}
+    if wrong:
+        raise ValueError("sensitivity variant label does not match the applied settings "
+                         f"(label, applied): {wrong}")
+
+
 def build_scenario_instance(dataset: str, instance: str, uav_cfg: dict, instance_seed: int
                             ) -> tuple[Network, list[Demand]]:
     """Rebuild the G_0 network and demands of `instance` exactly as make_scenarios.py did."""
@@ -103,18 +126,19 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
     uav_cfg = load_config("configs/uav.yaml")
     if "rho" in cfg:  # sensitivity runs: another load level (reads scenarios of that rho)
         uav_cfg["rho"] = cfg["rho"]
+    if "lam" in cfg:
+        raise ValueError("config key 'lam' was replaced by 'lam_mult' (lambda = lam_mult * cbar, DATA_LAYOUT B.7)")
+    eff = effective_settings(cfg)
     sc = load_scenario(scenario_path(ev_cfg, dataset, instance, severity, seed, uav_cfg["rho"]))
     if sc.meta.get("uav_config") != uav_cfg or sc.meta.get("events_config") != ev_cfg:
         raise ValueError(f"scenario {instance} {severity} seed{seed} was made with other configs: regenerate")
     if instance not in cache:
         cache[instance] = build_scenario_instance(dataset, instance, uav_cfg, sc.meta["instance_seed"])
     net0, dem = cache[instance]
-    if "lam" in cfg:
-        raise ValueError("config key 'lam' was replaced by 'lam_mult' (lambda = lam_mult * cbar, DATA_LAYOUT B.7)")
     params0 = EvalParams(0.0, sc.drop_penalty, sc.overload_penalty)  # S_0 has no old solution: no churn term
     # one k for S_0 and for the candidate sets of every event (a k_paths sensitivity run must change both)
     cand_cfg = load_config("configs/candidates.yaml")
-    k_paths = int(cfg.get("k_paths") or cand_cfg["k_paths"])
+    k_paths = int(eff["k_paths"])
     use_lp = lp_paths_enabled(cfg.get("lp_paths"))  # D37; cfg["lp_paths"] = False gives the plain-Yen variant
     if instance not in initial:
         rho = float(uav_cfg["rho"])
@@ -141,7 +165,7 @@ def run_scenario(dataset: str, instance: str, severity: str, seed: int, cfg: dic
             )
             save_initial(sol, s0_path, meta)
             initial[instance] = sol
-    lam, cbar = compute_lambda(net0, dem, initial[instance], cfg["lam_mult"])  # one place, from S_0 (B.7)
+    lam, cbar = compute_lambda(net0, dem, initial[instance], eff["lam_mult"])  # one place, from S_0 (B.7)
     params = EvalParams(lam, sc.drop_penalty, sc.overload_penalty)
     solvers = {a: get_algorithm(a, seed=seed, config=algorithm_config(a, cfg))  # algorithm seed = scenario seed
                for a in cfg["algorithms"]}
@@ -316,6 +340,8 @@ def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[
     cfg, ev_cfg = load_config("configs/experiments.yaml"), load_config("configs/events.yaml")
     cfg.update(overrides or {})
     cfg.update(experiment=experiment, variant=variant, variant_params=variant_params)
+    if experiment == "sensitivity":
+        check_variant_matches_settings(cfg, variant_params)  # before any work: the label must be what runs
     if resume and run_dir is None:
         raise ValueError("resume needs the run folder to continue (run_dir)")
     if resume:
