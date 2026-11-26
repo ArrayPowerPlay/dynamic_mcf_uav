@@ -119,7 +119,7 @@ Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 - Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
 - Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15).
-- Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
+- Bảng tổng hợp (gap, FFR, kiểm định, ...) và hình sinh bằng `scripts/analyze_results.py` (mục B.8); hình nằm trong `figures/`.
 
 ### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-17, đã cài)
 
@@ -248,7 +248,7 @@ results/
 - **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**, ví dụ `{"rho": 0.6, "lam": 1.0, "k_paths": 10}`).
 - **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
 - **Chạy tiếp được (đã cài 2026-11-17, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
-- Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
+- Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed` (đã cài 2026-11-26: `src/experiments/aggregate.py`, mục B.8).
 
 ### B.6 Lời giải ban đầu S₀ (`data/initial/`) (chốt 2026-11-09; đã cài trong `src/experiments/initial.py`)
 
@@ -283,3 +283,24 @@ $$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số lu�
 - **Runner** gọi hàm này một lần cho mỗi kịch bản, sau khi đọc S₀. S₀ không cần λ (chưa có lời giải cũ nên churn bằng 0) nên không có vòng phụ thuộc.
 - **Ghi vết:** CSV kết quả thêm cột `lam` và `cbar`; `run_meta.yaml` ghi `lam_mult`. Đọc CSV là biết kịch bản dùng λ nào.
 - **Không** lưu λ hay $\bar c$ trong file S₀ hay file kịch bản: dữ liệu suy ra được thì không lưu hai nơi, tránh lệch khi đổi cách tính chi phí.
+
+### B.8 Bảng tổng hợp, kiểm định và hình: `scripts/analyze_results.py` (2026-11-26, Sheet tuần 9 mục 7)
+
+```
+python scripts/analyze_results.py --experiment main --coverage-only   # chỉ kiểm tra thiếu/trùng
+python scripts/analyze_results.py --experiment main                   # gộp mọi lần chạy, bảng + kiểm định + hình
+python scripts/analyze_results.py --experiment sensitivity            # ΔGap theo biến thể (EVAL_METHODS mục 6)
+```
+
+- **Đọc:** mọi thư mục có `run_meta.yaml` dưới `results/<thí nghiệm>/` (hoặc `--runs`), bỏ file trace và thư mục `summary/`. Một đơn vị kết quả là (`algorithm`, `variant`, `dataset`, `instance`, `severity`, `seed`).
+- **Kiểm tra phủ** (luôn ghi `coverage_<giờ>.csv`), so với file kịch bản của tập (`split`, seed, mức trong `configs/stats.yaml`):
+  - `duplicate`: cùng đơn vị ở hơn một CSV (hai máy chạy trùng seed); giữ lần chạy sớm nhất;
+  - `missing`: kịch bản không có dòng của một thuật toán;
+  - `incomplete`: số dòng khác số sự kiện của kịch bản;
+  - `extra`: dòng của kịch bản ngoài tập mong đợi (seed, mức, tập khác); không chặn;
+  - `bad_gap`: Gap không hữu hạn hoặc âm quá 1e-6 %, phải điều tra (`STATISTICAL_TESTING_PLAN.md` mục 6).
+
+  Có `duplicate`, `missing`, `incomplete` hoặc `bad_gap` thì script dừng trước khi kiểm định, trừ khi thêm `--partial` (chạy thử: mỗi mạng chỉ dùng các kịch bản mọi thuật toán đều có).
+- **Gap tính lại, không dùng cột `ratio`:** `ratio` = `objective / lp_bound` mà `objective` có cả λ·churn. Gap theo `EVAL_METHODS.md` mục 1 không gồm phần phạt này: Gap = 100 × ((`objective` − `lam` × `churn`) / `lp_bound` − 1).
+- **Ghi ra** (mọi tên file có đuôi giờ phân tích, không ghi đè): `<run>/summary/` gồm `coverage`, `descriptive` (chung, theo mức, theo loại sự kiện), `friedman`, `pairwise` (Wilcoxon, Holm, sign test, rank-biserial, CI), `blocks` (bảng $Y[b,a]$), hoặc `sensitivity`; hình ở `figures/<thí nghiệm>/<run>/`. `<run>` là lần chạy được phân tích nếu `--runs` chỉ có một; nếu gộp nhiều lần chạy thì là thư mục mới `results/<thí nghiệm>/<name>_<giờ>/` chứa `analysis_meta.yaml` (danh sách lần chạy đã gộp) và `summary/`; thư mục này không có `run_meta.yaml` nên lần gộp sau bỏ qua nó.
+

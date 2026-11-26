@@ -698,3 +698,20 @@ Bước 2 của pha tuning (D27) cho B5, theo đúng quy trình và cách chấm
 - **Thời gian:** 889/890 lượt giải dừng ở `local_optimum`; runtime trung bình 0,52 s (`largest`) và 0,49 s (`random`); một lượt `largest` chạm `time_limit` 30 s, max của `random` 20,7 s (mạng lớn).
 - **Chọn** `largest` theo quy tắc 5.2 bước 5 (hạng trung bình tốt nhất, cũng là giá trị hiện tại). `configs/repair_ls.yaml` giữ `order: largest`, thêm ghi chú đã chỉnh. Ưu điểm phụ: tất định, cùng thứ tự với B1/B2.
 - **Không lưu vào git:** CSV thô (`orderlargest/`, `orderrandom/`) giữ trên máy chạy; như mục 58, trong repo chỉ nên có `run_meta.yaml` và bảng hạng. Lượt chạy thử `results/tuning/trial_b5_20261124_165859/` (polska, 1 seed, 5 s) chỉ để kiểm tra script.
+
+## 61. Cập nhật 2026-11-26: script thống kê (Sheet tuần 9 mục 7, I13)
+
+Cài phần còn thiếu của I13: gộp kết quả, kiểm định và vẽ hình, theo `EVAL_METHODS.md` và `STATISTICAL_TESTING_PLAN.md` (D34: mỗi chỉ số một nhóm Holm). Cách dùng ở `DATA_LAYOUT.md` mục B.8.
+
+- **Code:** `src/experiments/aggregate.py` (đọc mọi lần chạy của một thí nghiệm, báo thiếu/trùng/dở, chỉ số từng sự kiện, bảng $Y[b,a]$), `src/experiments/stat_tests.py` (Friedman, Wilcoxon, sign test, Holm, bootstrap), `src/experiments/report.py` (bảng mô tả, kiểm định, ΔGap độ nhạy), `src/experiments/plots.py`, `scripts/analyze_results.py`, `configs/stats.yaml`; 18 test. Thêm thư viện `matplotlib` (đã hỏi thành viên 2).
+- **Lựa chọn của người cài (chưa có trong kế hoạch, cần nhóm xem):**
+  1. **Gap tính lại từ `objective − lam × churn`**, không dùng cột `ratio`: `ratio` có cả λ·churn, còn Gap theo `EVAL_METHODS.md` mục 1 thì không. Hệ quả cho tuning: bảng hạng ở mục 58–60 (`src/experiments/tuning.py`) dùng `ratio`, tức là chấm theo mục tiêu đầy đủ có λ·churn (đúng thứ thuật toán tối ưu), không phải theo Gap của bài. Không sửa tuning trong lần này; nếu nhóm muốn chấm theo Gap thì phải chấm lại.
+  2. **Trùng kịch bản** (hai lần chạy cùng một thuật toán, kịch bản): giữ lần chạy sớm nhất (theo giờ trong tên thư mục) và báo `duplicate`; có trùng thì không kiểm định cho tới khi xử lý.
+  3. **Wilcoxon luôn dùng p hoán vị** (liệt kê đủ khi ≤ 20 hiệu khác 0, nếu không thì 99.999 lần lật dấu). Kế hoạch chỉ đòi điều này khi có hòa; dùng luôn cho mọi cặp để một cách tính duy nhất. Không có hòa thì trùng p chính xác của SciPy (có test).
+  4. **`T_feas` vượt 30 s tính là NR** (gán 30 s), kể cả khi lời giải cuối khả thi đầy đủ (ví dụ MILP chạy quá giờ). Vì vậy tỉ lệ đạt có thể thấp hơn FFR một chút.
+  5. **"Lưu lượng bị bỏ" đo bằng phần trăm số luồng bị bỏ**, không theo khối lượng: CSV không có tổng $d_k$ bị bỏ. Muốn theo khối lượng thì phải thêm cột ở runner.
+  6. **Độ nhạy:** giá trị mỗi biến thể = trung bình qua mạng (mỗi mạng: trung bình seed theo mức, rồi đều các mức), CI 95% bootstrap theo mạng; ΔGap ghép cặp theo mạng với biến thể gốc `rho0.4_lam1_k10`. Hình: một đường mỗi thuật toán theo mức của từng tham số (OFAT).
+  7. **`--partial`** (chỉ để chạy thử): mỗi mạng chỉ dùng các kịch bản mà mọi thuật toán so sánh đều có, nên vẫn là dữ liệu ghép cặp; kết quả chính thức phải chạy không có cờ này.
+- **Chạy thử trên dữ liệu máy 5** (seed 16–19, 68 mạng × 3 mức, 816 kịch bản, đủ cho B1, B2, MILP, B4, B3; chưa có WIR-GA và B5 nên tạm lấy B3 làm "phương pháp đề xuất" chỉ để thử script; kết quả không commit): không trùng, không Gap âm; 3 chỉ số đều qua Friedman (p hoán vị = 1e-5). Mean Gap: MILP 26,5%, B4 27,0%, B3 33,7%, B2 69,8%, B1 114%; FFR: MILP 96,6%, B4 95,9%, B3 89,4%, B2 61,0%, B1 51,8%. B3 so MILP: Gap kém hơn (median $d$ = +0,89 điểm %, thắng/hòa/thua 0/17/51, Holm p = 4e-5); churn không khác có ý nghĩa (Holm p = 0,08). Chạy hết khoảng 12 giây.
+- **Phủ hiện tại** (`--coverage-only`, seed 0–19): mọi thuật toán thiếu seed 0–15 (máy 1–4 chưa gửi kết quả), `repair_ls` và `wir_ga` chưa có kịch bản nào.
+- **Chưa làm:** bảng scalability (không thuộc mục 7); bảng LaTeX và hình cuối cho bài (mục 9, hạn 29/11).
