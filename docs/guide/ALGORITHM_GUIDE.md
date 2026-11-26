@@ -123,7 +123,7 @@ Thời gian dựng tập đường **không** tính vào `runtime` của bạn; 
 | `time` | giây từ lúc bắt đầu `_solve` |
 | `objective`, `feasible`, `n_dropped` | trạng thái lời giải tốt nhất tại `time` |
 
-`t_feas` (giây đến lời giải khả thi đầy đủ đầu tiên: khả thi và không bỏ luồng) và `t_1pct` (đến khi gap ≤ 1%) ở file chính được tính từ chính log này; trống nghĩa là không đạt (NR). Cách kiểm tra nhanh log của bạn: sau khi chạy thử, mở file `_trace.csv`, thấy `time` tăng dần và `objective` giảm dần cho từng (`t`, `algorithm`). Định dạng đầy đủ: `DATA_LAYOUT.md` mục B.2b.
+`t_feas` (giây đến lời giải khả thi đầy đủ đầu tiên: khả thi và không bỏ luồng) và `t_1pct` (đến khi mục tiêu, có cả λ·churn, ≤ 1,01 × cận dưới LP) ở file chính được tính từ chính log này; trống nghĩa là không đạt (NR). Cách kiểm tra nhanh log của bạn: sau khi chạy thử, mở file `_trace.csv`, thấy `time` tăng dần và `objective` giảm dần cho từng (`t`, `algorithm`). Định dạng đầy đủ: `DATA_LAYOUT.md` mục B.2b.
 
 ## 6. Cách chạy thuật toán đã viết
 
@@ -201,14 +201,14 @@ Ví dụ: `results/main/thu_ten_thuat_toan_20261109_120000/sndlib/abilene/medium
 | Cột | Ý nghĩa |
 |---|---|
 | `objective` | mục tiêu = chi phí + phạt bỏ luồng + phạt quá tải + λ·churn (càng nhỏ càng tốt) |
-| `ratio` | `objective / lp_bound`; 1,0 nghĩa là bằng cận dưới LP (gap = ratio − 1) |
+| `ratio` | `objective / lp_bound`; 1,0 nghĩa là bằng cận dưới LP. `ratio` có cả λ·churn, nên chỉ để xem nhanh; Gap báo cáo trong bài tính lại **không** có λ·churn (`EVAL_METHODS.md` mục 1) |
 | `overload` | tổng tải vượt dung lượng; phải bằng 0 |
 | `n_dropped` | số luồng bị bỏ |
 | `n_invalid` | số luồng có đường sai |
 | `feasible` | không đường sai và không quá tải |
 | `churn` | số luồng đổi đường so với lời giải trước |
 | `runtime` | giây của `_solve` (không gồm dựng tập đường) |
-| `t_feas`, `t_1pct` | giây đến lời giải khả thi đầu tiên, và đến khi gap ≤ 1% (trống nếu không đạt) |
+| `t_feas`, `t_1pct` | giây đến lời giải khả thi đầy đủ đầu tiên (khả thi và không bỏ luồng), và đến khi mục tiêu (có λ·churn) ≤ 1,01 × cận dưới LP (trống nếu không đạt) |
 | `n_evals`, `status` | số lần gọi `self.score`, trạng thái thuật toán tự đặt |
 
 Danh sách đầy đủ ở `FIELDS` trong `src/experiments/run.py`.
