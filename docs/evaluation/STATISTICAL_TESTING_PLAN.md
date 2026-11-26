@@ -140,7 +140,7 @@ Quy tắc "dừng nếu Friedman không ý nghĩa" là lựa chọn của kế h
 - Hai phía, `zero_method="pratt"` (giữ các block $d_b=0$ trong bước xếp hạng, rồi bỏ khỏi tổng).
 - Ghép cặp theo ID block, không theo thứ tự dòng.
 - Dung sai để coi hai Gap là "bằng nhau" được định trước dựa trên độ chính xác số học, không dựa trên p-value. Lưu cả $d_b$ thô và $d_b$ đã áp dụng dung sai.
-- Có ties/zeros thì không dùng p chính xác mặc định; dùng p hoán vị (liệt kê hết nếu khả thi, nếu không thì 99.999 lần với seed cố định).
+- Có ties/zeros thì không dùng p chính xác mặc định; dùng p hoán vị (liệt kê hết nếu khả thi, nếu không thì 99.999 lần với seed cố định). Bản cài (chốt 2026-11-26) dùng p hoán vị cho **mọi** cặp để chỉ có một cách tính; khi không có hòa, p này trùng p chính xác của SciPy (có test).
 - Nếu mọi $d_b=0$: p = 1, effect size = 0.
 - Vẽ đồ thị phân phối $d_b$ để kiểm tra tính đối xứng.
 
