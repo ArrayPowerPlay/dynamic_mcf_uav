@@ -14,16 +14,16 @@
 
 **2. Luôn chạy bằng `--machine m`.** Chỉ chạy khi mục 15 của `WORKS.md` đã nhập `main`; trước đó không chạy chính. Dùng đúng số máy của mình (HuyA luôn là `--machine 2`), không tự gõ `--first-seed` / `--n-seeds` để chọn dải seed. Chạy nhầm số máy là chạy trùng seed của người khác và bỏ trống seed của mình. Ví dụ (cú pháp cuối cùng theo mục 15 khi xong): `uv run python scripts/run_experiment.py --dataset sndlib --split test --machine 2 --name main`. Làm đủ cho cả `sndlib` và `topology_zoo`.
 
-**2b. Độ nhạy:** chạy bằng `scripts/run_sensitivity.py --machine m --workers 7 --name sens` (seed 0–1, ..., 8–9, chọn theo `--machine` như trên). Trước đó một người chạy `--prepare-initial` một lần để tạo S₀ cho `k_paths` 5 và 20 rồi commit; thiếu S₀ thì lệnh dừng. Bị ngắt thì chạy lại đúng lệnh đó kèm `--resume <RUN_DIR>`.
+**2b. Độ nhạy:** chạy bằng `scripts/run_sensitivity.py --machine m --workers 7 --name sens` (seed 0–1, ..., 8–9, chọn theo `--machine` như trên). S₀ cho `k_paths` 5 và 20 đã tạo bằng `--prepare-initial` và đã commit (`data/initial/rho0.4_k5_lp/`, `rho0.4_k20_lp/`, `DECISION_LOG.md` mục 62); thiếu S₀ thì lệnh dừng. Bị ngắt thì chạy lại đúng lệnh đó kèm `--resume <RUN_DIR>`.
 
-**2c. Scalability:** `scripts/run_experiment.py --dataset sndlib --experiment scalability --machine m --name scal` (mặc định chạy 5 mức `brain@K*` ở mức vừa, 6 thuật toán của `configs/scalability.yaml` (không B1), 1 seed mỗi máy: seed m−1). Cần có kịch bản `data/scenarios/rho0.4/excluded/sndlib/brain@K*/` và S₀ `data/initial/rho0.4_lp/sndlib/brain@K*.json` (đã tạo một lần, phải được commit); thiếu S₀ thì lệnh dừng trước khi tạo thư mục run.
+**2c. Scalability:** `scripts/run_experiment.py --dataset sndlib --experiment scalability --machine m --name scal` (mặc định chạy 5 mức `brain@K*` ở mức vừa, 6 thuật toán của `configs/scalability.yaml` (không B1), 1 seed mỗi máy: seed m−1). Cần có kịch bản `data/scenarios/rho0.4/excluded/sndlib/brain@K*/` và S₀ `data/initial/rho0.4_lp/sndlib/brain@K*.json` (đã tạo một lần và đã commit, `DECISION_LOG.md` mục 63); thiếu S₀ thì lệnh dừng trước khi tạo thư mục run.
 
 **3. Sau khi chốt tham số khi không được đổi.** Không đổi file trong `configs/*.yaml`, không đổi code thuật toán. Trước khi chạy, `git pull` nhánh `main` đã đóng băng và kiểm tra `pytest` qua. **Khối lượng luồng bị bỏ** được tính ngược từ CSV (`EVAL_METHODS.md` mục 4), nên không cần chạy thêm gì, nhưng đừng đổi `src/core/evaluate.py`, đừng bỏ hay đổi tên các cột `objective`, `cost`, `lam`, `churn`, `overload`, `n_dropped`, `n_invalid` của CSV, và đừng sinh lại file kịch bản trong `data/scenarios/`.
 
 **4. Một lần chạy một thư mục.** Mỗi lần bấm lệnh tạo một thư mục `<run>` mới. Nếu bị ngắt (mất điện, tắt máy), chạy lại bằng `--resume <RUN_DIR>` với **đúng thư mục cũ** để bỏ qua kịch bản đã xong. Đừng bấm lại lệnh gốc, vì nó tạo thư mục mới và chạy lại từ đầu. Không chạy hai lệnh cùng ghi một thư mục.
 
 **5. Dùng máy cho đúng.**
-- Mỗi máy dùng 7 tiến trình. Khi máy đang chạy, không mở việc nặng khác (build, tuning, trình duyệt nhiều tab), vì MILP chậm 2,6–3,1 lần khi máy đầy tải và làm sai thời gian đo.
+- Mỗi máy dùng 7 tiến trình. Khi máy đang chạy, không mở việc nặng khác (build, tuning, trình duyệt nhiều tab), vì máy đầy tải làm MILP chậm đi (trên mạng lớn `ta2` tới 2,6–3,1 lần, `DECISION_LOG.md` mục 56) và làm sai thời gian đo.
 - Tắt chế độ ngủ / tự khóa máy; cắm sạc; với WSL thì giữ cửa sổ terminal mở hoặc dùng `tmux`.
 - Không đổi số lõi / RAM giữa chừng.
 

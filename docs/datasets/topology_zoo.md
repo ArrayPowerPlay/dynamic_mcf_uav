@@ -123,7 +123,7 @@ graph [
 
 Không có dung lượng, tốc độ link hay lưu lượng. 80/203 mạng có ít nhất hai nút trùng tọa độ. Bản này có 203 mạng, **tất cả đều có mặt trong REPETITA** (cùng tên); REPETITA có thêm 57 mạng nữa. Với các mạng chung có nút (0, 0) ở REPETITA, TopoHub đã xóa các nút đó.
 
-## 6. Trường ta đọc, trường ta bỏ (thiết kế đã chốt, chưa cài đặt)
+## 6. Trường ta đọc, trường ta bỏ (đã cài trong loader)
 
 | Thông tin REPETITA | Dùng khi chuyển sang UAV? |
 |---|---|
@@ -132,6 +132,6 @@ Không có dung lượng, tốc độ link hay lưu lượng. 80/203 mạng có 
 | `bw` của cạnh | Có (một chiều làm dung lượng chung của link) |
 | `weight` | Không |
 | `delay` | Không |
-| Luồng `src`, `dest`, `bw` của cả 5 ma trận | Có (mỗi ma trận là một instance riêng) |
+| Luồng `src`, `dest`, `bw` | Có, nhưng chỉ của **1 ma trận** bốc ngẫu nhiên cho mỗi mạng được chọn (`DATA_PREPARATION.md` mục 4; cách cũ dùng cả 5 ma trận đã bỏ) |
 
 Loader REPETITA đã viết (`src/core/loaders/repetita.py`, 2026-11-05) theo bảng trên. Khi hai chiều của một link khác dung lượng, loader lấy giá trị nhỏ hơn (cả 260 mạng đều bằng nhau nên chưa xảy ra). Có 88/260 mạng có link song song (nhiều cạnh cùng cặp nút); loader ghép các cạnh theo thứ tự dung lượng thành các link song song, và `build_instance` cộng dung lượng chúng lại.
