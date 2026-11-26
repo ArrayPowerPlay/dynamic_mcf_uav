@@ -714,3 +714,29 @@ Bước 2 của pha tuning (D27) cho B5, theo đúng quy trình và cách chấm
 **Ngân sách** (`--dry-run`, cả 11 mạng × 10 seed × 8 biến thể × 5 thuật toán × 30 s): 7039 (biến thể, mạng, seed, sự kiện) và cận trên 293 giờ CPU nếu cả năm thuật toán dùng hết giới hạn (thực tế thấp hơn: B2, B4, B5 dừng sớm). Chia 5 máy × 7 tiến trình: cận trên khoảng 8,4 giờ mỗi máy. Chưa gồm S₀, dựng tập đường và I/O.
 
 **Chưa làm.** Biến thể "Yen thuần" (D38) chưa chốt nên chưa nằm trong `configs/sensitivity.yaml`; thêm thì cần một khóa `lp_paths` trong tên và nhãn biến thể. Phân tích (ΔGap, bootstrap theo mạng, hình) chưa viết.
+
+## 62. Cập nhật 2026-11-26: kịch bản và S₀ của thí nghiệm scalability (mục 17)
+
+**Tên mạng theo mức.** Mỗi mức K là một "mạng" tên `brain@K1000`, ..., `brain@K14311` (`configs/scalability.yaml`: mạng, các mức, mức vừa, seed 0–4, seed xáo trộn 0, giới hạn MILP cho S₀ 600 s, dự phòng `greedy`). `src/experiments/instances.py` thêm `parse_level`, `scalability_names`, `build_named_instance`; bộ chạy, `make_scenarios.py` và `initial.py` dựng instance qua hàm này. `list_instances` **không** liệt kê các mức (nên "mọi mạng" không kéo theo chúng), và `split_of` xếp `<mạng>@K<k>` cùng tập với mạng gốc (`brain@K*` là `excluded`).
+
+**Các mức lồng nhau (D23, mục 23, đã sửa).** `build_instance` với `num_demands` trước đây chọn bằng `choice(n, K)`, mỗi K một tập khác không lồng nhau. Nay lấy K luồng đầu của một lần xáo trộn `make_rng(seed, 2).permutation(n)` rồi sắp lại theo thứ tự gốc. Chỉ scalability dùng `num_demands` (mặc định `null`), nên các kịch bản và S₀ đã có không đổi. Đã kiểm tra: id luồng của mỗi mức nằm trong mức kế tiếp; mức 14311 là toàn bộ 14311 luồng của `brain` sau khi làm sạch.
+
+**Giả định đã chốt (ρ theo từng mức, bạn đồng ý giữ 2026-11-26).** Việc bốc K luồng diễn ra trước bước hiệu chỉnh theo ρ (đúng thứ tự trong `build_instance`), nên mỗi mức có tải ρ = 0,4 riêng: tổng lưu lượng cùng cỡ ở mọi mức (5,8·10⁹ đến 7,2·10⁹, thấp nhất ở K = 4000) và lưu lượng mỗi luồng nhỏ đi khi K lớn. Cách khác là giữ nguyên lưu lượng mỗi luồng của mức 14311 (tải tăng theo K, ρ = 0,4 chỉ ở mức cuối). Tôi chọn cách đầu vì khớp D23 ("chỉ K thay đổi") và code sẵn có; nếu muốn cách sau thì phải đổi `build_instance` và sinh lại.
+
+**Sinh kịch bản.** `scripts/make_scenarios.py --scalability` (mức vừa, 5 seed): 5 thư mục `data/scenarios/rho0.4/excluded/sndlib/brain@K*/`, mỗi thư mục 5 file `medium_seed0..4.json`, 25 kịch bản, mỗi kịch bản đủ 10 sự kiện; sinh mất 14,6–34,9 s mỗi mức (K = 14311: 34,9 s).
+
+**S₀ từng mức.** `scripts/make_initial_solutions.py --scalability`: MILP giới hạn 600 s, nếu còn luồng bị bỏ hoặc không khả thi thì dùng B1 (`compute_initial(fallback_algo=...)`; meta ghi `fallback_from`, `first_*`). Kết quả: **cả 5 mức MILP ra nghiệm tối ưu, khả thi, không bỏ luồng**, nên **không mức nào dùng B1** (thời gian 5 s ở K = 1000 đến 74 s ở K = 14311, tức là 600 s không cần đến). Mục tiêu: 7,21·10¹⁰ (1000), 7,01·10¹⁰ (2000), 6,85·10¹⁰ (4000), 7,11·10¹⁰ (8000), 8,28·10¹⁰ (14311); không so được giữa các mức vì mỗi mức có tập luồng và lưu lượng riêng.
+
+**Thư mục S₀: `rho0.4_lp`, không phải `rho0.4` (bạn đã đồng ý 2026-11-26).** Đề việc ghi `data/initial/rho0.4/sndlib/brain@K*.json`, nhưng từ D37 bộ chạy đọc S₀ trên Yen ∪ LP ở `rho0.4_lp/` (`rho0.4/` là S₀ Yen thuần cũ); đặt vào `rho0.4/` thì bộ chạy không tìm thấy và tự tính lại không có dự phòng. Nên 5 file nằm ở `data/initial/rho0.4_lp/sndlib/brain@K*.json`.
+
+**S₀ của mức không tự tính.** Bộ chạy báo lỗi (trước khi tạo thư mục run, `check_level_initial`) nếu S₀ của một mức `<mạng>@K<k>` chưa có, thay vì tự tính MILP 60 s không có dự phòng B1: S₀ phải là file dùng chung, tạo một lần.
+
+**CLI.** `run_experiment.py --experiment scalability --dataset sndlib` mặc định chạy 5 mức ở mức vừa; `--machine m` lấy seed m−1 (`configs/machines.yaml`).
+
+**Chạy thử** (`run_experiment.py --dataset sndlib --experiment scalability --n-seeds 1 --time-limit 10 --name trial_scal`; seed 0, 5 mức, 7 thuật toán của `configs/experiments.yaml`, giới hạn **10 s** thay vì 30 s; Windows 11, chạy tuần tự một tiến trình): `results/scalability/trial_scal_20261126_131224/sndlib/brain@K*/medium_seed0.csv`. Mỗi mức 70 dòng (10 sự kiện × 7 thuật toán); cột `path_set_time` có và > 0 ở mọi dòng, lớn dần theo K: tối đa 7,9 s (K = 1000), 16,9 s, 34,2 s, 69,5 s, 117,2 s (K = 14311), ngoài thời gian thuật toán (D24). Đã thấy (chưa điều tra nguyên nhân, chỉ có một seed và giới hạn 10 s):
+- K = 2000: B1 (`greedy`) bỏ 1228 luồng tổng cộng qua 4 sự kiện (NR 4) và `milp_old` bỏ tổng 9 luồng (NR 9 sự kiện), trong khi `repair`, `repair_ls`, `wir_ga` bỏ 0; các mức khác không thuật toán nào bỏ luồng.
+- K = 14311: `milp` chạy tối đa 12,2 s và `milp_old` 21,2 s với giới hạn 10 s, tức là vượt giới hạn (có thể do dựng mô hình; chưa kiểm tra). Ở 30 s cần xem lại vì ngân sách bằng nhau là yêu cầu của so sánh.
+- Ở K = 4000, 8000 và 14311 gap trung bình của các thuật toán gần như bằng nhau (cùng 1,055 ở K = 14311), nên mức lớn có thể ít phân biệt được thuật toán; chưa kiểm tra có phải cùng một nghiệm.
+Chưa chạy: ngân sách 30 s, nhiều seed (seed 1–4 của các máy khác), chạy song song nhiều tiến trình. Lần chạy trước bị tắt giữa chừng (thư mục `trial_scal_20261126_114300/`, chỉ có K = 1000) đã xóa theo yêu cầu.
+
+**Chưa làm.** Chưa kiểm tra `instance_seed` khi đọc S₀ (I26) dù mức scalability nay phụ thuộc vào nó (seed xáo trộn 0 ở mọi nơi nên chưa lệch).

@@ -1,0 +1,11 @@
+# Scalability experiment (src/experiments/instances.py scalability_names, scripts/make_scenarios.py --scalability; EVAL_METHODS.md section 5, D23)
+# One map, K flows per level; the levels are nested (one seeded shuffle of the flows, first K of it) and each level is
+# its own "network" named <network>@K<k> (data/scenarios/rho0.4/excluded/<dataset>/<network>@K<k>/).
+dataset: sndlib
+network: brain
+levels: [1000, 2000, 4000, 8000, 14311]   # the last one is every flow of brain (14311 after cleaning)
+severity: medium          # one severity only
+n_seeds: 5                # scenario seeds 0..4, one per machine (configs/machines.yaml)
+instance_seed: 0          # seed of the flow shuffle (build_instance seed); also written to every scenario file
+initial_time_limit: 600   # seconds for the MILP that builds S_0 of a level (once per level, then stored)
+initial_fallback: greedy  # if the MILP leaves a flow dropped or an edge overloaded in that time, S_0 comes from B1
