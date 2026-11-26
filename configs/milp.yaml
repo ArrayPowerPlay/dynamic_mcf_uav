@@ -1,5 +1,7 @@
 # MILP baseline (src/algorithms/milp.py); candidate paths come from configs/candidates.yaml
-time_limit: 30.0     # total wall-clock budget in seconds (candidate generation + model building + HiGHS)
+time_limit: 30.0     # wall-clock budget per solve() in seconds; the solver gets this minus the greedy/B2 start. Candidate generation is excluded (D24)
+                     # and model building is not subtracted (0.1-0.4 s at K=14311); HiGHS's pre-root phase ignores the limit (DECISION_LOG 64)
 mip_rel_gap: 1.0e-4  # HiGHS relative MIP gap at which the solve stops as optimal (HiGHS default)
-threads: 1          # HiGHS threads per solve (1 for fairness with single-threaded Python algorithms, D38)
+threads: 1          # intended: 1 HiGHS thread per solve (D38). NOT applied yet: scipy.optimize.milp has no thread option, so HiGHS uses its default pool
+                    # (TASKS I31 will pass it through highspy, DECISION_LOG 64)
 fit_tol: 1.0e-9      # capacity rows use u_e * (1 - fit_tol); guards evaluate's exact overload == 0 test against float noise
