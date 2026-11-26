@@ -81,9 +81,9 @@ Chi tiết đầy đủ ở `docs/evaluation/STATISTICAL_TESTING_PLAN.md`. Tóm 
 |---|---|---|
 | Đơn vị thống kê | Một **block** = một mạng. 20 seed của cùng một mạng **không** là 20 mẫu độc lập | Đã chốt |
 | Chỉ số kiểm định | **Ba chỉ số, mỗi chỉ số một nhóm Holm riêng** (D34): Mean Gap so với $LB_t$ (không tính churn); churn rate (churn tổng); $T_{\text{feas}}$ chặn ở 30 s (lượt `NR` tính 30 s). Mỗi chỉ số: trung bình qua sự kiện, seed, ba mức, cho ra bảng block × thuật toán | Đã chốt (D34) |
-| Kiểm định chính | **Friedman** trên bảng block × thuật toán của từng chỉ số, $p$ bằng hoán vị; $\alpha=0{,}05$ | Đề xuất (đã duyệt hướng) |
-| So cặp | Nếu Friedman có ý nghĩa: **Wilcoxon** ghép cặp trên các block, WIR-GA với từng baseline, hiệu chỉnh **Holm** cho $m=5$ so sánh (B2, B3, MILP, B4, B5), riêng trong từng chỉ số | Đề xuất |
-| Mức độ khác biệt | Kèm median chênh lệch (điểm % Gap, điểm % churn, giây), rank-biserial và khoảng tin cậy bootstrap theo block (chi tiết ở `STATISTICAL_TESTING_PLAN.md` mục 4.5) | Đề xuất |
+| Kiểm định chính | **Friedman** trên bảng block × thuật toán của từng chỉ số, $p$ bằng hoán vị; $\alpha=0{,}05$ | Đề xuất (đã duyệt hướng); đã cài 2026-11-26 (`src/experiments/stat_tests.py`, `DECISION_LOG.md` mục 61) |
+| So cặp | Nếu Friedman có ý nghĩa: **Wilcoxon** ghép cặp trên các block, WIR-GA với từng baseline, hiệu chỉnh **Holm** cho $m=5$ so sánh (B2, B3, MILP, B4, B5), riêng trong từng chỉ số | Đề xuất; đã cài 2026-11-26 (mục 61) |
+| Mức độ khác biệt | Kèm median chênh lệch (điểm % Gap, điểm % churn, giây), rank-biserial và khoảng tin cậy bootstrap theo block (chi tiết ở `STATISTICAL_TESTING_PLAN.md` mục 4.5) | Đề xuất; đã cài 2026-11-26 (mục 61) |
 
 Đề xuất của nhóm dùng Holm cho 5 phép so sánh và coi mỗi seed là một mẫu. Repo có 5 baseline nên $m=5$, và đơn vị là mạng. Với 68 block, kiểm định chính có đủ sức mạnh cho khác biệt vừa; trong từng mạng, 20 seed ở $\alpha=0{,}01$ chỉ phát hiện được khác biệt lớn (theo bảng mô phỏng của nhóm, khác biệt vừa chỉ đạt khoảng 27%), vì vậy repo không làm kiểm định riêng trong từng mạng; chỉ báo cáo W/T/L theo mạng để mô tả.
 
@@ -95,7 +95,7 @@ Trường hợp xấu nhất: mọi thuật toán dùng hết 30 s ở mọi s�
 
 $$68 \text{ mạng} \times 3 \text{ mức} \times 10 \text{ sự kiện} \times 30\ \text{s} = 61\,200\ \text{s} \approx 17\ \text{giờ CPU mỗi thuật toán mỗi seed}.$$
 
-$6 \times 17 = 102$ giờ CPU mỗi seed; với 20 seed khoảng 2040 giờ CPU, tức khoảng 291 giờ ($\approx 12$ ngày) khi chạy 7 tiến trình song song trên một máy. Ước tính thật sẽ thấp hơn nhiều (greedy và repair xong trong mili giây; MILP trên mạng nhỏ dừng sớm; kịch bản có thể dừng sớm), nhưng **chưa có số đo** (V13). Con số này chưa gồm chỉnh GA (ước tính ở `WORKS.md` mục 7.3: khoảng 41 giờ cho lưới 9 cấu hình, chặn trên), độ nhạy, ablation và các lần chạy lại MILP theo mốc.
+$6 \times 17 = 102$ giờ CPU mỗi seed; với 20 seed khoảng 2040 giờ CPU, tức khoảng 291 giờ ($\approx 12$ ngày) khi chạy 7 tiến trình song song trên một máy. Ước tính thật sẽ thấp hơn nhiều (greedy và repair xong trong mili giây; MILP trên mạng nhỏ dừng sớm; kịch bản có thể dừng sớm), nhưng con số trên chưa tính lại theo số đo (V13 đã đo 2026-11-18, `DECISION_LOG.md` mục 55, 56). Con số này chưa gồm chỉnh GA (ước tính ở `WORKS.md` mục 7.3: khoảng 41 giờ cho lưới 9 cấu hình, chặn trên), độ nhạy, ablation và các lần chạy lại MILP theo mốc.
 
 So với ước tính 154 giờ của nhóm (6 mạng): con số đó đúng với phạm vi 6 mạng SNDlib, nhưng phạm vi của repo là 68 mạng test nên cỡ thí nghiệm lớn gấp nhiều lần. Phải đo thật trước khi chạy full.
 
@@ -107,6 +107,6 @@ Cách cắt giảm, xếp theo mức ảnh hưởng đến kết luận từ ít
 
 ## 8. Việc còn mở
 
-- **Cỡ thí nghiệm:** cần đo thật (V13) rồi chọn cách cắt ở mục 7.
+- **Cỡ thí nghiệm:** V13 đã đo (`DECISION_LOG.md` mục 55, 56); thí nghiệm chính đang chạy đầy đủ 68 mạng × 3 mức × 20 seed (5 máy × 4 seed), không dùng cách cắt nào ở mục 7.
 - **Trần số cấu hình chỉnh:** nhóm đề xuất tối đa 20 cấu hình cho mỗi phương pháp; lưới GA do người cài đặt GA chọn (ví dụ 9 hoặc 27 cấu hình). Cần thống nhất con số chung để mọi thuật toán có công sức chỉnh tương đương.
 - **Log anytime cho MILP** (callback HiGHS): chưa làm; lớp `Algorithm`, runner và cột `t_feas`, `path_set_time` đã có.
