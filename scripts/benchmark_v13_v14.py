@@ -67,7 +67,7 @@ def main() -> None:
     args = parse_args()
     bench, exp_cfg = load_config("configs/benchmark.yaml"), load_config("configs/experiments.yaml")
     ev_cfg, uav_cfg = load_config("configs/events.yaml"), load_config("configs/uav.yaml")
-    cand_cfg, milp_cfg = load_config("configs/candidates.yaml"), load_config("configs/milp.yaml")
+    cand_cfg = load_config("configs/candidates.yaml")
     networks, workers = bench["networks"], int(bench["workers"])
     algorithms = list(args.algorithms or bench["algorithms"])
     time_override, ram_inst = args.time_limit, bench["ram"]["instance"]
@@ -145,7 +145,7 @@ def main() -> None:
     write_csv(run_dir / "summary.csv", SUMMARY_FIELDS, summary)
     params = {"rho": uav_cfg["rho"], "severity": bench["severity"], "seed": bench["seed"],
               "k_paths": cand_cfg["k_paths"], "lp_paths": lp_paths_enabled(None), "time_limit (s)": time_limit,
-              "lam_mult": exp_cfg["lam_mult"], "HiGHS threads": milp_cfg["threads"],
+              "lam_mult": exp_cfg["lam_mult"],
               "thuật toán": ", ".join(algorithms), "chế độ chạy": ", ".join(args.modes),
               "số bản sao song song": workers,
               "lượt khởi động (ngân sách, mạng)": f"{warm['time_limit']} s, {warm['instance']}",
