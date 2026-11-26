@@ -1,0 +1,2 @@
+experiment,variant,variant_params,dataset,instance,severity,seed,t,event_kind,algorithm,objective,lp_bound,ratio,cost,overload,n_dropped,n_invalid,churn,lam,cbar,feasible,runtime,path_set_time,lp_path_time,t_feas,t_1pct,status,n_evals,n_flows,n_nodes,n_edges
+main,,,topology_zoo,Napnet#2,heavy,17,1,link_failure,wir_ga,5771921.123091703,4342244.781799543,1.3292482144914144,4342244.781799543,0.0,0,0,16,89354.77133076,89354.77133076,True,30.000348168001437,0.0010376619993621716,0.004163673000221024,0.004295266000553966,,time_limit,393,30,6,5
