@@ -12,7 +12,7 @@ Mọi đại lượng gốc (cost, overload, số luồng bị bỏ, churn, feas
 - Một **kịch bản** gồm mạng ban đầu $G_0$ và tối đa 10 sự kiện; sau sự kiện $t$ ta có mạng $G_t$.
 - Sau mỗi sự kiện, thuật toán được gọi một lần và trả về lời giải $S_t$ (mỗi luồng một đường, hoặc bị bỏ). Đây là **một lượt đo**.
 - $K$ là số luồng của mạng đó, tức số cặp nguồn–đích cần chuyền dữ liệu cùng lúc (không nhầm với `k_paths` = 10, số đường ứng viên cho mỗi luồng).
-- Mỗi kịch bản chạy với 20–30 seed khác nhau. Mọi thuật toán chạy trên **cùng** các kịch bản và cùng ngân sách thời gian (`time_limit`); số lần gọi fitness chỉ được ghi lại để thống kê.
+- Mỗi kịch bản chạy với 20 seed khác nhau (D13; thí nghiệm chính 5 máy × 4 seed). Mọi thuật toán chạy trên **cùng** các kịch bản và cùng ngân sách thời gian (`time_limit`); số lần gọi fitness chỉ được ghi lại để thống kê.
 
 Cách gộp: tính độ đo ở từng sự kiện, lấy trung bình trên các sự kiện của một kịch bản, rồi tổng hợp qua các seed.
 
@@ -43,7 +43,7 @@ Báo cáo: **Mean Gap** (trung bình qua sự kiện rồi qua seed). Gap không
 
 **Độ đo chính:**
 
-- $T_{\text{feas}}$: thời gian từ lúc gọi thuật toán đến khi có lời giải **khả thi** đầu tiên (định nghĩa ở mục 4).
+- $T_{\text{feas}}$: thời gian từ lúc gọi thuật toán đến khi có lời giải **khả thi đầy đủ** đầu tiên (không đường hỏng, không quá tải, không bỏ luồng; định nghĩa ở mục 4).
 - **Tỉ lệ đạt (%)**: phần trăm lượt đo có $T_{\text{feas}}$ không vượt quá giới hạn thời gian $T_{\max}$ của một lần gọi `solve()`. $T_{\max} = 30$ giây (`time_limit` trong `configs/experiments.yaml`, dùng chung cho mọi thuật toán). Hết $T_{\max}$ mà chưa có lời giải khả thi đầy đủ thì lượt đó ghi `NR`.
 - **Median $T_{\text{feas}}$ (giây)**: trung vị trên các lượt đạt.
 
@@ -179,7 +179,7 @@ $$
 
 - **Chỉ dùng một mạng: `brain`** (SNDlib, 161 nút, 14.311 luồng gốc).
 - **Số luồng thay đổi qua 5 mức:** $K \in \{1000,\ 2000,\ 4000,\ 8000,\ 14311\}$ (mức cuối là toàn bộ luồng của `brain`; đã chốt lại 2026-11-09 sau khi cân nhắc dừng ở 12.000). Mỗi mức là một tập con ngẫu nhiên (có seed) của mức lớn hơn, nên các mức **lồng nhau**: tập 1000 luồng nằm trong tập 2000 luồng, v.v.
-- **Mức sự kiện "vừa"**, 5–10 seed, cả 6 thuật toán của bảng chính (B2, B3, MILP, B4, B5, WIR-GA). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính. **Không chạy B1** (chốt 2026-11-26: B1 chỉ là mốc tham chiếu ở thí nghiệm chính; `configs/scalability.yaml` liệt kê đúng 6 thuật toán này).
+- **Mức sự kiện "vừa"**, 5 seed (`configs/scalability.yaml`), cả 6 thuật toán của bảng chính (B2, B3, MILP, B4, B5, WIR-GA). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính. **Không chạy B1** (chốt 2026-11-26: B1 chỉ là mốc tham chiếu ở thí nghiệm chính; `configs/scalability.yaml` liệt kê đúng 6 thuật toán này).
 - **Tải ρ giữ cố định ở mọi mức K (chốt 2026-11-26, cách A).** Sau khi bốc K luồng, lưu lượng của cả tập được hiệu chỉnh về ρ = 0,4. Nên khi K đổi thì độ "chật" của mạng không đổi (tổng lưu lượng cùng cỡ ở mọi mức), nhưng lưu lượng mỗi luồng nhỏ đi khi K lớn. Báo cáo phải ghi rõ điều này, vì ngoài số luồng thì kích thước mỗi luồng cũng đổi giữa các mức.
 
 **Vì sao chỉ dùng `brain` và vì sao đi lên tới 14.311 luồng?**
@@ -189,7 +189,7 @@ $$
 3. **Các mức lồng nhau** để khi sang mức lớn hơn, chỉ có *thêm* luồng, không đổi luồng cũ. So sánh giữa các mức nhờ vậy công bằng.
 4. **Vì sao các mức gần gấp đôi nhau.** Mỗi mức gần gấp đôi mức trước nên dễ đọc "K gấp đôi thì thời gian tăng bao nhiêu lần". Năm mức là đủ thấy xu hướng. Mức cuối 14.311 là toàn bộ luồng gốc của `brain`, nên không phải tự đặt con số (dừng ở 12.000 không có lý do kỹ thuật rõ hơn, nên không làm).
 
-Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận về scalability chỉ chắc cho hình dạng mạng `brain`, không tổng quát cho mọi topology. Số seed (5–10) cũng ít hơn thí nghiệm chính (20) vì tốn máy. Các mức $K$ không phải nhiều mạng độc lập, nên không dùng chúng làm block Friedman.
+Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận về scalability chỉ chắc cho hình dạng mạng `brain`, không tổng quát cho mọi topology. Số seed (5) cũng ít hơn thí nghiệm chính (20) vì tốn máy. Các mức $K$ không phải nhiều mạng độc lập, nên không dùng chúng làm block Friedman.
 
 **Độ đo chính:** bảng **median $T_{\text{feas}}$ theo số luồng $K$**, kèm FFR và tỉ lệ `NR` ở từng mức $K$. Thêm cột **tỉ lệ $T$ so với mức trước**, đặt cạnh tỉ lệ $K$ so với mức trước (thường $\approx 2$; bước cuối $8000 \to 14311$ là $\approx 1{,}8$).
 
@@ -197,7 +197,7 @@ Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận v
 
 Thời gian cập nhật tập đường Yen (`path_set_time`, D24) **không** nằm trong $T_{\text{feas}}$ và **không bị giới hạn** (cho phép dài thoải mái, kể cả vượt 30 giây ở $K$ lớn), nhưng **phải báo cáo** thành cột riêng và bảng theo $K$.
 
-**Lời giải ban đầu S₀ ở $K$ lớn (đề xuất 2026-11-09).** S₀ chỉ tính một lần cho mỗi mức $K$ rồi lưu file, nên được phép tốn thời gian: chạy `milp` với giới hạn thời gian rộng (ví dụ 10 phút). Nếu MILP chưa ra lời giải khả thi trong giới hạn đó thì dùng B1 (greedy) làm S₀ cho mức $K$ ấy (chốt 2026-11-26: "khả thi" theo `evaluate`, tức không đường hỏng và không quá tải; lời giải khả thi nhưng còn bỏ luồng vẫn được giữ, không chuyển sang B1). Mọi thuật toán của mức $K$ đó xuất phát từ cùng S₀. Báo cáo ghi rõ mức nào dùng S₀ từ MILP, mức nào từ B1.
+**Lời giải ban đầu S₀ ở $K$ lớn (đề xuất 2026-11-09, đã chốt 2026-11-26, `DECISION_LOG.md` mục 63).** S₀ chỉ tính một lần cho mỗi mức $K$ rồi lưu file, nên được phép tốn thời gian: chạy `milp` với giới hạn thời gian rộng (600 s, `initial_time_limit` trong `configs/scalability.yaml`). Nếu MILP chưa ra lời giải khả thi trong giới hạn đó thì dùng B1 (greedy) làm S₀ cho mức $K$ ấy (chốt 2026-11-26: "khả thi" theo `evaluate`, tức không đường hỏng và không quá tải; lời giải khả thi nhưng còn bỏ luồng vẫn được giữ, không chuyển sang B1). Mọi thuật toán của mức $K$ đó xuất phát từ cùng S₀. Báo cáo ghi rõ mức nào dùng S₀ từ MILP, mức nào từ B1.
 
 Phải xem cùng FFR và `NR`: thuật toán chạy nhanh ở $K$ lớn nhưng thường không tìm được lời giải khả thi thì không được coi là mở rộng tốt. Chỉ tính tỉ lệ $T$ giữa hai mức mà thuật toán còn đạt phần lớn lượt đo ở cả hai, vì lượt `NR` bị chặn ở 30 giây làm thời gian trông tăng chậm giả.
 

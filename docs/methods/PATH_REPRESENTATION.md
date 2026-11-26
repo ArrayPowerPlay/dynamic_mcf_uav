@@ -46,7 +46,7 @@ Mọi thuật toán chỉ cần biết: luồng $k$ chọn chỉ số $i \in \{0
 | Greedy (B1, không đường cũ) | Xếp luồng giảm dần theo $d_k$, lấy đường rẻ nhất còn đủ chỗ trên mọi cạnh |
 | Repair (B2) | Giữ đường cũ còn hợp lệ, định tuyến lại luồng hỏng bằng luật greedy |
 | GA từ đầu (B3, không đường cũ) | Nhiễm sắc thể $\mathbf g=(g_1,\dots,g_K)$, $g_k\in\{0,\dots,n_k-1\}$ là chỉ số đường; $g_k\ge n_k$ nghĩa là bỏ luồng |
-| WIR-GA (đề xuất, chưa làm; Yen + đường cũ) | Cùng kiểu mã hóa GA, dự kiến |
+| WIR-GA (có đường cũ; đã cài 2026-11-17, `DECISION_LOG.md` mục 50) | Cùng kiểu mã hóa GA với B3 (`WIR_GA.md`) |
 
 Thuật toán GA cần hai phép đổi qua lại giữa nhiễm sắc thể và lời giải; chi tiết cài đặt do người cài GA chốt. Thuật toán dùng lời giải cũ (WIR-GA) có đường cũ trong danh sách nên đổi lời giải cũ thành nhiễm sắc thể không bao giờ không tìm thấy đường. GA từ đầu không dùng lời giải cũ.
 
