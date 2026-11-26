@@ -17,7 +17,11 @@ Per-event metrics follow docs/evaluation/EVAL_METHODS.md:
   churn_rate  = 100 * churn / n_flows                                (section 3)
   ffr         = 100 if n_invalid = 0, overload = 0 and n_dropped = 0 else 0  (section 4, full feasibility)
   fr          = 100 if `feasible` (no invalid path, no overload; drops allowed) else 0
-  dropped     = 100 * n_dropped / n_flows (share of demands dropped)
+  dropped_vol = 100 * (volume of dropped demands) / (total demand volume)   (section 4); the volume is backed out
+                of the row: (objective - cost - lam*churn - overload_penalty*overload) / drop_penalty, because
+                evaluate() adds drop_penalty * (dropped + invalid volume) to the objective (core/evaluate.py);
+                the penalties sit in the scenario file, the total volume in the rebuilt instance (VolumeInfo)
+  dropped_flows = 100 * n_dropped / n_flows (share of flows dropped, counted not weighted)
   t_feas_cap  = t_feas, or T_max when t_feas is empty (NR) or above T_max (STATISTICAL_TESTING_PLAN.md section 1)
   reached     = 100 if t_feas <= T_max else 0; t_1pct and reached_1pct likewise (anytime algorithms only)
 Averages of 0/100 indicators are percentages.
@@ -28,7 +32,7 @@ import csv
 import json
 import math
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -36,12 +40,13 @@ from typing import Any
 import numpy as np
 import yaml
 
+from ..core.utils import load_config
 from ..events.store import scenario_path
 from .instances import split_instance_names
 
 UNIT = ("algorithm", "variant", "dataset", "instance", "severity", "seed")
 SCENARIO = ("dataset", "instance", "severity", "seed")
-METRICS = ("gap", "churn_rate", "ffr", "fr", "dropped", "t_feas_cap", "reached", "runtime", "t_1pct", "reached_1pct")
+METRICS = ("gap", "churn_rate", "ffr", "fr", "dropped_vol", "dropped_flows", "t_feas_cap", "reached", "runtime", "t_1pct", "reached_1pct")
 OVERLOAD_TOL = 1e-9  # overload at or below this counts as 0 (floating point sums of loads)
 
 
@@ -155,12 +160,72 @@ def check_coverage(rows: list[dict[str, Any]], expected: dict[tuple, int], algor
     return problems
 
 
+class VolumeInfo:
+    """Penalty weights and total demand volume of a scenario, needed to back out dropped volume from a CSV row.
+
+    The weights (drop_penalty, overload_penalty) are stored in the scenario file; the total volume is the sum of
+    d_k of the instance rebuilt exactly as the runner does. Everything is cached, and a scenario or instance is
+    only read when a row actually drops a flow.
+    """
+
+    def __init__(self, ev_cfg: dict, uav_cfg: dict, default_rho: float):
+        self.ev_cfg, self.uav_cfg, self.default_rho = ev_cfg, uav_cfg, default_rho
+        self._scenarios: dict[tuple, tuple[float, float, int]] = {}
+        self._totals: dict[tuple, float] = {}
+
+    def rho_of(self, row: dict[str, Any]) -> float:
+        """Load level rho of a row: the variant's own value in sensitivity runs, else the default."""
+        vp = row.get("variant_params")
+        return float(json.loads(vp).get("rho", self.default_rho)) if vp else self.default_rho
+
+    def __call__(self, row: dict[str, Any]) -> tuple[float, float, float]:
+        """(drop_penalty, overload_penalty, total demand volume) of the scenario of `row`."""
+        rho = self.rho_of(row)
+        sc_key = (row["dataset"], row["instance"], row["severity"], int(row["seed"]), rho)
+        if sc_key not in self._scenarios:
+            doc = json.loads(scenario_path(self.ev_cfg, *sc_key).read_text())
+            self._scenarios[sc_key] = (doc["drop_penalty"], doc["overload_penalty"], doc["meta"]["instance_seed"])
+        drop_pen, over_pen, instance_seed = self._scenarios[sc_key]
+        tot_key = (row["dataset"], row["instance"], rho)
+        if tot_key not in self._totals:
+            from .run import (
+                build_scenario_instance,  # heavy import (algorithms, datasets): only when needed
+            )
+            _, demands = build_scenario_instance(row["dataset"], row["instance"], {**self.uav_cfg, "rho": rho},
+                                                 instance_seed)
+            self._totals[tot_key] = float(sum(d.value for d in demands))
+        return drop_pen, over_pen, self._totals[tot_key]
+
+    @classmethod
+    def from_configs(cls, default_rho: float) -> VolumeInfo:
+        """VolumeInfo with configs/events.yaml and configs/uav.yaml."""
+        return cls(load_config("configs/events.yaml"), load_config("configs/uav.yaml"), default_rho)
+
+
 def _num(v: str) -> float:
     """CSV cell to float; empty cell (NR) -> nan."""
     return float(v) if v not in ("", None) else math.nan
 
 
-def event_metrics(row: dict[str, Any], t_max: float, anytime: bool) -> dict[str, float]:
+def dropped_volume_share(row: dict[str, Any], volume: Callable[[dict], tuple[float, float, float]] | None) -> float:
+    """Dropped demand volume of a row as a percentage of the total volume (module docstring).
+
+    Rows that drop and invalidate nothing give 0 without reading anything; otherwise `volume(row)` supplies
+    (drop_penalty, overload_penalty, total volume). Without `volume` such a row gives nan (flagged by bad_volumes).
+    Invalid paths count as dropped, exactly as evaluate() penalises them. Rounding noise below zero is cut to 0.
+    """
+    if int(row["n_dropped"]) == 0 and int(row["n_invalid"]) == 0:
+        return 0.0
+    if volume is None:
+        return math.nan
+    drop_pen, over_pen, total = volume(row)
+    vol = (_num(row["objective"]) - _num(row["cost"]) - _num(row["lam"]) * _num(row["churn"])
+           - over_pen * _num(row["overload"])) / drop_pen
+    return 100 * max(vol, 0.0) / total
+
+
+def event_metrics(row: dict[str, Any], t_max: float, anytime: bool,
+                  volume: Callable[[dict], tuple[float, float, float]] | None = None) -> dict[str, float]:
     """Per-event metrics of one CSV row (module docstring). `anytime` = report t_1pct (EVAL_METHODS.md section 2)."""
     lp, obj = _num(row["lp_bound"]), _num(row["objective"])
     churn, lam, n_flows = _num(row["churn"]), _num(row["lam"]), _num(row["n_flows"])
@@ -174,7 +239,8 @@ def event_metrics(row: dict[str, Any], t_max: float, anytime: bool) -> dict[str,
         "churn_rate": 100 * churn / n_flows if n_flows else math.nan,
         "ffr": 100.0 * full,
         "fr": 100.0 * (str(row["feasible"]) == "True"),
-        "dropped": 100 * n_dropped / n_flows if n_flows else math.nan,
+        "dropped_vol": dropped_volume_share(row, volume),
+        "dropped_flows": 100 * n_dropped / n_flows if n_flows else math.nan,
         "t_feas_cap": t_feas if reached else t_max,
         "reached": 100.0 * reached,
         "runtime": _num(row["runtime"]),
@@ -183,16 +249,23 @@ def event_metrics(row: dict[str, Any], t_max: float, anytime: bool) -> dict[str,
     }
 
 
-def with_metrics(res: Results, anytime: Iterable[str]) -> list[dict[str, Any]]:
+def with_metrics(res: Results, anytime: Iterable[str], volume: VolumeInfo | None = None) -> list[dict[str, Any]]:
     """Rows of `res` with the per-event metrics added (T_max = time_limit of the row's run)."""
     anytime = set(anytime)
-    return [{**r, **event_metrics(r, res.time_limit[r["run"]], r["algorithm"] in anytime)} for r in res.rows]
+    return [{**r, **event_metrics(r, res.time_limit[r["run"]], r["algorithm"] in anytime, volume)}
+            for r in res.rows]
 
 
 def bad_gaps(rows: list[dict[str, Any]], tol: float = 1e-6) -> list[dict[str, Any]]:
     """Rows whose Gap is not finite (LP bound not positive) or below -tol %: must be investigated, never clipped."""
     return [{"problem": "bad_gap", **{k: r[k] for k in UNIT}, "detail": f"t={r['t']} gap={r['gap']!r}"}
             for r in rows if not math.isfinite(r["gap"]) or r["gap"] < -tol]
+
+
+def bad_volumes(rows: list[dict[str, Any]], tol: float = 1e-6) -> list[dict[str, Any]]:
+    """Rows whose dropped volume is missing (nan) or above 100% of the total: the back-out failed, investigate."""
+    return [{"problem": "bad_volume", **{k: r[k] for k in UNIT}, "detail": f"t={r['t']} dropped_vol={r['dropped_vol']!r}"}
+            for r in rows if not math.isfinite(r["dropped_vol"]) or r["dropped_vol"] > 100 + tol]
 
 
 def scenario_means(rows: list[dict[str, Any]], metrics: Iterable[str] = METRICS) -> dict[tuple, dict[str, float]]:
