@@ -35,6 +35,8 @@ $$
 
 Báo cáo: **Mean Gap** (trung bình qua sự kiện rồi qua seed). Gap không chứa churn vì LP không có khái niệm đổi đường; churn đo riêng ở mục 3.
 
+**Lấy từ CSV (chốt 2026-11-26).** Cột `ratio` = `objective / lp_bound` mà `objective` có cả $\lambda \cdot \text{churn}$, nên `ratio` **không** phải Gap của bài. Gap tính lại: $100 \cdot \big((\texttt{objective} - \texttt{lam} \cdot \texttt{churn}) / \texttt{lp\_bound} - 1\big)$ (`DATA_LAYOUT.md` mục B.8). Kết quả cuối **luôn báo Gap không phạt**. Riêng bảng hạng khi chỉnh tham số (`HYPERPARAMETERS.md` mục 5.2) chấm theo mục tiêu đầy đủ có phạt churn, đúng thứ thuật toán tối ưu; lựa chọn này được giữ và ghi ở `LIMITATIONS.md` mục E14.
+
 ## 2. Runtime: thời gian tính
 
 **Câu hỏi:** sau một sự kiện, bao lâu thì có lại lời giải dùng được?
@@ -139,7 +141,27 @@ $$
 
 với $N_{\text{ok}}$ là số lượt đo thỏa cả 3 điều kiện và $N_{\text{all}}$ là tổng số lượt đo.
 
-Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evaluate`) và **lưu lượng bị bỏ (%)**.
+Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evaluate`) và **lưu lượng bị bỏ (%)**, tính theo **khối lượng** $d_k$ chứ không theo số luồng:
+
+$$
+\text{Lưu lượng bị bỏ}\,(\%) = 100 \cdot \frac{\sum_{k \text{ bị bỏ}} d_k}{\sum_{k} d_k}
+$$
+
+> Ví dụ: 100 luồng, một luồng video chỉ huy chiếm 50% tổng khối lượng. Bỏ luồng đó thì theo số luồng chỉ là 1%, theo khối lượng là 50%. Với bài toán cứu hộ, mất luồng lớn nặng hơn mất luồng nhỏ nên ta đo theo khối lượng. Trên dữ liệu máy 5 (seed 16–19), $\text{B2}$ bỏ 2,15% số luồng nhưng 2,39% khối lượng; MILP bỏ 0,12% số luồng nhưng 0,34% khối lượng: những luồng bị bỏ thường là luồng lớn.
+
+Số luồng bị bỏ (% số luồng) vẫn được ghi cạnh đó (`dropped_flows`) để đối chiếu.
+
+**Lấy khối lượng bị bỏ từ CSV (chốt 2026-11-26, không cần chạy lại).** CSV có `n_dropped` nhưng không có cột khối lượng. `evaluate` cộng vào `objective` đúng phần phạt theo khối lượng (`src/core/evaluate.py`): $\texttt{objective} = \texttt{cost} + M_d \cdot V_{\text{bỏ}} + \texttt{lam} \cdot \texttt{churn} + M_o \cdot \texttt{overload}$, với $V_{\text{bỏ}}$ là khối lượng các luồng bị bỏ hoặc có đường sai, $M_d$ là `drop_penalty` và $M_o$ là `overload_penalty`. Suy ra:
+
+$$
+V_{\text{bỏ}} = \frac{\texttt{objective} - \texttt{cost} - \texttt{lam} \cdot \texttt{churn} - M_o \cdot \texttt{overload}}{M_d}
+$$
+
+- Mọi số ở vế phải có trong CSV, trừ $M_d$ và $M_o$: hai số này cố định cho cả kịch bản, nằm trong file kịch bản (`drop_penalty`, `overload_penalty`). Tổng $\sum_k d_k$ lấy từ mạng dựng lại bằng `build_scenario_instance` (cùng cách bộ chạy dựng).
+- Dòng không bỏ và không có đường sai (`n_dropped = 0`, `n_invalid = 0`) cho đúng 0, không cần đọc file kịch bản. Sai số làm tròn nhỏ dưới 0 được cắt về 0.
+- Luồng có đường sai (`n_invalid > 0`) cũng bị phạt như bỏ nên được tính vào $V_{\text{bỏ}}$; trong mọi dòng đã chạy tới nay `n_invalid` và `overload` đều bằng 0.
+- **Đã kiểm tra (2026-11-26):** chạy lại cả 7 thuật toán (B1, B2, MILP, B4, B5, B3, WIR-GA) trên 7 kịch bản, so với khối lượng thật tính thẳng từ lời giải: sai số tương đối cỡ $10^{-16}$ ở cả 7 thuật toán (có cả trường hợp bỏ nhiều luồng, tới 49% khối lượng). Áp công thức lên cả 67.218 dòng của `results/main/`: không dòng nào âm, bằng 0 đúng khi `n_dropped = 0`, và luôn nằm giữa $n_{\text{bỏ}} \cdot \min d_k$ và $n_{\text{bỏ}} \cdot \max d_k$. Test: `tests/test_aggregate.py` (so với `evaluate` trên mạng thật).
+- **Điều kiện để công thức đúng:** không đổi cách tính `objective` trong `evaluate`, không bỏ các cột `objective`, `cost`, `lam`, `churn`, `overload`, `n_dropped`, `n_invalid` khỏi CSV, và không sinh lại file kịch bản (đổi `drop_penalty`). Script thống kê báo `bad_volume` (và dừng) nếu khối lượng tính ra không hữu hạn hoặc vượt 100%.
 
 **Cách hoạt động.** `evaluate` cho phép bỏ luồng (chịu phạt rất nặng) mà vẫn gọi lời giải là `feasible`. Nếu chỉ dùng FR thì một thuật toán bỏ hết mọi luồng vẫn đạt FR 100%. FFR chặn kẽ hở đó.
 
@@ -195,6 +217,8 @@ Về nhóm tham số trong `HYPERPARAMETERS.md`: ρ và λ thuộc nhóm A (đ�
 Ở đây c̄ là chi phí trung bình một luồng, tính một lần cho mỗi kịch bản từ lời giải ban đầu (D12).
 
 Hệ số phạt bỏ luồng $M$ được chốt cố định bằng $10$ ở mọi thí nghiệm, không quét.
+
+**Thuật toán chạy ở độ nhạy (chốt 2026-11-26).** Năm thuật toán: WIR-GA, B3 (`ga_scratch`), B5 (`repair_ls`), B2 (`repair`), B4 (`milp_old`); cấu hình ở `configs/sensitivity.yaml`. **Không chạy B1 (`greedy`) và MILP giải từ đầu.** B1 chỉ là mốc tham chiếu rất đơn giản, không phải phương pháp cần xem độ nhạy. MILP từ đầu quá chậm cho 8 biến thể × 11 mạng × 10 seed (cận trên ngân sách của 5 thuật toán đã khoảng 293 giờ CPU, `DECISION_LOG.md` mục 62).
 
 **Vì sao chỉ mức sự kiện vừa (đề xuất).**
 
@@ -253,7 +277,7 @@ Vì vậy Gap luôn tính **không** kèm phần phạt λ (đúng như mục 1)
 | Objective | Mean Gap (%) | ↓ | Cách cận dưới LP bao xa |
 | Runtime | Tỉ lệ đạt + median $T_{\text{feas}}$ | ↑ / ↓ | Bao lâu có lại lời giải dùng được, và có thường thất bại không |
 | Robustness | SD Gap, P90 Gap; churn rate | ↓ | Ổn định qua kịch bản; ít xáo trộn đường |
-| Feasibility | FFR (%) | ↑ | Hợp lệ, không quá tải, không bỏ luồng |
+| Feasibility | FFR (%); phụ: % khối lượng bị bỏ | ↑ | Hợp lệ, không quá tải, không bỏ luồng |
 | Scalability | $T_{\text{feas}}$ theo $K$ (tỉ lệ $T$ giữa các mức liên tiếp) + FFR | tỉ lệ nhỏ | Mạng lớn hơn thì chậm đi bao nhiêu |
 | Sensitivity | $\Delta\mathrm{Gap}$ | gần 0 | Kết quả có phụ thuộc mạnh vào tham số không |
 
