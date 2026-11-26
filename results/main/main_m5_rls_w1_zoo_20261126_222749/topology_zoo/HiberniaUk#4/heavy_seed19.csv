@@ -1,0 +1,2 @@
+experiment,variant,variant_params,dataset,instance,severity,seed,t,event_kind,algorithm,objective,lp_bound,ratio,cost,overload,n_dropped,n_invalid,churn,lam,cbar,feasible,runtime,path_set_time,lp_path_time,t_feas,t_1pct,status,n_evals,n_flows,n_nodes,n_edges
+main,,,topology_zoo,HiberniaUk#4,heavy,19,1,link_failure,repair_ls,57256943.39545055,46218693.23613905,1.2388265307051245,46218693.236139074,0.0,0,0,66,167246.2145350223,167246.2145350223,True,0.0007222139975056052,0.009364220008137636,0.006940884995856322,0.00048307298857253045,,local_optimum,1,156,13,12
