@@ -5,7 +5,8 @@ Usage: python scripts/run_experiment.py --dataset sndlib --instances abilene --s
        (or --split tuning|sensitivity|test instead of --instances, see configs/network_split.yaml)
        [--experiment main|scalability] [--lam-mult M]
        Scalability: --experiment scalability --dataset sndlib [--instances brain@K1000 ...]; the default instances are
-       the levels of configs/scalability.yaml (brain@K1000 ... brain@K14311) and the default severity is its `medium`.
+       the levels of configs/scalability.yaml (brain@K1000 ... brain@K14311), the default severity is its `medium` and the
+       default algorithms are its `algorithms` (the 6 of EVAL_METHODS.md section 5, no B1) unless --algorithms is given.
        Team runs: --machine m (1..5) instead of --n-seeds/--first-seed. Machine m takes its own block of seeds for the
        chosen --experiment (configs/machines.yaml; main: 4 seeds each, 0-3 ... 16-19), the same for every network and
        algorithm, so the five machines never overlap and their CSVs merge into the full 20 seeds.
@@ -60,6 +61,8 @@ def main() -> None:
     overrides = {k: v for k, v in (("time_limit", args.time_limit), ("algorithms", args.algorithms),
                                    ("initial_algorithm", args.initial_algorithm), ("lam_mult", args.lam_mult))
                  if v is not None}
+    if args.experiment == "scalability" and "algorithms" not in overrides:
+        overrides["algorithms"] = load_config("configs/scalability.yaml")["algorithms"]
     if args.instances and args.split:
         ap.error("--instances and --split are mutually exclusive")
     if args.resume and args.name:

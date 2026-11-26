@@ -96,8 +96,9 @@ def compute_initial(network: Network, demands: list[Demand], initial_algo: str =
                     fallback_algo: str | None = None) -> tuple[Solution, dict[str, Any]]:
     """Compute the starting solution S_0 on G_0 using `initial_algo`, choosing from the Yen (∪ LP) set.
 
-    With `fallback_algo` (scalability levels, EVAL_METHODS.md section 5): if `initial_algo` leaves a flow dropped
-    or the solution infeasible within `time_limit`, S_0 is the fallback's solution on the same candidate set
+    With `fallback_algo` (scalability levels, EVAL_METHODS.md section 5): if `initial_algo` gives no feasible
+    solution within `time_limit` (an invalid path or an overloaded edge; a solution that is feasible but still drops
+    a flow is kept), S_0 is the fallback's solution on the same candidate set
     (no time limit: B1 is one greedy pass). The meta then names the fallback in `algorithm` and records what
     the first algorithm reached (`fallback_from`, `first_*`), so a report can say which level used which.
     """
@@ -109,7 +110,7 @@ def compute_initial(network: Network, demands: list[Demand], initial_algo: str =
     res = algo.solve(network, demands, None, time_limit, params, cset)
     ev = evaluate(network, demands, res.solution, None, params)
     first: dict[str, Any] = {}
-    if fallback_algo and not (ev.feasible and ev.n_dropped == 0):
+    if fallback_algo and not ev.feasible:
         first = {"fallback_from": initial_algo, "first_status": res.status, "first_objective": float(ev.objective),
                  "first_feasible": bool(ev.feasible), "first_n_dropped": int(ev.n_dropped)}
         initial_algo = fallback_algo

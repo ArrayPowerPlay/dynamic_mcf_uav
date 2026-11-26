@@ -9,7 +9,7 @@ Usage:
     python scripts/make_initial_solutions.py --scalability   # brain@K1000 ... brain@K14311 at rho 0.4 (configs/scalability.yaml)
 
 --scalability: S_0 of each level comes from the MILP with the wide `initial_time_limit` of that config (once per level);
-if it leaves a flow dropped or the solution infeasible, from B1 (`initial_fallback`), and the file's meta says so.
+if it gives no feasible solution (invalid path or overload), from B1 (`initial_fallback`), and the file's meta says so.
 
 Existing files are skipped by default (use --force to overwrite). S_0 is chosen from the Yen + LP candidate set
 (D37, folder rho<rho>_lp) when `lp_paths` is true in configs/candidates.yaml; --yen-only gives the old plain-Yen

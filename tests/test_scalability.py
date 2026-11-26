@@ -32,10 +32,20 @@ UAV = load_config("configs/uav.yaml")
 
 @register("_test_dropper")
 class _Dropper(Algorithm):
-    """Test algorithm: drops every flow (never a full S_0)."""
+    """Test algorithm: drops every flow (feasible by `evaluate`, but never a full S_0)."""
 
     def _solve(self, network, demands, old_solution, time_limit, params, candidates):
         sol = Solution(tuple(None for _ in demands))
+        self.score(sol)
+        return sol
+
+
+@register("_test_invalid")
+class _Invalid(Algorithm):
+    """Test algorithm: gives every flow the one-edge path (0,), which is not a src->dst path (infeasible)."""
+
+    def _solve(self, network, demands, old_solution, time_limit, params, candidates):
+        sol = Solution(tuple((0,) for _ in demands))
         self.score(sol)
         return sol
 
@@ -74,18 +84,22 @@ def test_every_level_is_calibrated_to_rho():
         assert min_max_utilization(net, dem) == pytest.approx(UAV["rho"], rel=1e-6)
 
 
-def test_initial_solution_falls_back_only_when_the_first_one_is_not_full(tmp_path):
+def test_initial_solution_falls_back_only_when_the_first_one_is_infeasible(tmp_path):
+    """B1 replaces S_0 only if the first solution has an invalid path or an overload; dropped flows alone keep it."""
     net, dem = build_named_instance("sndlib", "abilene@K40", UAV, 0)
     params = default_params(net, dem)
-    sol, meta = compute_initial(net, dem, "_test_dropper", 5.0, params, instance="abilene@K40",
+    sol, meta = compute_initial(net, dem, "_test_invalid", 5.0, params, instance="abilene@K40",
                                 fallback_algo="greedy")
-    assert meta["algorithm"] == "greedy" and meta["fallback_from"] == "_test_dropper"
-    assert meta["first_n_dropped"] == 40 and meta["n_dropped"] == 0 and meta["feasible"]
+    assert meta["algorithm"] == "greedy" and meta["fallback_from"] == "_test_invalid"
+    assert meta["first_feasible"] is False and meta["feasible"] and meta["n_dropped"] == 0
     assert all(p is not None for p in sol.paths)
     _, kept = compute_initial(net, dem, "greedy", 5.0, params, fallback_algo="greedy")
-    assert "fallback_from" not in kept and kept["algorithm"] == "greedy"  # first one was already full
-    _, none = compute_initial(net, dem, "_test_dropper", 5.0, params)  # no fallback asked: kept as is
-    assert none["algorithm"] == "_test_dropper" and none["n_dropped"] == 40 and "fallback_from" not in none
+    assert "fallback_from" not in kept and kept["algorithm"] == "greedy"  # first one was already feasible
+    _, dropped = compute_initial(net, dem, "_test_dropper", 5.0, params, fallback_algo="greedy")
+    assert dropped["algorithm"] == "_test_dropper" and dropped["n_dropped"] == 40  # feasible but drops: kept
+    assert dropped["feasible"] and "fallback_from" not in dropped
+    _, none = compute_initial(net, dem, "_test_invalid", 5.0, params)  # no fallback asked: kept as is
+    assert none["algorithm"] == "_test_invalid" and not none["feasible"] and "fallback_from" not in none
 
 
 def _script(name):
@@ -104,6 +118,8 @@ def test_run_experiment_script_defaults_to_the_levels_and_medium(monkeypatch):
     mod.main()
     _, instances, severities, seeds = calls[0][:4]
     assert instances == scalability_names() and list(severities) == ["medium"] and list(seeds) == [2]
+    assert calls[0][5]["algorithms"] == load_config("configs/scalability.yaml")["algorithms"]  # default: the 6, no B1
+    assert "greedy" not in calls[0][5]["algorithms"]
     monkeypatch.setattr(sys, "argv", ["run_experiment.py", "--dataset", "topology_zoo", "--experiment",
                                       "scalability", "--machine", "1"])
     with pytest.raises(SystemExit):

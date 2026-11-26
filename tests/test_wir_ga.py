@@ -7,8 +7,16 @@ import pytest
 from src.algorithms.base import get_algorithm
 from src.algorithms.ga_base import cost_order, decode, random_genes, repair_solution
 from src.algorithms.repair import evict_overloaded
-from src.algorithms.wir_ga import (WIRGA, gene_weights, path_index, translate_memory, variant_config, variant_names,
-                                   variant_overrides, wir_variant)
+from src.algorithms.wir_ga import (
+    WIRGA,
+    gene_weights,
+    path_index,
+    translate_memory,
+    variant_config,
+    variant_names,
+    variant_overrides,
+    wir_variant,
+)
 from src.core.candidates import build_candidates
 from src.core.evaluate import EvalParams, default_params, evaluate
 from src.core.network import Demand, Solution
