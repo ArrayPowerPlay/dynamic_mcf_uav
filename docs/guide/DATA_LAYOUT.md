@@ -212,7 +212,7 @@ import csv, glob
 import numpy as np
 
 rows = []
-for f in glob.glob("results/main_20261109_120000/**/*.csv", recursive=True):
+for f in glob.glob("results/main/main_20261109_120000/**/*.csv", recursive=True):
     with open(f, newline="") as fh:
         rows += list(csv.DictReader(fh))          # mọi giá trị là chuỗi; "" nghĩa là trống (NR)
 
@@ -244,9 +244,9 @@ results/
 - **`<biến thể>`** chỉ có ở tuning và sensitivity; tên **liệt kê đủ giá trị mọi tham số đang được quét**, theo thứ tự cố định, để mở một file là biết cấu hình:
   - sensitivity (thứ tự `rho`, `lam`, `k`; `lam` tính theo bội của c̄): `rho0.4_lam1_k10` là base (mọi tham số ở mức chính, **cũng là một biến thể bình thường**), `rho0.6_lam1_k10`, `rho0.8_lam1_k10`, `rho0.4_lam0_k10`, `rho0.4_lam0.5_k10`, `rho0.4_lam2_k10`, `rho0.4_lam1_k5`, `rho0.4_lam1_k20`. Nếu quét thêm tham số GA thì nối tiếp vào tên, ví dụ `..._pop20_mut2`. Biến thể `rho0.6_...` đọc kịch bản từ `data/scenarios/rho0.6/`; các biến thể khác dùng `rho0.4/`. S₀ của mỗi biến thể lấy ở `data/initial/rho<ρ>[_k<k>]_lp/`, nên cần thêm S₀ `rho0.4_k5_lp`, `rho0.4_k20_lp` (11 mạng mỗi thư mục); tạo một lần bằng `run_sensitivity.py --prepare-initial` rồi chia sẻ qua git (chạy `--machine` mà thiếu S₀ thì báo lỗi, để mọi máy xuất phát từ cùng S₀).
   - tuning: `pop50_mut2_bias0.5` (tên tham số do người chỉnh đặt, liệt kê đủ tham số đang quét).
-- **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/`. Không có tầng biến thể.
+- **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/` (mức vừa, seed 0–4, cấu hình `configs/scalability.yaml`; sinh bằng `make_scenarios.py --scalability`, S₀ bằng `make_initial_solutions.py --scalability`). Mỗi mức giữ K luồng là tiền tố của một lần xáo trộn có seed (nên các mức lồng nhau) lấy **trước** khi hiệu chỉnh theo ρ, nên mỗi mức có tải ρ = 0,4 riêng (lưu lượng mỗi luồng nhỏ đi khi K lớn). Không có tầng biến thể. Tên `<mạng>@K<k>` do `src/experiments/instances.py` (`build_named_instance`) hiểu; `list_instances` không liệt kê các mức này, và `split_of` xếp chúng cùng tập với mạng gốc (`brain@K1000` là `excluded`).
 - **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**; sensitivity: `{"rho": 0.6, "lam_mult": 1.0, "k_paths": 10}`, khóa trùng tên khóa của bộ chạy; `lam_mult` là hệ số nhân của c̄, không phải λ).
-- **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
+- **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>[_k<k>][_lp]/<dataset>/<instance>.json` (từ D37 thí nghiệm chính dùng `rho<ρ>_lp/`, xem B.6) và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
 - **Chạy tiếp được (đã cài 2026-11-17, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
 - Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed` (đã cài 2026-11-26: `src/experiments/aggregate.py`, mục B.8).
 
@@ -259,9 +259,9 @@ data/initial/
   rho0.4/
     sndlib/
       abilene.json                         # S₀ của mạng abilene ở rho = 0.4
-      brain@K1000.json                     # scalability: mỗi mức K là một "mạng" riêng
-  rho0.4_k5/ ...                           # biến thể k_paths khác mặc định có thư mục riêng (quyết định H4)
-  rho0.4_lp/ ...                           # S₀ tính trên Yen ∪ LP (D37, đã cài và đã tính đủ 113 file): thư mục S₀ của thí nghiệm chính; rho0.4/ là S₀ trên Yen thuần (cũ, giữ để so sánh và cho biến thể `lp_paths: false`)
+      brain@K1000.json                     # scalability: mỗi mức K là một "mạng" riêng (thực tế nằm ở rho0.4_lp/, xem dưới)
+  rho0.4_k5_lp/ ...                        # biến thể k_paths khác mặc định có thư mục riêng (`rho<ρ>_k<k>[_lp]`, `src/experiments/initial.py`)
+  rho0.4_lp/ ...                           # S₀ tính trên Yen ∪ LP (D37, đã cài và đã tính đủ 113 file; cộng 5 mức `brain@K*` của scalability): thư mục S₀ của thí nghiệm chính và của scalability; rho0.4/ là S₀ trên Yen thuần (cũ, giữ để so sánh và cho biến thể `lp_paths: false`)
 ```
 
 - **Khóa của một file** là (ρ, mạng) và `k_paths` khi khác mặc định (10). Không phụ thuộc mức nặng/nhẹ hay seed, vì S₀ tính trước mọi sự kiện.
