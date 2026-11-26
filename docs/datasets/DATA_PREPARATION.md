@@ -29,7 +29,7 @@ Các paper dùng hai dataset này cho bài toán định tuyến với dung lư�
 
 Nguyên tắc chung: **Chỉ sửa dữ liệu khi bắt buộc**. Mọi bước sửa phải có lý do ghi ở `docs/project/LIMITATIONS.md` và được nêu trong báo cáo.
 
-## 3. Làm sạch dữ liệu REPETITA — [Đã chốt]
+## 3. Làm sạch dữ liệu REPETITA — [Đang chạy] (`src/core/loaders/repetita.py`)
 
 - **Bỏ nút ở tọa độ (0, 0)** cùng các link nối vào chúng (chỗ giữ chỗ cho "chưa biết vị trí"; xem `topology_zoo.md` mục 3.3). Không thêm bộ lọc nào khác: không giữ riêng mảnh liên thông lớn nhất, không loại mạng nhỏ.
 - **Xóa 9 mạng** có mọi nút ở (0, 0) vì không còn nút nào (Cudi, Azrena, Harnet, Twaren, Uninet, Singaren, Ai3, JanetExternal, Nsfcnet). Còn 251 mạng.
@@ -55,7 +55,7 @@ Tham số (seed, ngưỡng, số mạng mỗi cỡ, bật/tắt bỏ trùng lặ
 
 Vì sao chỉ 1 ma trận mỗi mạng (thay quyết định cũ R2-a dùng cả 5): 5 ma trận cùng một bản đồ nên không độc lập, và kiểm định vốn gom kết quả theo mạng, nên thêm ma trận gần như không thêm thông tin thống kê mà nhân thời gian chạy lên 5 lần.
 
-## 5. Instance và thống kê — [Đã chốt]
+## 5. Instance và thống kê — [Đang chạy]
 
 - SNDlib: 1 instance mỗi mạng (26).
 - REPETITA (2026-11-05): 1 instance cho mỗi mạng được chọn ở mục 4, đặt tên `<mạng>#<số ma trận>` (ví dụ `Abilene#3`). Dùng thư mục `inverseCapacity`. Thay cách cũ (5 instance mỗi mạng, tối đa 1255).
@@ -78,4 +78,4 @@ Giả định và hạn chế của từng quyết định xử lý dữ liệu 
 - Số sự kiện thực hiện được dưới quy tắc không cắt đứt chỉ đo khi yêu cầu mọi nút liên thông.
 - Đơn vị và nguồn gốc cột độ trễ của REPETITA chưa rõ. Dữ liệu REPETITA lấy từ bản sao GitHub `svissicchio/Repetita` (commit `9426854a`), chưa đối chiếu bản chính thức. Giấy phép: xem `topology_zoo.md` mục 2; khi báo cáo phải trích dẫn REPETITA (arXiv 1710.08665) và Topology Zoo, và nêu rõ các chỉnh sửa (bỏ UAV ở (0, 0), đổi sang vô hướng, co lưu lượng theo $\rho$). Giấy phép CC BY 4.0 yêu cầu nêu các thay đổi.
 
-Các việc chọn dữ liệu đã chốt hết (số mạng REPETITA mỗi cỡ 25 / 30 / 10, tập chỉnh/test ở D10, 10 seed cho độ nhạy/ablation). Việc còn chờ về dữ liệu (V6–V10) nằm ở `docs/project/TASKS.md` (D20); phần mạng quá lớn đã chốt ở `DECISION_LOG.md` mục 23 (D22–D24).
+Các việc chọn dữ liệu đã chốt hết (số mạng REPETITA mỗi cỡ 25 / 30 / 10, tập chỉnh/độ nhạy/test ở D10, sửa ở D31, 10 seed cho độ nhạy/ablation). Việc còn chờ về dữ liệu (V6–V10) nằm ở `docs/project/TASKS.md` (D20); phần mạng quá lớn đã chốt ở `DECISION_LOG.md` mục 23 (D22–D24).

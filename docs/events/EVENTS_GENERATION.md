@@ -55,7 +55,7 @@ LP là bài toán luồng chi phí nhỏ nhất nhiều mặt hàng **cho phép 
   Phép co không đổi nghiệm tối ưu: mọi ràng buộc (bảo toàn luồng, $\sum x \le u_e$) và mục tiêu $\sum_e c_e x_e$ đều tuyến tính thuần nhất theo $(V, u)$, nên nhân cả hai với cùng một số dương chỉ nhân nghiệm và mục tiêu với số đó. Lượng bỏ và lượng quá tải cũng nhân lại cùng $\sigma$.
 - **Kết quả dùng được:** `edge_load` (lượng lưu lượng qua từng cạnh, gồm cả phần vượt), `node_load` (lượng lưu lượng đi vào từng nút; với UAV trung chuyển đây chính là lượng đi qua), giá trị mục tiêu (cận dưới), lượng bỏ, lượng quá tải.
 
-Tốc độ đo trên SNDlib (cấu hình hiện tại): một lần giải LP từ 0,00 s (`polska`) đến 0,13 s (`ta2`), 0,51 s (`brain`, 14.311 luồng). Sinh một kịch bản 10 sự kiện mất khoảng 0,1 s với mạng nhỏ (`abilene`, `polska`) và khoảng 1,1 s với `germany50`. Chưa đo trên REPETITA (chưa có loader).
+Tốc độ đo trên SNDlib (cấu hình hiện tại): một lần giải LP từ 0,00 s (`polska`) đến 0,13 s (`ta2`), 0,51 s (`brain`, 14.311 luồng). Sinh một kịch bản 10 sự kiện mất khoảng 0,1 s với mạng nhỏ (`abilene`, `polska`) và khoảng 1,1 s với `germany50`. Chưa đo trên REPETITA.
 
 ## 4. Cách chọn đối tượng cho từng loại
 
@@ -102,7 +102,7 @@ Mỗi kịch bản là một file JSON:
 ```
 data/scenarios/rho<rho>/<split>/<dataset>/<instance>/<mức>_seed<k>.json
         dataset  = sndlib | topology_zoo
-        instance = tên mạng (REPETITA: sẽ là mạng + ma trận lưu lượng)
+        instance = tên mạng (REPETITA: <mạng>#<ma trận>, vd. Abilene#3)
 ```
 
 `rho<rho>` là mức tải ρ (vd. `rho0.4`, `rho0.6`, `rho0.8`); thí nghiệm chính, chỉnh tham số, scalability dùng `rho0.4`, độ nhạy theo ρ thêm `rho0.6` và `rho0.8` (chỉ tập độ nhạy).
@@ -124,7 +124,7 @@ uv run python scripts/make_scenarios.py --dataset sndlib --n-seeds 20
 # tùy chọn: --instances abilene geant   --severities light heavy   --first-seed 0
 ```
 
-`--n-seeds` là số **chuỗi sự kiện** khác nhau cho mỗi mạng và mỗi mức (không phải seed của dữ liệu: mạng, ma trận lưu lượng và danh sách mạng được chọn là cố định, `--instance-seed 0`). Thí nghiệm chính dùng 20 (D13). `--dataset topology_zoo` đọc các mạng trong `data/raw/repetita/SELECTION.json` (tạo bằng `scripts/select_repetita.py`, D20b đã chốt); file nằm ở `data/scenarios/rho<rho>/<split>/topology_zoo/<mạng>#<ma trận>/` (`<split>` = `tuning`, `test` hoặc `excluded`, theo `configs/network_split.yaml`).
+`--n-seeds` là số **chuỗi sự kiện** khác nhau cho mỗi mạng và mỗi mức (không phải seed của dữ liệu: mạng, ma trận lưu lượng và danh sách mạng được chọn là cố định, `--instance-seed 0`). Thí nghiệm chính dùng 20 (D13). `--dataset topology_zoo` đọc các mạng trong `data/raw/repetita/SELECTION.json` (tạo bằng `scripts/select_repetita.py`, D20b đã chốt); file nằm ở `data/scenarios/rho<rho>/<split>/topology_zoo/<mạng>#<ma trận>/` (`<split>` = `tuning`, `sensitivity`, `test` hoặc `excluded`, theo `configs/network_split.yaml`).
 
 ## 7. Kiểm thử và số đo
 
@@ -148,7 +148,7 @@ Cấu hình: `flow_top_frac` = `congestion_top_frac` = 0,5, `shutdown_top_frac` 
 
 Nhận xét:
 - Mức nhẹ đủ 10 sự kiện ở mọi mạng. Mức nặng trên mạng nhỏ (`abilene`, `polska`, `nobel-us`) vẫn chỉ được 3–5 sự kiện. **Chấp nhận** (2026-10-27): giữ kịch bản ngắn và báo cáo số sự kiện thực tế của từng mạng.
-- Nguyên nhân là cấu trúc đồ thị: không được đứt cạnh cầu, nên tổng số cạnh có thể đứt trong cả kịch bản không vượt $m - n + 1$ ($m$ cạnh, $n$ nút): `abilene` 4, `polska` 7, `nobel-us` 8, `brain` 6. Mức nặng kỳ vọng đứt khoảng 7–8 cạnh. Đổi $\beta$ hay `*_top_frac` không gỡ được giới hạn này.
+- Nguyên nhân là cấu trúc đồ thị: không được đứt cạnh cầu, nên tổng số cạnh có thể đứt trong cả kịch bản không vượt $m - n + 1$ ($m$ cạnh, $n$ nút): `abilene` 4, `polska` 7, `nobel-us` 8, `brain` 6. Mức nặng kỳ vọng đứt khoảng 7–8 cạnh ($0{,}30 \times 10$ lượt $\times 2{,}5$ cạnh); ở mạng không có UAV trung chuyển (`abilene`, `polska`, `nobel-us`) `uav_shutdown` bị thay nên xác suất thực của `link_failure` là 0,46 (`EVENTS.md` mục 3), tức khoảng 11–12 cạnh. Đổi $\beta$ hay `*_top_frac` không gỡ được giới hạn này.
 - $z^\star_T$ vẫn thường trên 0,9 ở mức vừa và nặng: mạng sát bão hòa ở cuối kịch bản, nên bài toán không tách luồng có thể vô nghiệm ở đó (chưa đo).
 - Nâng `shutdown_top_frac` từ 0,25 lên 0,5 cho kết quả giống hệt trên `sun`, `abilene`, `polska`, `nobel-us`, `geant`; chỉ `ta1`, `zib54` đổi chút ít. Nâng mọi `*_top_frac` lên 1,0 làm sự kiện gần như vô hại (mức phá lời giải cũ trung vị còn 0–3%) mà $z^\star_T$ vẫn 0,8–0,97.
 - Chưa đo `ta2` và `brain`.
@@ -178,7 +178,7 @@ Không kịch bản nào có 0 sự kiện. Lý do vẫn là cấu trúc đồ t
 
 ## 9. Quy tắc an toàn khi chọn sự kiện — [Đang chạy]
 
-Ba loại sự kiện (xem `README.md` mục 2): `link_failure`, `congestion`, `uav_shutdown`. Mỗi kịch bản có tối đa $T=10$ sự kiện, ba mức nhẹ / vừa / nặng; hệ số nghẽn trong khoảng 0,4–0,8 tùy mức (`configs/events.yaml`). Cách sinh chi tiết: các mục trước của tài liệu này.
+Ba loại sự kiện (xem `README.md` ở thư mục gốc, mục 2): `link_failure`, `congestion`, `uav_shutdown`. Mỗi kịch bản có tối đa $T=10$ sự kiện, ba mức nhẹ / vừa / nặng; hệ số nghẽn trong khoảng 0,4–0,8 tùy mức (`configs/events.yaml`). Cách sinh chi tiết: các mục trước của tài liệu này.
 
 Quy tắc đã chốt:
 
