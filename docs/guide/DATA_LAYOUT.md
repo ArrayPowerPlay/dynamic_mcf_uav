@@ -162,14 +162,14 @@ Mỗi dòng ứng với **một cặp (sự kiện `t`, thuật toán)** trong m
 | `objective` | Mục tiêu = cost + phạt bỏ luồng + phạt quá tải + λ·churn. **Càng nhỏ càng tốt.** |
 | `cost` | Chi phí định tuyến thuần $\sum_k d_k \sum_{e \in P_k} c_e$ trên các luồng được chở. |
 | `lp_bound` | Cận dưới LP trên $G_t$ (từ `lp_bounds[t]` của kịch bản). |
-| `ratio` | `objective / lp_bound`. Gap (%) = $100 \times (\text{ratio} - 1)$. `ratio` nhỏ hơn 1 rõ rệt là lỗi (sai số làm tròn cỡ 1e-15 thì bỏ qua). |
+| `ratio` | `objective / lp_bound`. Có cả λ·churn nên **không** phải Gap của bài: Gap (%) = $100 \times ((\text{objective} - \text{lam} \cdot \text{churn}) / \text{lp\_bound} - 1)$ (`EVAL_METHODS.md` mục 1). `ratio` nhỏ hơn 1 rõ rệt khi `lam × churn` = 0 là lỗi (sai số làm tròn cỡ 1e-15 thì bỏ qua). |
 
 **Tính khả thi**
 
 | Cột | Ý nghĩa |
 |---|---|
 | `overload` | Tổng tải vượt dung lượng trên mọi cạnh. Lời giải tốt phải bằng 0. |
-| `n_dropped` | Số luồng bị bỏ (đường là `None`). |
+| `n_dropped` | Số luồng bị bỏ (đường là `None`). Khối lượng bị bỏ **không có cột riêng**: tính ngược từ `objective`, `cost`, `lam`, `churn`, `overload` và `drop_penalty` của file kịch bản (`EVAL_METHODS.md` mục 4, B.8). |
 | `n_invalid` | Số luồng có đường sai (không nối liền nguồn đến đích, không phải đường đơn, hoặc đi qua link/UAV đã chết). |
 | `feasible` | `True` nếu `n_invalid = 0` **và** `overload = 0`. Lưu ý: vẫn cho phép bỏ luồng. "Khả thi đầy đủ" (FFR) còn đòi `n_dropped = 0`. |
 
@@ -218,7 +218,7 @@ for f in glob.glob("results/main_20261109_120000/**/*.csv", recursive=True):
 
 for algo in sorted({r["algorithm"] for r in rows}):
     r = [x for x in rows if x["algorithm"] == algo]
-    gap = np.mean([100 * (float(x["ratio"]) - 1) for x in r])
+    gap = np.mean([100 * ((float(x["objective"]) - float(x["lam"]) * int(x["churn"])) / float(x["lp_bound"]) - 1) for x in r])
     ffr = np.mean([int(x["n_invalid"]) == 0 and float(x["overload"]) == 0 and int(x["n_dropped"]) == 0 for x in r])
     print(f"{algo}: gap {gap:.2f}%  FFR {100 * ffr:.1f}%  runtime {np.mean([float(x['runtime']) for x in r]):.3f}s")
 ```
@@ -298,9 +298,11 @@ python scripts/analyze_results.py --experiment sensitivity            # ΔGap th
   - `missing`: kịch bản không có dòng của một thuật toán;
   - `incomplete`: số dòng khác số sự kiện của kịch bản;
   - `extra`: dòng của kịch bản ngoài tập mong đợi (seed, mức, tập khác); không chặn;
-  - `bad_gap`: Gap không hữu hạn hoặc âm quá 1e-6 %, phải điều tra (`STATISTICAL_TESTING_PLAN.md` mục 6).
+  - `bad_gap`: Gap không hữu hạn hoặc âm quá 1e-6 %, phải điều tra (`STATISTICAL_TESTING_PLAN.md` mục 6);
+  - `bad_volume`: khối lượng bị bỏ tính ngược không hữu hạn hoặc vượt 100% tổng khối lượng (xem bên dưới), phải điều tra.
 
-  Có `duplicate`, `missing`, `incomplete` hoặc `bad_gap` thì script dừng trước khi kiểm định, trừ khi thêm `--partial` (chạy thử: mỗi mạng chỉ dùng các kịch bản mọi thuật toán đều có).
+  Có `duplicate`, `missing`, `incomplete`, `bad_gap` hoặc `bad_volume` thì script dừng trước khi kiểm định, trừ khi thêm `--partial` (chạy thử: mỗi mạng chỉ dùng các kịch bản mọi thuật toán đều có).
 - **Gap tính lại, không dùng cột `ratio`:** `ratio` = `objective / lp_bound` mà `objective` có cả λ·churn. Gap theo `EVAL_METHODS.md` mục 1 không gồm phần phạt này: Gap = 100 × ((`objective` − `lam` × `churn`) / `lp_bound` − 1).
+- **Khối lượng luồng bị bỏ** (cột `dropped_vol`, % tổng khối lượng; `dropped_flows` là % số luồng): tính ngược từ CSV theo `EVAL_METHODS.md` mục 4, nên **không cần chạy lại** và không cần cột mới trong CSV. Script đọc `drop_penalty`, `overload_penalty` và `meta.instance_seed` trong file kịch bản, dựng lại mạng để lấy tổng $\sum d_k$ (`aggregate.VolumeInfo`), và chỉ đọc khi dòng có bỏ luồng. Vì vậy phải giữ nguyên file kịch bản và các cột của CSV (`RUN_NOTES.md` mục 3).
 - **Ghi ra** (mọi tên file có đuôi giờ phân tích, không ghi đè): `<run>/summary/` gồm `coverage`, `descriptive` (chung, theo mức, theo loại sự kiện), `friedman`, `pairwise` (Wilcoxon, Holm, sign test, rank-biserial, CI), `blocks` (bảng $Y[b,a]$), hoặc `sensitivity`; hình ở `figures/<thí nghiệm>/<run>/`. `<run>` là lần chạy được phân tích nếu `--runs` chỉ có một; nếu gộp nhiều lần chạy thì là thư mục mới `results/<thí nghiệm>/<name>_<giờ>/` chứa `analysis_meta.yaml` (danh sách lần chạy đã gộp) và `summary/`; thư mục này không có `run_meta.yaml` nên lần gộp sau bỏ qua nó.
 
