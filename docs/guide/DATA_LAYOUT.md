@@ -238,7 +238,10 @@ results/
   tuning/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv
   sensitivity/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv
   scalability/<run>/<dataset>/<mạng>@K<k>/<mức>_seed<n>.csv              # K nằm trong tên mạng
+  static/<run>/<dataset>/<instance>.csv                                    # bảng tĩnh Pha 1 (I30): t = 0, một dòng mỗi (thuật toán, seed thuật toán)
 ```
+
+- **Static (I30, cài 2026-11-28, `DECISION_LOG.md` mục 67):** `scripts/run_static.py` + `src/experiments/static.py` + `configs/static.yaml`. Bài toán lúc t = 0 trên mỗi mạng test, giải từ đầu (không lời giải cũ, churn 0, λ = 0); cột ở `STATIC_FIELDS` (giống CSV chính nhưng bỏ `severity`, `t`, `event_kind`, `variant`, `cbar`, `lp_path_time`; `seed` là seed thuật toán; `lp_bound` = `lp_bounds[0]` của file kịch bản; `path_set_time` = thời gian dựng tập Yen ∪ LP trên G₀, ngoài `runtime`). Kèm `<instance>_trace.csv`. `--resume` bỏ qua mạng đã có CSV.
 
 - **`<run>`** là một lần bấm lệnh chạy, tên `<tiền tố từ --name>_<giờ bắt đầu>`. Ví dụ: `results/main/wir_ga_s0-9_20261123_090000/`, `results/sensitivity/sens_wirga_20261117_143000/`. Mỗi `<run>` có `run_meta.yaml` (lệnh chạy, commit git, bản chụp các config) và, sau khi phân tích, thư mục `summary/` chứa bảng tổng hợp. Hình nằm ở `figures/<thí nghiệm>/<run>/`.
 - **`<biến thể>`** chỉ có ở tuning và sensitivity; tên **liệt kê đủ giá trị mọi tham số đang được quét**, theo thứ tự cố định, để mở một file là biết cấu hình:

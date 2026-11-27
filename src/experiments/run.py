@@ -74,7 +74,7 @@ FIELDS = ["experiment", "variant", "variant_params", "dataset", "instance", "sev
 TRACE_FIELDS = ["experiment", "variant", "dataset", "instance", "severity", "seed", "t", "algorithm", "time",
                 "objective", "feasible", "n_dropped"]  # one row per best-so-far improvement; `time` = seconds since _solve started
 
-EXPERIMENTS = ("main", "tuning", "sensitivity", "scalability")  # DATA_LAYOUT.md B.5
+EXPERIMENTS = ("main", "tuning", "sensitivity", "scalability", "static")  # DATA_LAYOUT.md B.5; static: I30
 WITH_VARIANT = ("tuning", "sensitivity")  # experiments that have a <variant> folder level
 VARIANT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")  # one folder name: no '/', no '..'
 CODE_PATHS = ("src", "scripts", "configs", "tests", "pyproject.toml", "uv.lock")  # untracked files here -> dirty
