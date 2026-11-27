@@ -9,12 +9,18 @@ Checks:
 - greedy start (MIP-start emulation): a MILP result worse than greedy is not returned
 - old_solution argument is ignored (solve-from-scratch)
 - solution is accepted by evaluate with zero overload and zero invalid on a small sndlib instance
+- HiGHS thread count (I31): `threads` of configs/milp.yaml reaches HiGHS for milp and milp_old; a second
+  thread count in the same process raises instead of falling back silently
 """
+import subprocess
+import sys
+import textwrap
 from dataclasses import replace
 
 import numpy as np
 import pytest
 
+import src.algorithms.milp as milp_mod
 from src.algorithms.base import get_algorithm
 from src.algorithms.milp import _enforce_capacity, solve
 from src.core.candidates import build_candidates
@@ -204,3 +210,42 @@ def test_milp_solve_wrapper():
     res = solve(net, dem, params=P, k_paths=5)
     assert evaluate(net, dem, res.solution, params=P).feasible
 
+
+
+def test_milp_and_milp_old_pass_configured_threads_to_highs(monkeypatch):
+    """`threads` of configs/milp.yaml (1) is what both MILP baselines hand to HiGHS (I31)."""
+    seen = []
+    real = milp_mod.run_highs
+
+    def spy(*args):
+        seen.append(args[-1])  # threads is the last positional argument
+        return real(*args)
+
+    monkeypatch.setattr(milp_mod, "run_highs", spy)
+    net = square()
+    dem = [Demand("a", 0, 2, 4.0)]
+    old = get_algorithm("milp").solve(net, dem, params=P).solution
+    get_algorithm("milp_old").solve(net, dem, old, params=P)
+    assert seen == [int(load_config("configs/milp.yaml")["threads"])] * 2 == [1, 1]
+
+
+def test_highs_second_thread_count_raises():
+    """HiGHS fixes its thread pool at the first solve; another count later must raise, not drop to the start solution.
+
+    Run in a fresh process so the thread pool of this test session is not touched.
+    """
+    code = textwrap.dedent("""
+        import numpy as np
+        from scipy.sparse import coo_matrix
+        from src.algorithms.milp import run_highs
+        A = coo_matrix(np.array([[1.0, 1.0]]))
+        args = (np.array([-1.0, -1.0]), A, np.array([-np.inf]), np.array([1.5]), 2, 10.0, 1e-4)
+        z, status = run_highs(*args, 1)
+        assert status == "optimal" and sorted(z.round().tolist()) == [0.0, 1.0], (z, status)
+        try:
+            run_highs(*args, 2)
+        except RuntimeError:
+            print("raised")
+    """)
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "raised"
