@@ -784,3 +784,11 @@ Soát toàn bộ docs với nhau và với code/config (hai lượt, mỗi lư�
 - **Test:** `tests/test_milp.py` thêm hai test (số luồng tới HiGHS cho cả hai thuật toán; số luồng thứ hai trong cùng tiến trình thì báo lỗi, chạy trong tiến trình riêng).
 - **Hệ quả:** kết quả `milp` và `milp_old` đã chạy trước bản này dùng nhóm luồng mặc định, phải chạy lại trên mọi máy (thí nghiệm chính; scalability có cả hai; độ nhạy có `milp_old`). Thuật toán khác không đổi. S₀ đã lưu (`data/initial/`) giữ nguyên, không tính lại (S₀ chỉ là điểm xuất phát chung, đổi nó thì phải chạy lại mọi thuật toán). Vì giá trị `threads` không đổi, `--resume` **không** phân biệt thư mục chạy cũ với bản mới: không được `--resume` một thư mục `milp`/`milp_old` chạy bằng code cũ, phải tạo thư mục mới. Hạn chế E19 đóng.
 - **Lịch chạy lại (bạn chốt 2026-11-27):** mỗi máy tự chạy lại `milp`, `milp_old` cho seed của mình, không dồn về một máy. Lý do: chạy một máy cho cả 20 seed thì MILP và thuật toán khác của cùng kịch bản nằm ở hai máy khác nhau, phá quy tắc I22; objective gần như không đổi (MILP tối ưu trước 30 s ở khoảng 98–99% sự kiện, số máy 5) nhưng `runtime` và `t_feas` phụ thuộc máy. Việc giao cho từng máy làm qua GitHub issue ở phiên sau (`TASKS.md` I31).
+
+## 66. Cập nhật 2026-11-27: thiết kế và phân việc bảng tĩnh Pha 1 (I30)
+
+- **MILP 30 s, chạy lại** (không đọc S₀): mọi thuật toán của bảng cùng ngân sách 30 s như Pha 2; 60 s của S₀ chỉ để tạo điểm xuất phát. File S₀ không ghi thời gian chạy và được tạo khi HiGHS còn đa luồng (mục 65).
+- **B3 có mặt, 5 seed**: GA có ngẫu nhiên nên báo trung bình ± độ lệch; 5 seed đủ cho bảng mô tả (khoảng 68 × 5 × 30 s ≈ 2,8 giờ CPU). LP, MILP, B1 tất định, chạy 1 lần. B2, B4, B5, WIR-GA không có vì cần lời giải cũ.
+- **Cận dưới LP đọc từ `lp_bounds[0]` của file kịch bản**: đã kiểm tra là LP trên G₀ tính bằng `src/core/lp.py`, mọi kịch bản của cùng mạng cho cùng số (ví dụ 60 kịch bản `abilene`: 764876,69); đây cũng là số Gap của Pha 2 dùng. Script có test tính lại trên một mạng nhỏ.
+- **Một máy (máy 5) chạy cả bảng**, để mọi thuật toán cùng phần cứng.
+- **Phân việc:** code script chạy (bạn), code phần làm bảng (thành viên 2), chạy (bạn, máy 5), viết đoạn Pha 1 trong Results (thành viên 4). Code ở phiên sau (`TASKS.md` I30).
