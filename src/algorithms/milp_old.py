@@ -5,7 +5,7 @@ MILP objective (lambda = params.lam): choosing the old path of a demand saves la
 dropped. The model therefore matches evaluate's objective. With lambda = 0 it is the from-scratch MILP.
 
 Starting point (D33): the repair-only solution (B2: keep_old + route_unrouted), built before the solve (a few
-ms, counted in the budget). scipy.optimize.milp has no MIP start, so, to emulate one, the better of the MILP
+ms, counted in the budget). No MIP start is passed to HiGHS, so, to emulate one, the better of the MILP
 result and the B2 solution (Deb's rule on evaluate: feasible first, then objective with params.lam) is
 returned; `meta["picked"]` says which ("milp" or "repair"). B4 is therefore never worse than B2, even when
 HiGHS runs out of time. Without `old_solution` B2 equals greedy and B4 reduces to the from-scratch MILP.
@@ -16,7 +16,7 @@ Budget: `time_limit` (default configs/milp.yaml) covers the B2 start, model buil
 generation excluded, D24). With no incumbent in time the B2 solution is returned (`meta["fallback"] == "repair"`).
 Capacity is a hard constraint as in milp.py, so the result never overloads an edge.
 
-Config: configs/milp_old.yaml (B4 has no parameters of its own); time_limit, mip_rel_gap, fit_tol from
+Config: configs/milp_old.yaml (B4 has no parameters of its own); time_limit, mip_rel_gap, threads, fit_tol from
 configs/milp.yaml; evict_rule from configs/repair.yaml; greedy fit_tol from configs/greedy.yaml.
 """
 from __future__ import annotations
@@ -46,6 +46,7 @@ class MilpOld(Algorithm):
         self.time_limit: float = float(milp_cfg["time_limit"])
         self.mip_rel_gap: float = float(milp_cfg["mip_rel_gap"])
         self.fit_tol: float = float(milp_cfg["fit_tol"])
+        self.threads: int = int(milp_cfg["threads"])
         self.evict_rule: str = str(Repair.default_config()["evict_rule"])
         self.greedy_fit_tol: float = float(Greedy.default_config()["fit_tol"])
 
@@ -67,7 +68,8 @@ class MilpOld(Algorithm):
         budget = float(self.time_limit if time_limit is None else time_limit)
         remaining = budget - (time.perf_counter() - self._t0)
         chosen, status = solve_model(network, demands, candidates, params.drop_penalty, remaining,
-                                     self.mip_rel_gap, self.fit_tol, old=old_solution, lam=params.lam)
+                                     self.mip_rel_gap, self.fit_tol, threads=self.threads,
+                                     old=old_solution, lam=params.lam)
         self.status = status
         sol = start
         if chosen is None:

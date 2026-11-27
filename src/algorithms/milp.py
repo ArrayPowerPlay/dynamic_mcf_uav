@@ -16,7 +16,7 @@ exact `overload == 0` test would flag; if one still appears after rounding, the 
 overloaded edge are dropped (`meta["repaired"]` counts them).
 
 Starting point: the greedy solution (B1), built before the solve (a few ms; counted in the budget).
-scipy.optimize.milp has no MIP start, so, to emulate one, the better of the MILP result and the greedy
+No MIP start is passed to HiGHS, so, to emulate one, the better of the MILP result and the greedy
 solution is returned (Deb's rule on evaluate: feasible first, then objective; the churn term is left out
 because this baseline ignores the old solution). The result is therefore never worse than greedy, as with a
 real MIP start. `meta["picked"]` says which ("milp" or "greedy").
@@ -28,18 +28,23 @@ solver ends with no incumbent (or no time is left), the greedy solution is retur
 `solve_model` is the shared model builder: it can optimise only a subset of the demands (`free`) on top of
 fixed flows (`base_load`) and add a churn term (`old`, `lam`); milp_old.py (B4) uses those options.
 
-Solver: HiGHS (scipy.optimize.milp), same engine used by lp.py. This baseline never reads `old_solution` (D32): its candidate set is plain
-Yen and its model has no churn term, but the reported objective still includes lam * churn from evaluate.
+Solver: HiGHS through highspy, so that the number of HiGHS threads can be set (`threads`, D38; I31: scipy.optimize.milp
+has no such option and HiGHS then uses its default thread pool). lp.py keeps scipy's copy of HiGHS. This baseline never
+reads `old_solution` (D32): its candidate set is plain Yen and its model has no churn term, but the reported objective
+still includes lam * churn from evaluate.
 
-Config: configs/milp.yaml (time_limit, mip_rel_gap, fit_tol); candidate paths: configs/candidates.yaml.
+HiGHS sets its thread pool once per process, at the first solve: a later solve in the same process that asks for another
+`threads` value fails, and solve_model raises instead of silently falling back to the start solution.
+
+Config: configs/milp.yaml (time_limit, mip_rel_gap, threads, fit_tol); candidate paths: configs/candidates.yaml.
 """
 from __future__ import annotations
 
 import time
 from typing import Any
 
+import highspy
 import numpy as np
-from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 
 from ..core.candidates import CandidateSet, build_candidates
@@ -48,7 +53,46 @@ from ..core.network import Demand, Network, Path, Solution
 from .base import Algorithm, SolveResult, register
 from .greedy import Greedy, greedy_route
 
-_STATUS = {0: "optimal", 1: "time_limit", 2: "infeasible", 3: "unbounded", 4: "other"}
+_MS = highspy.HighsModelStatus
+# HiGHS model status -> our status (the same groups scipy.optimize.milp used: any stopping limit is "time_limit")
+_STATUS = {_MS.kOptimal: "optimal", _MS.kTimeLimit: "time_limit", _MS.kIterationLimit: "time_limit",
+           _MS.kSolutionLimit: "time_limit", _MS.kInterrupt: "time_limit", _MS.kInfeasible: "infeasible",
+           _MS.kUnbounded: "unbounded", _MS.kUnboundedOrInfeasible: "unbounded"}
+
+
+def run_highs(c: np.ndarray, A: coo_matrix, b_lo: np.ndarray, b_hi: np.ndarray, n_int: int, time_limit: float,
+              mip_rel_gap: float, threads: int) -> tuple[np.ndarray | None, str]:
+    """Minimise c @ z s.t. b_lo <= A z <= b_hi, 0 <= z <= 1, z[:n_int] integer, with HiGHS (highspy).
+
+    `threads` is HiGHS's thread count (0 = HiGHS default); it must be the same for every solve of a process.
+    Returns (z, status), z None when HiGHS has no feasible solution. Raises RuntimeError if HiGHS reports an
+    error (e.g. another thread count than the first solve of the process).
+    """
+    n_row, n_col = A.shape
+    csc = A.tocsc()
+    lp = highspy.HighsLp()
+    lp.num_col_, lp.num_row_ = n_col, n_row
+    lp.col_cost_ = np.asarray(c, dtype=float)
+    lp.col_lower_, lp.col_upper_ = np.zeros(n_col), np.ones(n_col)
+    lp.row_lower_ = np.where(np.isneginf(b_lo), -highspy.kHighsInf, b_lo)
+    lp.row_upper_ = np.where(np.isposinf(b_hi), highspy.kHighsInf, b_hi)
+    lp.a_matrix_.format_ = highspy.MatrixFormat.kColwise
+    lp.a_matrix_.start_, lp.a_matrix_.index_, lp.a_matrix_.value_ = csc.indptr, csc.indices, csc.data
+    lp.integrality_ = [highspy.HighsVarType.kInteger] * n_int + [highspy.HighsVarType.kContinuous] * (n_col - n_int)
+    h = highspy.Highs()
+    for name, value in (("output_flag", False), ("time_limit", float(time_limit)),
+                        ("mip_rel_gap", float(mip_rel_gap)), ("threads", int(threads))):
+        if h.setOptionValue(name, value) != highspy.HighsStatus.kOk:
+            raise RuntimeError(f"HiGHS rejected option {name}={value!r}")
+    if h.passModel(lp) != highspy.HighsStatus.kOk:
+        raise RuntimeError("HiGHS rejected the MILP model")
+    if h.run() == highspy.HighsStatus.kError:
+        raise RuntimeError(f"HiGHS failed (model status {h.getModelStatus()}); threads={threads} must be the same "
+                           "for every solve of a process")
+    status = _STATUS.get(h.getModelStatus(), "other")
+    if h.getInfo().primal_solution_status != highspy.kSolutionStatusFeasible:
+        return None, status
+    return np.array(h.getSolution().col_value), status
 
 
 def _enforce_capacity(network: Network, demands: list[Demand], chosen: list[Path | None]) -> int:
@@ -79,10 +123,10 @@ def _enforce_capacity(network: Network, demands: list[Demand], chosen: list[Path
 
 
 def solve_model(network: Network, demands: list[Demand], cset: CandidateSet, drop_penalty: float,
-                time_limit: float, mip_rel_gap: float, fit_tol: float, *, free: list[int] | None = None,
-                base_load: list[float] | None = None, old: Solution | None = None,
+                time_limit: float, mip_rel_gap: float, fit_tol: float, *, threads: int = 1,
+                free: list[int] | None = None, base_load: list[float] | None = None, old: Solution | None = None,
                 lam: float = 0.0) -> tuple[dict[int, Path | None] | None, str]:
-    """Build and solve the path-indexed MILP for the demands in `free` (default: all).
+    """Build and solve the path-indexed MILP for the demands in `free` (default: all), with `threads` HiGHS threads.
 
     base_load[e] is the load already placed on edge e by flows outside `free` (they stay as they are and
     use up capacity). With `old` and `lam > 0`, each change with respect to `old` costs `lam` (the churn
@@ -126,18 +170,14 @@ def solve_model(network: Network, demands: list[Demand], cset: CandidateSet, dro
     room = [max(network.capacity[e] * (1.0 - fit_tol) - (base_load[e] if base_load is not None else 0.0), 0.0)
             for e in edge_row]
     b_hi = np.concatenate([np.ones(nf), np.array(room)])
-    A = coo_matrix((vals, (rows, cols)), shape=(nf + len(edge_row), n_total)).tocsr()
+    A = coo_matrix((vals, (rows, cols)), shape=(nf + len(edge_row), n_total))
 
-    integrality = np.zeros(n_total)
-    integrality[:n_x] = 1  # x binary; y continuous in [0, 1]
-    result = milp(c, constraints=LinearConstraint(A, b_lo, b_hi), integrality=integrality,
-                  bounds=Bounds(np.zeros(n_total), np.ones(n_total)),
-                  options={"time_limit": time_limit, "disp": False, "mip_rel_gap": mip_rel_gap})
-    status = _STATUS.get(result.status, "other")
-    if result.x is None:
+    # x binary (integer in [0, 1]); y continuous in [0, 1]
+    z, status = run_highs(c, A, b_lo, b_hi, n_x, time_limit, mip_rel_gap, threads)
+    if z is None:
         return None, status
     chosen: dict[int, Path | None] = {k: None for k in free}
-    for idx in np.flatnonzero(result.x[:n_x] > 0.5):
+    for idx in np.flatnonzero(z[:n_x] > 0.5):
         _, k, path = entries[int(idx)]
         chosen[k] = path
     return chosen, status
@@ -165,6 +205,7 @@ class Milp(Algorithm):
         T = float(self.config["time_limit"] if time_limit is None else time_limit)
         fit_tol = float(self.config["fit_tol"])
         mip_rel_gap = float(self.config["mip_rel_gap"])
+        threads = int(self.config["threads"])
 
         self.meta.update({"fallback": None, "repaired": 0, "picked": "greedy"})
 
@@ -172,7 +213,7 @@ class Milp(Algorithm):
         start = greedy_route(network, demands, candidates, self.greedy_fit_tol)
         remaining = T - (time.perf_counter() - self._t0)
         chosen, status = solve_model(network, demands, candidates, params.drop_penalty, remaining,
-                                     mip_rel_gap, fit_tol)
+                                     mip_rel_gap, fit_tol, threads=threads)
         sol = start
         self.status = status
         if chosen is None:
