@@ -1,0 +1,11 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Esnet#3,heavy,17,1,milp,0.19807148899781168,700631266.4054608,True,0
+main,,topology_zoo,Esnet#3,heavy,17,1,milp_old,0.16564127300080145,694018013.7025454,True,0
+main,,topology_zoo,Esnet#3,heavy,17,2,milp,0.2049989020015346,484004479.2578126,True,0
+main,,topology_zoo,Esnet#3,heavy,17,2,milp_old,0.11954202500055544,487873167.8684931,True,0
+main,,topology_zoo,Esnet#3,heavy,17,3,milp,0.19665576300030807,484004479.2578126,True,0
+main,,topology_zoo,Esnet#3,heavy,17,3,milp_old,0.11451263499839115,487873167.8684931,True,0
+main,,topology_zoo,Esnet#3,heavy,17,4,milp,1.0742435150023084,640837171.1553147,True,0
+main,,topology_zoo,Esnet#3,heavy,17,4,milp_old,1.0359959109991905,588788126.3060799,True,0
+main,,topology_zoo,Esnet#3,heavy,17,5,milp,2.906310200000007,632484657.3563055,True,0
+main,,topology_zoo,Esnet#3,heavy,17,5,milp_old,1.2920550369999546,584222282.4381266,True,0

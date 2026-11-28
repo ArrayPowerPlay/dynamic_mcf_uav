@@ -1,0 +1,8 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+static,,topology_zoo,Litnet#3,,0,0,greedy,0.008223869997891597,31280425.012319364,True,0
+static,,topology_zoo,Litnet#3,,0,0,milp,0.1120597600020119,31280425.012319364,True,0
+static,,topology_zoo,Litnet#3,,0,0,ga_scratch,0.01104016700264765,31280425.012319364,True,0
+static,,topology_zoo,Litnet#3,,1,0,ga_scratch,0.011142630995891523,31280425.012319364,True,0
+static,,topology_zoo,Litnet#3,,2,0,ga_scratch,0.011513306002598256,31280425.012319364,True,0
+static,,topology_zoo,Litnet#3,,3,0,ga_scratch,0.011405084995203651,31280425.012319364,True,0
+static,,topology_zoo,Litnet#3,,4,0,ga_scratch,0.012636703002499416,31280425.012319364,True,0

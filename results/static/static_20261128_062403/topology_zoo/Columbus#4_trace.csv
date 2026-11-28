@@ -1,0 +1,8 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+static,,topology_zoo,Columbus#4,,0,0,greedy,0.0003755869984161109,1786389.9631930098,True,0
+static,,topology_zoo,Columbus#4,,0,0,milp,0.0026364779987488873,1786389.9631930098,True,0
+static,,topology_zoo,Columbus#4,,0,0,ga_scratch,0.0013545589972636662,1786389.9631930098,True,0
+static,,topology_zoo,Columbus#4,,1,0,ga_scratch,0.0007487490001949482,1786389.9631930098,True,0
+static,,topology_zoo,Columbus#4,,2,0,ga_scratch,0.0007278240009327419,1786389.9631930098,True,0
+static,,topology_zoo,Columbus#4,,3,0,ga_scratch,0.0006804060030844994,1786389.9631930098,True,0
+static,,topology_zoo,Columbus#4,,4,0,ga_scratch,0.001182643994980026,1786389.9631930098,True,0
