@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import subprocess
 
 import pytest
 
@@ -66,14 +67,28 @@ def test_rerun_needs_git_commit(tmp_path):
         ag.load_results(tmp_path, rerun=_rerun(set()))
 
 
-def test_git_is_ancestor_on_repo_history():
-    fix = "88d280493747bc5e71dc10e5673ac3887bf62daa"        # I31 fix (PR #28)
-    assert ag.git_is_ancestor(fix, "c40c980a")                 # merge of PR #28
-    assert not ag.git_is_ancestor(fix, "27a23f16")             # main before PR #28
+def test_git_is_ancestor(tmp_path):
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True,
+                              capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "before")
+    before = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "fix")
+    fix = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "after")
+    after = git("rev-parse", "HEAD")
+    assert ag.git_is_ancestor(fix, after, tmp_path) and ag.git_is_ancestor(fix, fix, tmp_path)
+    assert not ag.git_is_ancestor(fix, before, tmp_path)
     with pytest.raises(ValueError, match="git fetch"):
-        ag.git_is_ancestor(fix, "0" * 40)
+        ag.git_is_ancestor(fix, "0" * 40, tmp_path)
+
+
+def test_rerun_config():
     cfg = load_config("configs/stats.yaml")["rerun"]
-    assert ag.Rerun.from_config(cfg).fixed_in == fix and ag.Rerun.from_config(None) is None
+    rr = ag.Rerun.from_config(cfg)
+    assert rr.algorithms == {"milp", "milp_old"} and rr.fixed_in.startswith("88d28049")
+    assert ag.Rerun.from_config(None) is None
 
 
 def test_runs_sorted_by_timestamp_not_prefix(tmp_path):

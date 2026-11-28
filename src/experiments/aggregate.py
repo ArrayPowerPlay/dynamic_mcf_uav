@@ -57,12 +57,12 @@ OVERLOAD_TOL = 1e-9  # overload at or below this counts as 0 (floating point sum
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def git_is_ancestor(ancestor: str, commit: str) -> bool:
-    """True if `ancestor` is `commit` or one of its ancestors in this repository (git merge-base --is-ancestor).
+def git_is_ancestor(ancestor: str, commit: str, repo: Path = ROOT) -> bool:
+    """True if `ancestor` is `commit` or one of its ancestors in `repo` (git merge-base --is-ancestor).
 
-    Raises when git cannot tell (a commit missing from the local repository: run `git fetch` first).
+    Raises when git cannot tell (a commit missing from the local repository, or a shallow clone: run `git fetch`).
     """
-    out = subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, commit], cwd=ROOT, capture_output=True,
+    out = subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, commit], cwd=repo, capture_output=True,
                          text=True, check=False)
     if out.returncode not in (0, 1):
         raise ValueError(f"git cannot compare commits {ancestor} and {commit!r} ({out.stderr.strip()}); "
