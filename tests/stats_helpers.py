@@ -22,11 +22,12 @@ def _row(**kw) -> dict:
     return r
 
 
-def _write_run(exp_dir: Path, name: str, rows: list[dict], time_limit: float = 30.0) -> Path:
+def _write_run(exp_dir: Path, name: str, rows: list[dict], time_limit: float = 30.0, git_commit: str = "") -> Path:
     """A fake run folder: run_meta.yaml plus one CSV per scenario, laid out like the runner (DATA_LAYOUT B.5)."""
     run = exp_dir / name
     run.mkdir(parents=True)
-    (run / "run_meta.yaml").write_text(yaml.safe_dump({"experiments_config": {"time_limit": time_limit}}))
+    (run / "run_meta.yaml").write_text(yaml.safe_dump({"git_commit": git_commit,
+                                                       "experiments_config": {"time_limit": time_limit}}))
     by_file: dict[Path, list[dict]] = {}
     for r in rows:
         sub = run / r.get("variant", "") if r.get("variant") else run
