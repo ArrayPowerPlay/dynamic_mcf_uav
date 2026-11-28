@@ -32,7 +32,7 @@
       "churn": 145,
       "feasible": true,
       "t_feas": null,
-      "runtime": 0.0017744540091371164,
+      "runtime": 0.0008998039993457496,
       "status": "done"
     },
     "repair_ls": {
@@ -43,29 +43,29 @@
       "churn": 145,
       "feasible": true,
       "t_feas": null,
-      "runtime": 0.07273644099768717,
+      "runtime": 0.030379669988178648,
       "status": "local_optimum"
     },
     "ga_scratch": {
-      "gap_pct": 3.222477949426872,
-      "objective": 416.2545673312312,
-      "cost": 346.45603553224754,
+      "gap_pct": 2.78884821148242,
+      "objective": 414.79913201441263,
+      "cost": 345.00060021542896,
       "n_dropped": 0,
       "churn": 107,
       "feasible": true,
-      "t_feas": 0.950128473006771,
-      "runtime": 30.009111669001868,
+      "t_feas": 0.383864032002748,
+      "runtime": 30.010315815001377,
       "status": "time_limit"
     },
     "wir_ga": {
-      "gap_pct": 2.4953365574063024,
-      "objective": 432.07902554295725,
-      "cost": 344.015457385361,
+      "gap_pct": 2.700035184717442,
+      "objective": 435.375367143253,
+      "cost": 344.70250807728354,
       "n_dropped": 0,
-      "churn": 135,
+      "churn": 139,
       "feasible": true,
-      "t_feas": 0.06966315300087444,
-      "runtime": 30.00814451200131,
+      "t_feas": 0.059453877998748794,
+      "runtime": 30.012478527991334,
       "status": "time_limit"
     },
     "milp_old": {
@@ -75,8 +75,8 @@
       "n_dropped": 0,
       "churn": 130,
       "feasible": true,
-      "t_feas": 0.4622739889891818,
-      "runtime": 0.4622899499954656,
+      "t_feas": 0.394763080010307,
+      "runtime": 0.39477826400252525,
       "status": "optimal"
     }
   },
@@ -118,8 +118,6 @@
           "Munich",
           "Milan",
           "Zurich",
-          "Lyon",
-          "Paris",
           "Strasbourg"
         ],
         "milp_old": [
@@ -193,129 +191,6 @@
           "Munich",
           "Milan",
           "Zurich"
-        ]
-      }
-    },
-    {
-      "flow_id": 239,
-      "demand_id": "FrankfurtWarsaw",
-      "src": "Frankfurt",
-      "dst": "Warsaw",
-      "value": 0.896703296703297,
-      "role": "rerouted",
-      "old_path_wir_ga": [
-        "Frankfurt",
-        "Strasbourg",
-        "Zurich",
-        "Milan",
-        "Munich",
-        "Berlin",
-        "Warsaw"
-      ],
-      "paths": {
-        "repair": [
-          "Frankfurt",
-          "Strasbourg",
-          "Zurich",
-          "Milan",
-          "Munich",
-          "Berlin",
-          "Warsaw"
-        ],
-        "repair_ls": [
-          "Frankfurt",
-          "Strasbourg",
-          "Paris",
-          "Lyon",
-          "Zurich",
-          "Milan",
-          "Munich",
-          "Berlin",
-          "Warsaw"
-        ],
-        "ga_scratch": [
-          "Frankfurt",
-          "Strasbourg",
-          "Paris",
-          "Lyon",
-          "Zurich",
-          "Milan",
-          "Munich",
-          "Berlin",
-          "Warsaw"
-        ],
-        "wir_ga": [
-          "Frankfurt",
-          "Strasbourg",
-          "Zurich",
-          "Milan",
-          "Munich",
-          "Berlin",
-          "Warsaw"
-        ],
-        "milp_old": [
-          "Frankfurt",
-          "Strasbourg",
-          "Zurich",
-          "Milan",
-          "Munich",
-          "Berlin",
-          "Warsaw"
-        ]
-      }
-    },
-    {
-      "flow_id": 107,
-      "demand_id": "BerlinFrankfurt",
-      "src": "Berlin",
-      "dst": "Frankfurt",
-      "value": 0.7384615384615386,
-      "role": "rerouted",
-      "old_path_wir_ga": [
-        "Berlin",
-        "Hamburg",
-        "Frankfurt"
-      ],
-      "paths": {
-        "repair": [
-          "Berlin",
-          "Munich",
-          "Milan",
-          "Zurich",
-          "Strasbourg",
-          "Frankfurt"
-        ],
-        "repair_ls": [
-          "Berlin",
-          "Munich",
-          "Milan",
-          "Zurich",
-          "Strasbourg",
-          "Frankfurt"
-        ],
-        "ga_scratch": [
-          "Berlin",
-          "Munich",
-          "Milan",
-          "Zurich",
-          "Strasbourg",
-          "Frankfurt"
-        ],
-        "wir_ga": [
-          "Berlin",
-          "Munich",
-          "Milan",
-          "Zurich",
-          "Strasbourg",
-          "Frankfurt"
-        ],
-        "milp_old": [
-          "Berlin",
-          "Munich",
-          "Milan",
-          "Zurich",
-          "Strasbourg",
-          "Frankfurt"
         ]
       }
     }

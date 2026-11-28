@@ -44,7 +44,7 @@ DISPLAY_NAMES = {
     "wir_ga": "WIR-GA (Proposed)",
     "milp_old": "B4 (MILP-old)",
 }
-FLOW_COLORS = ("#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e")
+FLOW_COLORS = ("#1f77b4", "#7b2cbf", "#2ca02c", "#9467bd", "#ff7f0e")
 
 
 @dataclass(frozen=True)
@@ -195,7 +195,7 @@ def _path_is_alive(net: Network, path: RoutePath | None) -> bool:
     return all(usable[e] for e in path)
 
 
-def select_highlight_flows(case: CaseStudyData, max_flows: int = 4) -> list[tuple[int, str]]:
+def select_highlight_flows(case: CaseStudyData, max_flows: int = 2) -> list[tuple[int, str]]:
     """Choose illustrative flow indices and roles to highlight on the case study map.
 
     Priority:
@@ -252,6 +252,18 @@ def select_highlight_flows(case: CaseStudyData, max_flows: int = 4) -> list[tupl
     return chosen
 
 
+def _oriented_edges(net: Network, src: int, path: RoutePath) -> list[tuple[int, int]]:
+    """Return ordered (u, v) node pairs along `path` starting from `src`."""
+    pairs: list[tuple[int, int]] = []
+    curr = src
+    for e in path:
+        u, v = int(net.edge_u[e]), int(net.edge_v[e])
+        nxt = v if u == curr else u
+        pairs.append((curr, nxt))
+        curr = nxt
+    return pairs
+
+
 def _draw_panel(
     ax: plt.Axes,
     net: Network,
@@ -264,15 +276,15 @@ def _draw_panel(
     event: Event | None = None,
     mark_upcoming_event: bool = False,
 ) -> None:
-    """Render one UAV network snapshot with highlighted flow routes."""
+    """Render one UAV network snapshot with oriented flow routes and endpoint labels."""
     usable = net.usable_mask()
     for e in range(net.n_edges):
         u, v = int(net.edge_u[e]), int(net.edge_v[e])
         xs, ys = [lonlat[u, 0], lonlat[v, 0]], [lonlat[u, 1], lonlat[v, 1]]
         if not net.edge_alive[e] or not net.node_alive[u] or not net.node_alive[v]:
-            ax.plot(xs, ys, color="#d92d20", lw=1.2, ls=":", alpha=0.55, zorder=1)
+            ax.plot(xs, ys, color="#cbd5e1", lw=0.7, ls=":", alpha=0.4, zorder=1)
         elif not usable[e]:
-            ax.plot(xs, ys, color="#98a2b3", lw=0.8, ls=":", alpha=0.4, zorder=1)
+            ax.plot(xs, ys, color="#98a2b3", lw=0.7, ls=":", alpha=0.35, zorder=1)
         else:
             ax.plot(xs, ys, color="#cbd5e1", lw=1.0, alpha=0.85, zorder=1)
 
@@ -283,7 +295,7 @@ def _draw_panel(
             for e in event.edges:
                 u, v = int(net.edge_u[e]), int(net.edge_v[e])
                 ax.plot([lonlat[u, 0], lonlat[v, 0]], [lonlat[u, 1], lonlat[v, 1]],
-                        color=col, lw=2.8, ls=ls, alpha=0.9, zorder=3)
+                        color=col, lw=3.0, ls=ls, alpha=0.9, zorder=3)
         elif event.kind == "uav_shutdown":
             for n in event.nodes:
                 ax.scatter([lonlat[n, 0]], [lonlat[n, 1]], s=110, facecolors="none",
@@ -292,41 +304,61 @@ def _draw_panel(
     # Nodes
     alive_idx = np.flatnonzero(net.node_alive)
     dead_idx = np.flatnonzero(~net.node_alive)
-    ax.scatter(lonlat[alive_idx, 0], lonlat[alive_idx, 1], s=26, color="#334155", zorder=4)
+    ax.scatter(lonlat[alive_idx, 0], lonlat[alive_idx, 1], s=22, color="#475569", zorder=4)
     if len(dead_idx):
         ax.scatter(lonlat[dead_idx, 0], lonlat[dead_idx, 1], s=70, color="#ef4444", marker="x", lw=2.0, zorder=5)
 
-    # Highlighted flows with slight perpendicular offset so overlapping routes remain visible
+    span_x = float(np.ptp(lonlat[:, 0])) or 1.0
+    span_y = float(np.ptp(lonlat[:, 1])) or 1.0
+    center = np.mean(lonlat, axis=0)
+    # Track how many markers sit on each node so shared endpoints are offset and both remain visible
+    node_roles: dict[int, list[tuple[int, str, str]]] = {}
+    dropped_labels: list[str] = []
+
     n_hi = len(highlight)
     for idx, (k, _) in enumerate(highlight):
         color = FLOW_COLORS[idx % len(FLOW_COLORS)]
         d = demands[k]
         path = sol.paths[k]
-        offset_scale = (idx - (n_hi - 1) / 2.0) * 0.08
+        offset_scale = (idx - (n_hi - 1) / 2.0) * 0.012 * max(span_x, span_y)
+        node_roles.setdefault(d.src, []).append((idx, color, "S"))
+        node_roles.setdefault(d.dst, []).append((idx, color, "D"))
+
         if path is None:
-            ax.plot([lonlat[d.src, 0], lonlat[d.dst, 0]], [lonlat[d.src, 1], lonlat[d.dst, 1]],
-                    color=color, lw=2.0, ls="--", alpha=0.9, zorder=6)
-            t_pos = 0.38 + 0.24 * (idx % 2)
-            mx = (1.0 - t_pos) * lonlat[d.src, 0] + t_pos * lonlat[d.dst, 0]
-            my = (1.0 - t_pos) * lonlat[d.src, 1] + t_pos * lonlat[d.dst, 1]
-            ax.text(mx, my, f"F{k} DROP", color=color, fontsize=7, fontweight="bold",
-                    ha="center", va="center", bbox=dict(boxstyle="round,pad=0.15", fc="white", ec=color, alpha=0.92),
-                    zorder=7)
+            dropped_labels.append(f"F{k}")
         else:
-            for e in path:
-                u, v = int(net.edge_u[e]), int(net.edge_v[e])
+            for u, v in _oriented_edges(net, d.src, path):
                 dx, dy = lonlat[v, 0] - lonlat[u, 0], lonlat[v, 1] - lonlat[u, 1]
                 norm = float(np.hypot(dx, dy)) or 1.0
                 ox, oy = -dy / norm * offset_scale, dx / norm * offset_scale
-                ax.plot([lonlat[u, 0] + ox, lonlat[v, 0] + ox], [lonlat[u, 1] + oy, lonlat[v, 1] + oy],
-                        color=color, lw=2.4, alpha=0.9, zorder=6)
-        ax.scatter([lonlat[d.src, 0], lonlat[d.dst, 0]], [lonlat[d.src, 1], lonlat[d.dst, 1]],
-                   s=48, color=color, edgecolors="white", linewidths=0.8, zorder=7)
+                x0, y0 = lonlat[u, 0] + ox, lonlat[u, 1] + oy
+                x1, y1 = lonlat[v, 0] + ox, lonlat[v, 1] + oy
+                ax.plot([x0, x1], [y0, y1], color=color, lw=2.3, ls=(0, (1, 1.6)), dash_capstyle="round", alpha=0.9, zorder=6)
+
+    # Draw distinct Source (square) / Destination (star) markers
+    for node_id, entries in node_roles.items():
+        m = len(entries)
+        for pos, (_, color, role) in enumerate(entries):
+            shift = (pos - (m - 1) / 2.0) * 0.018 * span_x
+            px, py = lonlat[node_id, 0] + shift, lonlat[node_id, 1]
+            marker = "s" if role == "S" else "*"
+            size = 58 if role == "S" else 125
+            ax.scatter([px], [py], s=size, marker=marker, color=color, edgecolors="white", linewidths=0.8, zorder=8)
+
+    if dropped_labels:
+        ax.text(
+            0.03, 0.96, "DROPPED: " + ", ".join(dropped_labels),
+            transform=ax.transAxes, fontsize=7.8, fontweight="bold", color="#b91c1c",
+            va="top", ha="left",
+            bbox=dict(boxstyle="round,pad=0.22", fc="#fef2f2", ec="#ef4444", alpha=0.95),
+            zorder=10,
+        )
 
     ax.set_title(title, fontsize=9.5, pad=6)
     ax.set_xticks([])
     ax.set_yticks([])
     ax.set_aspect("equal", adjustable="datalim")
+    ax.margins(0.12)
 
 
 def plot_case_study_map(out_path: Path, case: CaseStudyData, highlight: list[tuple[int, str]]) -> Path:
@@ -350,12 +382,14 @@ def plot_case_study_map(out_path: Path, case: CaseStudyData, highlight: list[tup
         _draw_panel(ax, case.net_curr, case.lonlat, case.demands, snap.result.solution, highlight, title, event=case.event)
 
     handles = [
-        Line2D([0], [0], color=FLOW_COLORS[i % len(FLOW_COLORS)], lw=2.4,
+        Line2D([0], [0], color=FLOW_COLORS[i % len(FLOW_COLORS)], lw=2.4, ls=(0, (1, 1.6)), dash_capstyle="round",
                label=f"F{k} ({case.net_prev.node_names[case.demands[k].src]}->{case.net_prev.node_names[case.demands[k].dst]}, "
                      f"d={case.demands[k].value:.2f}): {role}")
         for i, (k, role) in enumerate(highlight)
     ]
-    handles.append(Line2D([0], [0], color="#ef4444", lw=2.4, ls="--", label=f"Event: {case.event.kind}"))
+    handles.append(Line2D([0], [0], color="#ef4444", lw=2.6, ls="--", label=f"Event: {case.event.kind}"))
+    handles.append(Line2D([0], [0], marker="s", color="w", markerfacecolor="#475569", markersize=7, label="Source node (square)"))
+    handles.append(Line2D([0], [0], marker="*", color="w", markerfacecolor="#475569", markersize=11, label="Destination node (star)"))
     fig.legend(handles=handles, loc="lower center", ncol=2, fontsize=8.5, frameon=True, bbox_to_anchor=(0.5, 0.01))
     fig.suptitle(
         f"Case study: {case.instance} (rho={case.rho}, lam_mult={case.lam_mult}, seed={case.seed}, event t={case.target_t})",
@@ -385,9 +419,19 @@ def plot_case_study_trace(out_path: Path, case: CaseStudyData) -> Path:
         snap = case.snapshots[algo]
         full_ratio = 100.0 * (snap.eval_result.objective / case.lp_bound - 1.0)
         ls = "--" if algo != "milp_old" else ":"
-        ax_tr.axhline(full_ratio, color=colors[algo], ls=ls, lw=1.5,
-                      label=f"{DISPLAY_NAMES[algo]} ({full_ratio:.1f}%, rt={snap.result.runtime:.3f}s)")
+        if snap.t_feas is not None:
+            t_start = max(1e-4, snap.t_feas)
+            ax_tr.plot([t_start, 30.0], [full_ratio, full_ratio], color=colors[algo], ls=ls, lw=1.8,
+                       label=f"{DISPLAY_NAMES[algo]} ({full_ratio:.1f}%, T_feas={snap.t_feas:.3f}s)")
+            ax_tr.scatter([t_start], [full_ratio], color=colors[algo], marker="D", s=46, zorder=5)
+        else:
+            t_start = max(1e-4, snap.result.runtime)
+            ax_tr.plot([t_start, 30.0], [full_ratio, full_ratio], color=colors[algo], ls=ls, lw=1.5,
+                       label=f"{DISPLAY_NAMES[algo]} ({full_ratio:.1f}%, rt={snap.result.runtime:.3f}s, NR)")
+            ax_tr.scatter([t_start], [full_ratio], color=colors[algo], marker="X", s=46, zorder=5)
     ax_tr.set_xscale("log")
+    ymin, ymax = ax_tr.get_ylim()
+    ax_tr.set_ylim(ymin, max(ymax + 8.0, 54.0))
     ax_tr.set_xlabel("Elapsed time (s, log scale)")
     ax_tr.set_ylabel("Full objective (cost + lam*churn) vs LP (%)")
     ax_tr.set_title("Anytime convergence & final objective ratio")
