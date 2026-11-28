@@ -9,6 +9,7 @@ tie_tol: 1.0e-9      # |d_b| at or below this counts as a tie (numerical precisi
 proposed: wir_ga     # the method compared with every baseline
 baselines: [repair, ga_scratch, milp, milp_old, repair_ls]   # B2, B3, MILP from scratch, B4, B5 (B1 greedy: appendix only)
 anytime: [ga_scratch, wir_ga, repair_ls]                      # t_1pct is reported for these only (EVAL_METHODS.md section 2)
+labels: {wir_ga: WIR-GA, repair: B2, ga_scratch: B3, milp: MILP, milp_old: B4, repair_ls: B5, greedy: B1}  # names in LaTeX tables
 rerun:               # I31 (DECISION_LOG.md 65, 69): MILP and B4 rows made before HiGHS ran on 1 thread are replaced
   algorithms: [milp, milp_old]
   fixed_in: 88d280493747bc5e71dc10e5673ac3887bf62daa   # "milp, milp_old: run HiGHS through highspy ..." (PR #28)
@@ -28,5 +29,4 @@ experiments:
   static:                        # Phase 1 table (I30 b, issue #34): descriptive only; seeds per algorithm from configs/static.yaml
     split: test
     algorithms: [greedy, milp, ga_scratch]
-    labels: {greedy: B1, milp: MILP, ga_scratch: B3}
     size_bounds: {small: 200, medium: 1000}   # K < 200 small, K < 1000 medium, else large (configs/network_split.yaml)
