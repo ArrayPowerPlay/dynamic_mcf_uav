@@ -9,14 +9,19 @@ tie_tol: 1.0e-9      # |d_b| at or below this counts as a tie (numerical precisi
 proposed: wir_ga     # the method compared with every baseline
 baselines: [repair, ga_scratch, milp, milp_old, repair_ls]   # B2, B3, MILP from scratch, B4, B5 (B1 greedy: appendix only)
 anytime: [ga_scratch, wir_ga, repair_ls]                      # t_1pct is reported for these only (EVAL_METHODS.md section 2)
+rerun:               # I31 (DECISION_LOG.md 65, 69): MILP and B4 rows made before HiGHS ran on 1 thread are replaced
+  algorithms: [milp, milp_old]
+  fixed_in: 88d280493747bc5e71dc10e5673ac3887bf62daa   # "milp, milp_old: run HiGHS through highspy ..." (PR #28)
 experiments:
   main:
     split: test
     n_seeds: 20                  # D13; seeds 0..19 spread over the 5 machines (configs/machines.yaml)
     severities: [light, medium, heavy]
     rho: 0.4
+    rerun_required: true         # a milp / milp_old unit with only pre-fix rows (old_code) blocks the tests
   sensitivity:
     split: sensitivity
     n_seeds: 10
     severities: [medium]
     base_variant: rho0.4_lam1_k10   # DATA_LAYOUT.md B.5: every parameter at its main level
+    rerun_required: false        # milp_old rerun only if a machine had time (I31): old_code is reported, not blocking

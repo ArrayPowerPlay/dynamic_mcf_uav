@@ -6,6 +6,9 @@ merge into one table. A run is a folder with run_meta.yaml; trace files and summ
 
 Unit of a result: (algorithm, variant, dataset, instance, severity, seed), one row per event. Coverage problems:
   - duplicate:  the same unit in more than one CSV (e.g. two machines ran the same seed); the earliest run is kept;
+  - superseded: a unit of a rerun algorithm (`Rerun`, configs/stats.yaml `rerun`) found both in a run made before
+                its fix and in one made after it; the run after the fix is kept, the older rows are dropped;
+  - old_code:   a unit of a rerun algorithm found only in runs made before the fix; those rows are kept;
   - missing:    an expected scenario without rows for an algorithm;
   - incomplete: fewer or more rows than the scenario has events;
   - extra:      rows of a scenario outside the expected set (other split, seed or severity).
@@ -31,6 +34,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import subprocess
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -50,17 +54,64 @@ METRICS = ("gap", "churn_rate", "ffr", "fr", "dropped_vol", "dropped_flows", "t_
 OVERLOAD_TOL = 1e-9  # overload at or below this counts as 0 (floating point sums of loads)
 
 
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def git_is_ancestor(ancestor: str, commit: str) -> bool:
+    """True if `ancestor` is `commit` or one of its ancestors in this repository (git merge-base --is-ancestor).
+
+    Raises when git cannot tell (a commit missing from the local repository: run `git fetch` first).
+    """
+    out = subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, commit], cwd=ROOT, capture_output=True,
+                         text=True, check=False)
+    if out.returncode not in (0, 1):
+        raise ValueError(f"git cannot compare commits {ancestor} and {commit!r} ({out.stderr.strip()}); "
+                         "run `git fetch` so every run's commit is in the local repository")
+    return out.returncode == 0
+
+
+@dataclass
+class Rerun:
+    """Algorithms whose results made before commit `fixed_in` are replaced by a rerun (configs/stats.yaml `rerun`).
+
+    A run counts as made after the fix when `fixed_in` is an ancestor of the git_commit of its run_meta.yaml
+    ('-dirty' stripped). Example: I31 (DECISION_LOG.md section 65), milp and milp_old before HiGHS ran on 1 thread.
+    """
+    algorithms: frozenset[str]
+    fixed_in: str
+    is_ancestor: Callable[[str, str], bool] = git_is_ancestor
+    _cache: dict[str, bool] = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_config(cls, cfg: dict | None) -> Rerun | None:
+        """`rerun: {algorithms: [...], fixed_in: <commit>}` of configs/stats.yaml, or None when absent."""
+        return cls(frozenset(cfg["algorithms"]), str(cfg["fixed_in"])) if cfg else None
+
+    def after_fix(self, run_dir: Path) -> bool:
+        """Whether the run's code contains the fix; a run without a git commit raises (it cannot be placed)."""
+        with (run_dir / "run_meta.yaml").open() as f:
+            commit = str((yaml.safe_load(f) or {}).get("git_commit") or "").removesuffix("-dirty")
+        if not commit:
+            raise ValueError(f"{run_dir.name}: run_meta.yaml has no git_commit, cannot tell if it predates "
+                             f"{self.fixed_in[:8]}")
+        if commit not in self._cache:
+            self._cache[commit] = self.is_ancestor(self.fixed_in, commit)
+        return self._cache[commit]
+
+
 @dataclass
 class Results:
     """Rows of every kept unit plus the coverage findings of the load."""
     rows: list[dict[str, Any]]
-    files: dict[tuple, list[Path]]                       # unit -> every CSV that has it (earliest run first)
+    files: dict[tuple, list[Path]]                       # unit -> every CSV that has it (kept one first)
     time_limit: dict[str, float]                         # run name -> time_limit of its run_meta.yaml
     problems: list[dict[str, Any]] = field(default_factory=list)
+    superseded: dict[tuple, list[Path]] = field(default_factory=dict)  # unit -> CSVs dropped for a rerun
 
     @property
     def duplicates(self) -> dict[tuple, list[Path]]:
-        return {u: fs for u, fs in self.files.items() if len(fs) > 1}
+        """Units kept from one CSV while another CSV of the same standing has them too."""
+        return {u: fs for u, fs in self.files.items() if len(fs) - len(self.superseded.get(u, [])) > 1}
 
 
 def _run_key(run_dir: Path) -> tuple[str, str]:
@@ -100,13 +151,18 @@ def unit_of(row: dict[str, Any]) -> tuple:
             int(row["seed"]))
 
 
-def load_results(exp_dir: Path, runs: Iterable[str] | None = None) -> Results:
-    """Every row of every run of an experiment; a unit found in several CSVs keeps only the earliest run's rows."""
-    files: dict[tuple, list[Path]] = defaultdict(list)
-    kept: dict[tuple, list[dict]] = {}
+def load_results(exp_dir: Path, runs: Iterable[str] | None = None, rerun: Rerun | None = None) -> Results:
+    """Every row of every run of an experiment; a unit found in several CSVs keeps only one of them.
+
+    Kept: the earliest run, except for an algorithm of `rerun`, where a run made after the fix wins over any run
+    made before it (the older CSVs are `superseded`, not `duplicate`); a rerun unit with no run after the fix keeps
+    its old rows and is reported as `old_code`.
+    """
+    found: dict[tuple, list[tuple[bool, Path, list[dict]]]] = defaultdict(list)   # unit -> (after fix, CSV, rows)
     limits: dict[str, float] = {}
     for run_dir in find_runs(exp_dir, runs):
         limits[run_dir.name] = run_time_limit(run_dir)
+        fixed = rerun.after_fix(run_dir) if rerun else True
         for path in scenario_csvs(run_dir):
             with path.open(newline="") as fh:
                 by_unit: dict[tuple, list[dict]] = defaultdict(list)
@@ -114,11 +170,29 @@ def load_results(exp_dir: Path, runs: Iterable[str] | None = None) -> Results:
                     r["run"] = run_dir.name
                     by_unit[unit_of(r)].append(r)
             for u, rs in by_unit.items():
-                files[u].append(path)
-                kept.setdefault(u, rs)
-    res = Results([r for rs in kept.values() for r in rs], dict(files), limits)
+                found[u].append((fixed, path, rs))
+    rows: list[dict[str, Any]] = []
+    files: dict[tuple, list[Path]] = {}
+    superseded: dict[tuple, list[Path]] = {}
+    problems: list[dict[str, Any]] = []
+    for u, cands in found.items():
+        if rerun and u[0] in rerun.algorithms:
+            cands = sorted(cands, key=lambda c: not c[0])   # stable: after the fix first, then earliest run
+            if cands[0][0]:
+                old = [p for fixed, p, _ in cands if not fixed]
+                if old:
+                    superseded[u] = old
+                    problems.append({"problem": "superseded", **dict(zip(UNIT, u)),
+                                     "detail": f"kept {cands[0][1]} | dropped " + " | ".join(map(str, old))})
+            else:
+                problems.append({"problem": "old_code", **dict(zip(UNIT, u)),
+                                 "detail": f"only runs before {rerun.fixed_in[:8]}: " +
+                                           " | ".join(str(p) for _, p, _ in cands)})
+        rows += cands[0][2]
+        files[u] = [p for _, p, _ in cands]
+    res = Results(rows, files, limits, superseded=superseded)
     res.problems += [{"problem": "duplicate", **dict(zip(UNIT, u)), "detail": " | ".join(map(str, fs))}
-                     for u, fs in res.duplicates.items()]
+                     for u, fs in res.duplicates.items()] + problems
     return res
 
 
