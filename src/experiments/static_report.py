@@ -24,6 +24,7 @@ from typing import Any
 import numpy as np
 
 from .aggregate import OVERLOAD_TOL, find_runs, scenario_csvs
+from .latex_tables import tex_num as _num
 
 UNIT = ("dataset", "instance", "algorithm", "seed")
 DATASET_LABEL = {"sndlib": "SNDlib", "topology_zoo": "Topology Zoo"}
@@ -120,15 +121,6 @@ def group_table(nets: list[dict[str, Any]], algorithms: list[str]) -> list[dict[
             line[f"{a}_nets_with_drop"] = sum(1 for n in sel if n[f"{a}_n_dropped"] > 0)
         out.append(line)
     return out
-
-
-def _num(x: float, nd: int = 2) -> str:
-    """LaTeX number with a decimal comma and a thin space for thousands; '--' for nan."""
-    if x is None or (isinstance(x, float) and math.isnan(x)):
-        return "--"
-    s = f"{abs(x):,.{nd}f}".replace(",", "\\,").replace(".", "{,}")
-    neg = x < 0 and round(abs(x), nd) > 0            # no "-0,00" from float noise (objective a hair under LP)
-    return f"${'-' if neg else ''}{s}$"
 
 
 def latex_tables(groups: list[dict[str, Any]], nets: list[dict[str, Any]], algorithms: list[str],
