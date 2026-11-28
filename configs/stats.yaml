@@ -25,3 +25,8 @@ experiments:
     severities: [medium]
     base_variant: rho0.4_lam1_k10   # DATA_LAYOUT.md B.5: every parameter at its main level
     rerun_required: false        # milp_old rerun only if a machine had time (I31): old_code is reported, not blocking
+  static:                        # Phase 1 table (I30 b, issue #34): descriptive only; seeds per algorithm from configs/static.yaml
+    split: test
+    algorithms: [greedy, milp, ga_scratch]
+    labels: {greedy: B1, milp: MILP, ga_scratch: B3}
+    size_bounds: {small: 200, medium: 1000}   # K < 200 small, K < 1000 medium, else large (configs/network_split.yaml)
