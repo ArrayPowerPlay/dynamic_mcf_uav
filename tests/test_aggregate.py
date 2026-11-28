@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import subprocess
 
 import pytest
 
@@ -27,6 +28,67 @@ def test_load_merges_runs_and_reports_duplicates(tmp_path):
     kept = next(r for r in res.rows if ag.unit_of(r) == dup)
     assert kept["run"] == "m1_20261101_000000" and float(kept["objective"]) == 110.0   # earliest run kept
     assert [p["problem"] for p in res.problems] == ["duplicate"]
+
+
+def _rerun(after: set[str]) -> ag.Rerun:
+    """Rerun rule for milp with a fake git: a run is after the fix iff its commit is in `after`."""
+    return ag.Rerun(frozenset({"milp"}), "fix", is_ancestor=lambda fix, commit: commit in after)
+
+
+def test_rerun_after_fix_wins_over_earlier_run(tmp_path):
+    _write_run(tmp_path, "m2_20261101_000000", [_row(algorithm="milp"), _row(algorithm="b")], git_commit="old")
+    _write_run(tmp_path, "m2_milp_20261128_000000", [_row(algorithm="milp", objective=105.0)],
+               git_commit="new-dirty")
+    _write_run(tmp_path, "m3_20261129_000000", [_row(algorithm="b", objective=999.0)], git_commit="new")
+    res = ag.load_results(tmp_path, rerun=_rerun({"new"}))
+    kept = {r["algorithm"]: r for r in res.rows}
+    assert kept["milp"]["run"] == "m2_milp_20261128_000000" and float(kept["milp"]["objective"]) == 105.0
+    assert kept["b"]["run"] == "m2_20261101_000000"                 # not a rerun algorithm: earliest run kept
+    assert sorted(p["problem"] for p in res.problems) == ["duplicate", "superseded"]
+    assert [u[0] for u in res.duplicates] == ["b"] and [u[0] for u in res.superseded] == ["milp"]
+    # without the rule the earliest (pre-fix) milp is kept, as before
+    assert next(r for r in ag.load_results(tmp_path).rows if r["algorithm"] == "milp")["run"] == "m2_20261101_000000"
+
+
+def test_rerun_old_code_and_two_reruns(tmp_path):
+    _write_run(tmp_path, "a_20261101_000000", [_row(algorithm="milp"), _row(algorithm="milp", seed=1)],
+               git_commit="old")
+    _write_run(tmp_path, "b_20261128_000000", [_row(algorithm="milp", seed=1)], git_commit="new")
+    _write_run(tmp_path, "c_20261129_000000", [_row(algorithm="milp", seed=1)], git_commit="new")
+    res = ag.load_results(tmp_path, rerun=_rerun({"new"}))
+    by = {(p["problem"], p["seed"]) for p in res.problems}
+    assert by == {("old_code", 0), ("superseded", 1), ("duplicate", 1)}  # two post-fix runs of seed 1: duplicate
+    assert next(r for r in res.rows if int(r["seed"]) == 1)["run"] == "b_20261128_000000"
+
+
+def test_rerun_needs_git_commit(tmp_path):
+    _write_run(tmp_path, "a_20261101_000000", [_row(algorithm="milp")])
+    with pytest.raises(ValueError, match="no git_commit"):
+        ag.load_results(tmp_path, rerun=_rerun(set()))
+
+
+def test_git_is_ancestor(tmp_path):
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True,
+                              capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "before")
+    before = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "fix")
+    fix = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "after")
+    after = git("rev-parse", "HEAD")
+    assert ag.git_is_ancestor(fix, after, tmp_path) and ag.git_is_ancestor(fix, fix, tmp_path)
+    assert not ag.git_is_ancestor(fix, before, tmp_path)
+    with pytest.raises(ValueError, match="git fetch"):
+        ag.git_is_ancestor(fix, "0" * 40, tmp_path)
+
+
+def test_rerun_config():
+    cfg = load_config("configs/stats.yaml")["rerun"]
+    rr = ag.Rerun.from_config(cfg)
+    assert rr.algorithms == {"milp", "milp_old"} and rr.fixed_in.startswith("88d28049")
+    assert ag.Rerun.from_config(None) is None
 
 
 def test_runs_sorted_by_timestamp_not_prefix(tmp_path):

@@ -15,7 +15,10 @@ suffixed with the analysis timestamp (nothing is overwritten). <run> is the anal
 one, otherwise a new folder results/<experiment>/<name>_<timestamp>/ holding analysis_meta.yaml (the list of
 merged runs) and summary/; it has no run_meta.yaml, so later merges skip it.
 
-Coverage problems (missing, incomplete, duplicate, extra, bad Gap, bad dropped volume) are always written to coverage_<ts>.csv.
+Coverage problems (missing, incomplete, duplicate, extra, superseded, old_code, bad Gap, bad dropped volume) are always
+written to coverage_<ts>.csv. Reruns (configs/stats.yaml `rerun`): for milp / milp_old a run made after the HiGHS
+1-thread fix wins over an older one (`superseded`, not blocking); a unit with only older rows is `old_code`, which
+blocks when the experiment sets `rerun_required`.
 Tests need complete data (STATISTICAL_TESTING_PLAN.md section 2): with problems other than 'extra' the script
 stops unless --partial, which keeps, per network, only the scenarios every compared algorithm has.
 """
@@ -84,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not exp_dir.is_dir() or not ag.find_runs(exp_dir, args.runs):
         raise SystemExit(f"no run folder (with run_meta.yaml) under {exp_dir}")
-    res = ag.load_results(exp_dir, args.runs)
+    res = ag.load_results(exp_dir, args.runs, ag.Rerun.from_config(cfg.get("rerun")))
     if len(set(res.time_limit.values())) > 1:
         raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
     rows = ag.with_metrics(res, cfg["anytime"], ag.VolumeInfo.from_configs(float(ecfg.get("rho", 0.4))))
@@ -103,7 +106,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(res.rows)} rows from {len(res.time_limit)} runs; variants {variants or ['-']}")
     for (prob, alg), n in sorted(counts.items()):
         print(f"  {prob:10s} {alg:12s} {n}")
-    blocking = [p for p in problems if p["problem"] in BLOCKING]
+    blocking_kinds = BLOCKING + (("old_code",) if ecfg.get("rerun_required") else ())
+    blocking = [p for p in problems if p["problem"] in blocking_kinds]
 
     summary, fig_dir = output_dirs(exp_dir, args, stamp)
     print("wrote", report.write_table(summary / f"coverage_{stamp}.csv", problems or [{"problem": "none"}]))
