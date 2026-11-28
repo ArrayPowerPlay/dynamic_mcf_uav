@@ -14,6 +14,7 @@
 | | `ALGORITHM_COMPARISON.md` | Cách so sánh thuật toán công bằng, số seed, chi phí chạy, khác biệt so với đề xuất của nhóm |
 | `evaluation/` | `EVAL_METHODS.md` | Các độ đo (gap, FFR, churn, runtime) |
 | | `STATISTICAL_TESTING_PLAN.md` | Kế hoạch kiểm định thống kê |
+| | `SOTA_COMPARISON.md` | Đối chiếu SOTA, đánh giá MILP/B4 và kiểm chứng Edge-MILP toàn đồ thị (I29) |
 | `datasets/` | `sndlib.md`, `topology_zoo.md` | Mô tả dữ liệu gốc |
 | | `DATA_PREPARATION.md` | Làm sạch, lọc, chọn mạng |
 | | `UAV_MODEL.md`, `PROJECTION.md` | Đổi mạng thành mạng UAV, độ dài link haversine |
