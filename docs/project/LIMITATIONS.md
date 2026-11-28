@@ -67,6 +67,7 @@ Quy ước: mỗi hạn chế có mã (M, L, S, P, B, E, X) để tài liệu kh
 | B5 | B2 không đổi đường của luồng còn hợp lệ; đuổi luồng lớn nhất trước | Không tối ưu chi phí; luật đuổi chưa đo lại ở cấu hình sự kiện hiện tại | Chi phí của B2 có thể tăng dần qua các sự kiện (chưa đo) | Mục 9, 11; V12 |
 | B6 | Các lựa chọn tự đặt khi cài baseline (`fit_tol`, luật Deb của B4, ...) | Đã xác nhận 2026-11-26 (người cài tự chốt, `DECISION_LOG.md` mục 64) | Có thể phải chạy lại nếu đổi | `TASKS.md` D15 |
 | B7 | Lưới chỉnh GA nhỏ (tham số và lưới do người cài đặt GA chọn), chỉnh trên 11 mạng riêng (tập chỉnh: 4 SNDlib + 7 Zoo) | Không chỉnh các tham số được giữ cố định; GA có thể chưa ở cấu hình tốt nhất | Thuật toán dựa trên GA (B3, WIR-GA) có thể bị đánh giá thấp | `HYPERPARAMETERS.md` mục 5; D11 |
+| B8 | Chưa cài thuật toán SOTA theo kiểu phân rã (Column Generation / Branch-and-Price), matheuristic LNS-MILP, hay DRL-TE từ các bài báo gần đây; B4 (`milp_old`) chỉ giải MILP trong tập $\Pi^+$ | B4 không được gọi là "SOTA công bố"; trên mạng lớn hoặc rất chật có thể còn đường vòng ngoài $\Pi^+$ tốt hơn một chút (đã đo trên 5 mạng nhỏ/vừa: 0 khác biệt số luồng bỏ, chênh tối đa 1,0% ở $\rho=0{,}4$ và 2,8% ở $\rho=0{,}8$ so với Edge-MILP toàn đồ thị) | Giới hạn trên chất lượng của B4 bị chặn bởi $\Pi^+$ ở vài ca nghẽn nặng; không so trực tiếp với phương pháp học máy | `docs/evaluation/SOTA_COMPARISON.md` (I29); nêu ở Related Work và Discussion |
 
 ## 6. Thiết kế thí nghiệm và thống kê
 
