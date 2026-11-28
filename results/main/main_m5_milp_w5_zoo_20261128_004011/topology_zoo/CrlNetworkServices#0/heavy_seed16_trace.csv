@@ -1,0 +1,5 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,CrlNetworkServices#0,heavy,16,1,milp,0.12435887800165801,2170950.755637205,True,0
+main,,topology_zoo,CrlNetworkServices#0,heavy,16,1,milp_old,0.07826263300012215,2170950.755637205,True,0
+main,,topology_zoo,CrlNetworkServices#0,heavy,16,2,milp,0.04593905000001541,4487015.51771828,True,0
+main,,topology_zoo,CrlNetworkServices#0,heavy,16,2,milp_old,0.037409486998512875,4487015.51771828,True,0
