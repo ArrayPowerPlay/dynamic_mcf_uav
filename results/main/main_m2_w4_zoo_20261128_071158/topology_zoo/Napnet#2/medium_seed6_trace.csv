@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Napnet#2,medium,6,1,milp,0.0008282500202767551,6242916.535268966,True,0
+main,,topology_zoo,Napnet#2,medium,6,1,milp_old,0.0005376249901019037,6242916.535268966,True,0
+main,,topology_zoo,Napnet#2,medium,6,1,repair,6.95830094628036e-05,6242916.535268966,True,0
+main,,topology_zoo,Napnet#2,medium,6,1,ga_scratch,0.00024495896650478244,6242916.535268966,True,0
+main,,topology_zoo,Napnet#2,medium,6,1,wir_ga,0.0042435830109752715,6242916.535268966,True,0
+main,,topology_zoo,Napnet#2,medium,6,1,repair_ls,8.954200893640518e-05,6242916.535268966,True,0
+main,,topology_zoo,Napnet#2,medium,6,2,milp,0.0009183340007439256,4813240.193976806,True,0
+main,,topology_zoo,Napnet#2,medium,6,2,milp_old,0.0005381660303100944,4813240.193976806,True,0
+main,,topology_zoo,Napnet#2,medium,6,2,repair,6.387504981830716e-05,4813240.193976806,True,0
+main,,topology_zoo,Napnet#2,medium,6,2,ga_scratch,0.0002465419820509851,4813240.193976806,True,0
+main,,topology_zoo,Napnet#2,medium,6,2,wir_ga,0.0024849160108715296,4813240.193976806,True,0
+main,,topology_zoo,Napnet#2,medium,6,2,repair_ls,0.00015954201808199286,4813240.193976806,True,0

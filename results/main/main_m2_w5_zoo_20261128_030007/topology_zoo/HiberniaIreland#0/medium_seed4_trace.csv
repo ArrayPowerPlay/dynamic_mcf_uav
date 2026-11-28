@@ -1,0 +1,7 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,HiberniaIreland#0,medium,4,1,milp,0.000814375001937151,70610659.59410772,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,4,1,milp_old,0.0005194999976083636,70610659.59410772,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,4,1,repair,6.574997678399086e-05,70610659.59410772,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,4,1,ga_scratch,0.00024037499679252505,70610659.59410772,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,4,1,wir_ga,0.002188042039051652,70610659.59410772,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,4,1,repair_ls,9.008299093693495e-05,70610659.59410772,True,0
