@@ -6,6 +6,7 @@ Usage:
   python scripts/analyze_results.py --experiment main --seeds 16 17 18 19 --algorithms repair milp milp_old \
          ga_scratch --proposed ga_scratch --partial --name trial                # trial on part of the data
   python scripts/analyze_results.py --experiment sensitivity                     # ΔGap per variant (OFAT)
+  python scripts/analyze_results.py --experiment static                          # Phase 1 table (I30), LaTeX too
 
 Settings (alpha, permutations, bootstrap, seed, proposed method, baselines, split and seeds of each experiment)
 come from configs/stats.yaml. Reads results/<experiment>/*/ (every run folder with run_meta.yaml) or only --runs.
@@ -38,6 +39,8 @@ sys.path.insert(0, str(ROOT))
 from src.core.utils import load_config
 from src.experiments import aggregate as ag
 from src.experiments import plots, report
+from src.experiments import static_report as sr
+from src.experiments.instances import split_instance_names
 from src.experiments.run import git_commit
 
 BLOCKING = ("missing", "incomplete", "duplicate", "bad_gap", "bad_volume")
@@ -45,7 +48,7 @@ BLOCKING = ("missing", "incomplete", "duplicate", "bad_gap", "bad_volume")
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--experiment", required=True, choices=["main", "sensitivity"])
+    ap.add_argument("--experiment", required=True, choices=["main", "sensitivity", "static"])
     ap.add_argument("--runs", nargs="*", help="run folder names under results/<experiment>/ (default: all)")
     ap.add_argument("--seeds", nargs="*", type=int, help="expected seeds (default: 0..n_seeds-1 of configs/stats.yaml)")
     ap.add_argument("--severities", nargs="*", help="expected severities (default: configs/stats.yaml)")
@@ -75,6 +78,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     cfg = load_config("configs/stats.yaml")
     ecfg = cfg["experiments"][args.experiment]
+    exp_dir = ROOT / load_config("configs/experiments.yaml")["results_dir"] / args.experiment
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    if not exp_dir.is_dir() or not ag.find_runs(exp_dir, args.runs):
+        raise SystemExit(f"no run folder (with run_meta.yaml) under {exp_dir}")
+    if args.experiment == "static":
+        return static_main(args, ecfg, exp_dir, stamp)
     proposed = args.proposed or cfg["proposed"]
     algorithms = args.algorithms or [proposed, *cfg["baselines"]]
     if proposed not in algorithms:
@@ -82,11 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     baselines = [a for a in algorithms if a != proposed]
     seeds = args.seeds if args.seeds is not None else list(range(int(ecfg["n_seeds"])))
     severities = args.severities or ecfg["severities"]
-    exp_dir = ROOT / load_config("configs/experiments.yaml")["results_dir"] / args.experiment
-    stamp = time.strftime("%Y%m%d_%H%M%S")
 
-    if not exp_dir.is_dir() or not ag.find_runs(exp_dir, args.runs):
-        raise SystemExit(f"no run folder (with run_meta.yaml) under {exp_dir}")
     res = ag.load_results(exp_dir, args.runs, ag.Rerun.from_config(cfg.get("rerun")))
     if len(set(res.time_limit.values())) > 1:
         raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
@@ -146,6 +151,44 @@ def main(argv: list[str] | None = None) -> int:
             written += plots.sensitivity_plots(fig_dir / stamp, sens, ecfg["base_variant"],
                                                list(report.SENSITIVITY_METRICS))
     for w in written:
+        print("wrote", w)
+    return 0
+
+
+def static_main(args: argparse.Namespace, ecfg: dict, exp_dir: Path, stamp: str) -> int:
+    """Phase 1 static table (I30 b): coverage, per-network and group tables (CSV) and LaTeX; no test."""
+    scfg = load_config("configs/static.yaml")
+    algorithms = args.algorithms or ecfg["algorithms"]
+    n_seeds = {a: int(scfg["n_seeds"][a]) for a in algorithms}
+    networks = {ds: split_instance_names(ds, ecfg["split"]) for ds in scfg["datasets"]}
+    rows, problems = sr.load_static(exp_dir, args.runs)
+    problems += sr.check_static_coverage(rows, networks, n_seeds)
+    counts = Counter((p["problem"], p["algorithm"]) for p in problems)
+    print(f"{len(rows)} rows; {sum(len(v) for v in networks.values())} expected networks")
+    for (prob, alg), n in sorted(counts.items()):
+        print(f"  {prob:10s} {alg:12s} {n}")
+    summary, _ = output_dirs(exp_dir, args, stamp)
+    print("wrote", report.write_table(summary / f"coverage_{stamp}.csv", problems or [{"problem": "none"}]))
+    if args.coverage_only:
+        return 0
+    blocking = [p for p in problems if p["problem"] in ("missing", "duplicate")]
+    if blocking and not args.partial:
+        print(f"{len(blocking)} blocking coverage problems: fix the runs, or pass --partial")
+        return 1
+    nets = sr.network_table(rows, algorithms, ecfg["size_bounds"])
+    groups = sr.group_table(nets, algorithms)
+    labels = {a: ecfg["labels"].get(a, a) for a in algorithms}
+    sd_for = next((a for a in algorithms if n_seeds[a] > 1), None)
+    tex = summary / f"static_tables_{stamp}.tex"
+    tex.parent.mkdir(parents=True, exist_ok=True)
+    with tex.open("x") as f:
+        f.write(sr.latex_tables(groups, nets, algorithms, labels, sd_for))
+    for g in groups:
+        print(f"  {g['dataset']:12s} {g['size']:6s} N={g['n_networks']:2d} " + "  ".join(
+            f"{labels[a]} {g[f'{a}_mean_gap']:.2f}% (med {g[f'{a}_median_gap']:.2f}) FFR {g[f'{a}_ffr']:.0f}%"
+            for a in algorithms))
+    for w in (report.write_table(summary / f"static_networks_{stamp}.csv", nets),
+              report.write_table(summary / f"static_groups_{stamp}.csv", groups), tex):
         print("wrote", w)
     return 0
 
