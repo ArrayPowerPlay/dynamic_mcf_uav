@@ -1,5 +1,7 @@
 # CLAUDE.md — Dynamic min-cost flow cho mạng relay UAV
 
+> **Lưu ý đồng bộ:** `CLAUDE.md` và `GEMINI.md` luôn được đồng bộ giống hệt nhau; khi sửa một file thì phải cập nhật file kia tương ứng ngay để hai file luôn trùng khớp.
+
 Project môn Tính toán tiến hóa. 
 
 **Pha 1:** Baseline trên benchmark công bố.
