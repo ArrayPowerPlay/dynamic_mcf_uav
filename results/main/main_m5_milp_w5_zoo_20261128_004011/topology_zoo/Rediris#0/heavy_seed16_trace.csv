@@ -1,0 +1,9 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Rediris#0,heavy,16,1,milp,1.8804298700015352,64705461.096947014,True,0
+main,,topology_zoo,Rediris#0,heavy,16,1,milp_old,2.399282801001391,61420941.19105188,True,0
+main,,topology_zoo,Rediris#0,heavy,16,2,milp,3.598183309997694,75218915.35921034,True,0
+main,,topology_zoo,Rediris#0,heavy,16,2,milp_old,1.1914344239994534,68522300.1351418,True,0
+main,,topology_zoo,Rediris#0,heavy,16,3,milp,21.286626563000027,70609975.85846333,True,0
+main,,topology_zoo,Rediris#0,heavy,16,3,milp_old,0.6832079220002925,60124960.42995537,True,0
+main,,topology_zoo,Rediris#0,heavy,16,4,milp,10.05038587799936,90692144.88473968,True,0
+main,,topology_zoo,Rediris#0,heavy,16,4,milp_old,3.417693955998402,87436366.96047401,True,0

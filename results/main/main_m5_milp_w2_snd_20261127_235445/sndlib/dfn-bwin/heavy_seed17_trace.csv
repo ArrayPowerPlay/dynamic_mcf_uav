@@ -1,0 +1,15 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,sndlib,dfn-bwin,heavy,17,1,milp,0.09122560000105295,9315904.3831546,True,0
+main,,sndlib,dfn-bwin,heavy,17,1,milp_old,0.06961201800004346,9315904.3831546,True,0
+main,,sndlib,dfn-bwin,heavy,17,2,milp,0.24787268299769494,8150382.12480372,True,0
+main,,sndlib,dfn-bwin,heavy,17,2,milp_old,0.09481949499968323,7612453.7041579895,True,0
+main,,sndlib,dfn-bwin,heavy,17,3,milp,0.15820423900004243,8246454.924671884,True,0
+main,,sndlib,dfn-bwin,heavy,17,3,milp_old,0.3403024320032273,8408041.896245835,True,0
+main,,sndlib,dfn-bwin,heavy,17,4,milp,0.6605345739990298,17233165.95022495,True,1
+main,,sndlib,dfn-bwin,heavy,17,4,milp_old,0.4607582969983923,17258957.255865544,True,1
+main,,sndlib,dfn-bwin,heavy,17,5,milp,0.4565472550020786,18517633.544601884,True,1
+main,,sndlib,dfn-bwin,heavy,17,5,milp_old,0.3130729340009566,17951526.16415997,True,1
+main,,sndlib,dfn-bwin,heavy,17,6,milp,0.40951987800144707,17398237.679184422,True,1
+main,,sndlib,dfn-bwin,heavy,17,6,milp_old,0.22940528500112123,17281066.95938539,True,1
+main,,sndlib,dfn-bwin,heavy,17,7,milp,0.5090666260002763,27195856.64978785,True,1
+main,,sndlib,dfn-bwin,heavy,17,7,milp_old,0.628766223002458,26660073.228770833,True,1

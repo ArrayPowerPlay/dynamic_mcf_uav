@@ -1,0 +1,9 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Napnet#2,medium,16,1,milp,0.00687928700062912,2680643.1399228,True,0
+main,,topology_zoo,Napnet#2,medium,16,1,milp_old,0.006599375999940094,2680643.1399228,True,0
+main,,topology_zoo,Napnet#2,medium,16,2,milp,0.009558052002830664,3627004.142290227,True,0
+main,,topology_zoo,Napnet#2,medium,16,2,milp_old,0.010550682000030065,3627004.142290227,True,0
+main,,topology_zoo,Napnet#2,medium,16,3,milp,0.0017095580005843658,6242916.535268966,True,0
+main,,topology_zoo,Napnet#2,medium,16,3,milp_old,0.0019556610022846144,6242916.535268966,True,0
+main,,topology_zoo,Napnet#2,medium,16,4,milp,0.001743106000503758,4813240.193976806,True,0
+main,,topology_zoo,Napnet#2,medium,16,4,milp_old,0.001508072000433458,4813240.193976806,True,0

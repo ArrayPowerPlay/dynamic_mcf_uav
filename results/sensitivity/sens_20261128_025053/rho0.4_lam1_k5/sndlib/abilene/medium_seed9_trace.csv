@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,1,wir_ga,0.0046944030036684126,1488044.0424795796,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,1,ga_scratch,0.002451362001011148,1488044.0424795796,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,1,repair_ls,0.00038976700307102874,1488044.0424795796,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,1,repair,0.0003436129991314374,1488044.0424795796,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,1,milp_old,0.014553526001691353,1488044.0424795796,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,2,wir_ga,0.0037921510011074133,1900435.6520246295,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,2,ga_scratch,0.0019487739991745912,1900435.6520246295,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,2,repair_ls,0.0007675019951420836,1900435.6520246295,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,2,repair,0.0007317119961953722,1900435.6520246295,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,2,milp_old,0.0038666589971398935,1900435.6520246295,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,3,wir_ga,0.007957296998938546,1506408.2651550402,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,3,ga_scratch,0.0012541959949885495,1506408.2651550402,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,3,repair_ls,0.0007021729979896918,1506408.2651550402,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,3,repair,0.0007501609943574294,1506408.2651550402,True,0
+sensitivity,rho0.4_lam1_k5,sndlib,abilene,medium,9,3,milp_old,0.004744097001093905,1506408.2651550402,True,0

@@ -1,0 +1,8 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+static,,topology_zoo,Gambia#3,,0,0,greedy,0.00035269300133222714,1627912.4207616008,True,0
+static,,topology_zoo,Gambia#3,,0,0,milp,0.0028002010003547184,1627912.4207616008,True,0
+static,,topology_zoo,Gambia#3,,0,0,ga_scratch,0.0011730359983630478,1627912.4207616008,True,0
+static,,topology_zoo,Gambia#3,,1,0,ga_scratch,0.002538234999519773,1627912.4207616008,True,0
+static,,topology_zoo,Gambia#3,,2,0,ga_scratch,0.002099097997415811,1627912.4207616008,True,0
+static,,topology_zoo,Gambia#3,,3,0,ga_scratch,0.001220910002302844,1627912.4207616008,True,0
+static,,topology_zoo,Gambia#3,,4,0,ga_scratch,0.0012807900056941435,1627912.4207616008,True,0

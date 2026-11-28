@@ -1,0 +1,5 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,sndlib,nobel-germany,heavy,18,1,milp,0.054401912002504105,1139.8649265520294,True,0
+main,,sndlib,nobel-germany,heavy,18,1,milp_old,0.06265008499758551,1095.1902294820393,True,0
+main,,sndlib,nobel-germany,heavy,18,2,milp,0.053191158000117866,1612.8252399364,True,0
+main,,sndlib,nobel-germany,heavy,18,2,milp_old,0.04473714899722836,1592.3597076323342,True,0
