@@ -1,0 +1,8 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+static,,topology_zoo,GtsSlovakia#3,,0,0,greedy,0.0021700329962186515,22516166.225867655,True,0
+static,,topology_zoo,GtsSlovakia#3,,0,0,milp,0.1404898749970016,22516166.225867655,True,0
+static,,topology_zoo,GtsSlovakia#3,,0,0,ga_scratch,0.01382080700568622,22516166.225867655,True,0
+static,,topology_zoo,GtsSlovakia#3,,1,0,ga_scratch,0.006071060000977013,22516166.225867655,True,0
+static,,topology_zoo,GtsSlovakia#3,,2,0,ga_scratch,0.01025960200058762,22516166.225867655,True,0
+static,,topology_zoo,GtsSlovakia#3,,3,0,ga_scratch,0.0067073960017296486,22516166.225867655,True,0
+static,,topology_zoo,GtsSlovakia#3,,4,0,ga_scratch,0.010037742998974863,22516166.225867655,True,0

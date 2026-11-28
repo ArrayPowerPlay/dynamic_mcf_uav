@@ -1,0 +1,5 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Cesnet1997#4,medium,17,1,milp,0.001276133996725548,143231.59382669537,True,0
+main,,topology_zoo,Cesnet1997#4,medium,17,1,milp_old,0.0009974639979191124,143231.59382669537,True,0
+main,,topology_zoo,Cesnet1997#4,medium,17,2,milp,0.0011459020024631172,143231.59382669537,True,0
+main,,topology_zoo,Cesnet1997#4,medium,17,2,milp_old,0.0009561409970046952,143231.59382669537,True,0
