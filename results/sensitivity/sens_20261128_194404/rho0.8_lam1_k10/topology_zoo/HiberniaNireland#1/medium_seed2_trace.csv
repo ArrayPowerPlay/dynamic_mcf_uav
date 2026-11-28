@@ -1,0 +1,6 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,2,1,wir_ga,0.004099457990378141,30793684.016693775,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,2,1,ga_scratch,0.001408041047398001,30793684.016693775,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,2,1,repair_ls,0.000538624997716397,30793684.016693775,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,2,1,repair,0.0005085000302642584,30793684.016693775,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,2,1,milp_old,0.0036336659686639905,30793684.016693775,True,0

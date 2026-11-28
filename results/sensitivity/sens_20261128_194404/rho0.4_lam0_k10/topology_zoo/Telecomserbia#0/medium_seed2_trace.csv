@@ -1,0 +1,6 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+sensitivity,rho0.4_lam0_k10,topology_zoo,Telecomserbia#0,medium,2,1,wir_ga,0.0022929999977350235,289578687.0630401,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Telecomserbia#0,medium,2,1,ga_scratch,0.000635207979939878,289578687.0630401,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Telecomserbia#0,medium,2,1,repair_ls,9.74580179899931e-05,289578687.0630401,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Telecomserbia#0,medium,2,1,repair,8.141598664224148e-05,289578687.0630401,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Telecomserbia#0,medium,2,1,milp_old,0.001883624994661659,289578687.0630401,True,0
