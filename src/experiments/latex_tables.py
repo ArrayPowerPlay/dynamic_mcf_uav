@@ -44,7 +44,7 @@ def data_note(seeds: Iterable[int], planned: int, partial: bool = False, unit: s
     """('8/20 seed: 4--7, 16--19', provisional?) for a caption; runs of consecutive seeds are joined with '--'.
 
     Provisional when fewer seeds than planned, or when `partial` (scenarios dropped by --partial)."""
-    s = sorted(set(int(x) for x in seeds))
+    s = sorted({int(x) for x in seeds})
     runs, start = [], None
     for i, x in enumerate(s):
         if start is None:

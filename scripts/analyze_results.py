@@ -39,8 +39,8 @@ sys.path.insert(0, str(ROOT))
 
 from src.core.utils import load_config
 from src.experiments import aggregate as ag
-from src.experiments import plots, report
 from src.experiments import latex_tables as lt
+from src.experiments import plots, report
 from src.experiments import static_report as sr
 from src.experiments.instances import split_instance_names
 from src.experiments.run import git_commit
