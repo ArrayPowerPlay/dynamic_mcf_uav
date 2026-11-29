@@ -837,3 +837,11 @@ Soát toàn bộ docs với nhau và với code/config (hai lượt, mỗi lư�
 - **Kiểm tra:** hai bảng compile được bằng XeLaTeX với cùng bộ gói của báo cáo (booktabs), không tràn lề; số rất nhỏ âm do sai số dấu phẩy động in là 0,00, không in "−0,00".
 - **Còn:** phần (d), đoạn Pha 1 trong Results (Nhẫn), dùng `static_tables_*.tex`.
 
+## 71. Cập nhật 2026-11-29: script thống kê tự xuất bảng LaTeX cho bài (Sheet tuần 9 mục 9)
+
+- **Vì sao:** hai bảng tạm của mục 9 trong báo cáo LetX (`huya.tex`: kiểm định Holm, ΔGap độ nhạy) đang chép tay từ CSV. Khi các máy gửi đủ seed phải thay hơn 100 con số, dễ chép sai lúc gấp.
+- **Đã làm (HuyA):** `src/experiments/latex_tables.py` (`descriptive_table`, `pairwise_table`, `sensitivity_table`, cùng hàm định dạng số `tex_num` mà `static_report.py` nay dùng chung); `scripts/analyze_results.py` ghi `summary/tables_<giờ>.tex` cho thí nghiệm chính (bảng mô tả + bảng kiểm định) và độ nhạy (bảng ΔGap). Tên thuật toán trong bảng chuyển về một chỗ: `labels` của `configs/stats.yaml` (bỏ `labels` riêng của mục `static`). `tests/test_latex_tables.py` (5 test).
+- **Chống nhầm bản tạm:** chú thích ghi số seed thực có trong dữ liệu (ví dụ "8/20 seed: 4–7, 16–19"); ít hơn `n_seeds` của thí nghiệm hoặc chạy với `--partial` thì chú thích có **Bản tạm**.
+- **Kiểm tra:** chạy trên dữ liệu hiện có (chính: máy 2 + máy 5, seed 4–7 và 16–19; độ nhạy: seed 2–3 và 8–9) cho đúng các số của hai bảng tạm đang ở `huya.tex`; ba bảng compile được bằng XeLaTeX với bộ gói của báo cáo, không tràn lề.
+- **Khác bảng chép tay:** thứ tự baseline theo `baselines` của `configs/stats.yaml` (B2, B3, MILP, B4, B5); có thêm `*` đánh dấu cặp có ý nghĩa và p Friedman từng chỉ số trong chú thích.
+
