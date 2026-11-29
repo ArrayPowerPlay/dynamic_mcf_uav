@@ -11,7 +11,8 @@ Usage:
 Settings (alpha, permutations, bootstrap, seed, proposed method, baselines, split and seeds of each experiment)
 come from configs/stats.yaml. Reads results/<experiment>/*/ (every run folder with run_meta.yaml) or only --runs.
 
-Output (DATA_LAYOUT.md B.5): tables in <run>/summary/ and figures in figures/<experiment>/<run>/, every file name
+Output (DATA_LAYOUT.md B.5): tables in <run>/summary/ (CSV, plus tables_<ts>.tex: the LaTeX tables of the paper,
+marked "Bản tạm" when fewer seeds than planned were used) and figures in figures/<experiment>/<run>/, every file name
 suffixed with the analysis timestamp (nothing is overwritten). <run> is the analysed run when --runs names exactly
 one, otherwise a new folder results/<experiment>/<name>_<timestamp>/ holding analysis_meta.yaml (the list of
 merged runs) and summary/; it has no run_meta.yaml, so later merges skip it.
@@ -38,6 +39,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.core.utils import load_config
 from src.experiments import aggregate as ag
+from src.experiments import latex_tables as lt
 from src.experiments import plots, report
 from src.experiments import static_report as sr
 from src.experiments.instances import split_instance_names
@@ -59,6 +61,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--name", default="analysis", help="prefix of the output folder when several runs are merged")
     ap.add_argument("--no-figures", action="store_true")
     return ap.parse_args(argv)
+
+
+def write_text(path: Path, text: str) -> Path:
+    """Write a text file that must not exist yet (results are never overwritten)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as f:
+        f.write(text)
+    return path
 
 
 def output_dirs(exp_dir: Path, args: argparse.Namespace, stamp: str) -> tuple[Path, Path]:
@@ -83,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     if not exp_dir.is_dir() or not ag.find_runs(exp_dir, args.runs):
         raise SystemExit(f"no run folder (with run_meta.yaml) under {exp_dir}")
     if args.experiment == "static":
-        return static_main(args, ecfg, exp_dir, stamp)
+        return static_main(args, ecfg, exp_dir, stamp, cfg["labels"])
     proposed = args.proposed or cfg["proposed"]
     algorithms = args.algorithms or [proposed, *cfg["baselines"]]
     if proposed not in algorithms:
@@ -123,9 +133,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     rows = [r for r in rows if r["algorithm"] in algorithms and int(r["seed"]) in seeds and r["severity"] in severities]
     means = ag.scenario_means(rows)
-    written = [report.write_table(summary / f"descriptive_{stamp}.csv", report.descriptive(rows)),
-               report.write_table(summary / f"descriptive_by_severity_{stamp}.csv",
-                                  report.descriptive(rows, ["severity"])),
+    desc, desc_sev = report.descriptive(rows), report.descriptive(rows, ["severity"])
+    labels = {a: cfg["labels"].get(a, a) for a in algorithms}
+    planned = int(ecfg["n_seeds"])
+    used = sorted({int(r["seed"]) for r in rows})            # seeds actually in the tables (caption, "Bản tạm")
+    written = [report.write_table(summary / f"descriptive_{stamp}.csv", desc),
+               report.write_table(summary / f"descriptive_by_severity_{stamp}.csv", desc_sev),
                report.write_table(summary / f"descriptive_by_event_kind_{stamp}.csv",
                                   report.descriptive(rows, ["event_kind"]))]
     if args.experiment == "main":
@@ -133,6 +146,11 @@ def main(argv: list[str] | None = None) -> int:
         written += [report.write_table(summary / f"friedman_{stamp}.csv", friedman),
                     report.write_table(summary / f"pairwise_{stamp}.csv", pairs),
                     report.write_table(summary / f"blocks_{stamp}.csv", blocks)]
+        written.append(write_text(summary / f"tables_{stamp}.tex", "\n".join([
+            "% Bảng thí nghiệm chính, sinh bởi scripts/analyze_results.py; không sửa tay (chạy lại để cập nhật).",
+            lt.descriptive_table(desc, desc_sev, algorithms, labels, used, planned, args.partial),
+            lt.pairwise_table(friedman, pairs, proposed, baselines, labels, used, planned, float(cfg["alpha"]),
+                              args.partial)])))
         for f in friedman:
             print(f"{f['metric']:11s} Friedman N={f['n_blocks']} chi2={f['statistic']:.2f} p_perm={f['p_perm']:.3g}")
         for p in pairs:
@@ -147,6 +165,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         sens = report.sensitivity(means, ecfg["base_variant"], cfg)
         written.append(report.write_table(summary / f"sensitivity_{stamp}.csv", sens))
+        written.append(write_text(summary / f"tables_{stamp}.tex", "\n".join([
+            "% Bảng độ nhạy, sinh bởi scripts/analyze_results.py; không sửa tay (chạy lại để cập nhật).",
+            lt.sensitivity_table(sens, ecfg["base_variant"], algorithms, labels, used, planned, args.partial)])))
         if not args.no_figures:
             written += plots.sensitivity_plots(fig_dir / stamp, sens, ecfg["base_variant"],
                                                list(report.SENSITIVITY_METRICS))
@@ -155,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def static_main(args: argparse.Namespace, ecfg: dict, exp_dir: Path, stamp: str) -> int:
+def static_main(args: argparse.Namespace, ecfg: dict, exp_dir: Path, stamp: str, all_labels: dict) -> int:
     """Phase 1 static table (I30 b): coverage, per-network and group tables (CSV) and LaTeX; no test."""
     scfg = load_config("configs/static.yaml")
     algorithms = args.algorithms or ecfg["algorithms"]
@@ -177,7 +198,7 @@ def static_main(args: argparse.Namespace, ecfg: dict, exp_dir: Path, stamp: str)
         return 1
     nets = sr.network_table(rows, algorithms, ecfg["size_bounds"])
     groups = sr.group_table(nets, algorithms)
-    labels = {a: ecfg["labels"].get(a, a) for a in algorithms}
+    labels = {a: all_labels.get(a, a) for a in algorithms}
     sd_for = next((a for a in algorithms if n_seeds[a] > 1), None)
     tex = summary / f"static_tables_{stamp}.tex"
     tex.parent.mkdir(parents=True, exist_ok=True)
