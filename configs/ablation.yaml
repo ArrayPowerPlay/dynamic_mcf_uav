@@ -1,0 +1,9 @@
+# WIR-GA ablation (scripts/run_ablation.py, src/experiments/ablation.py; TASKS I32, WIR_GA.md section 8)
+# Only WIR-GA runs, once per variant of configs/wir_ga.yaml `variants` (full = the method as configured); every other
+# setting is the main one. Sensitivity networks (not the tuning ones, whose results chose the parameters; D31).
+variants: [full, no_anchor, no_prefer, no_impact, no_memory, no_warm, no_revert, b3_like]  # names in configs/wir_ga.yaml
+split: sensitivity      # networks of configs/network_split.yaml
+severity: medium        # one severity, as the sensitivity experiment
+n_seeds: 10             # scenario seeds first_seed .. first_seed + n_seeds - 1 (machine m: configs/machines.yaml)
+first_seed: 0
+lam_mult: 1.0           # lambda = 1 x cbar (phase 2, as the main experiment)

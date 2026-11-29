@@ -117,23 +117,24 @@ def run_variant(run_dir: Path, dataset: str, instance: str, name: str, params: d
     return f"{name} {dataset}/{instance}: {len(todo)} of {len(seeds)} seeds run"
 
 
-def check_resume(run_dir: Path, scfg: dict, exp_cfg: dict) -> None:
+def check_resume(run_dir: Path, scfg: dict, exp_cfg: dict, experiment: str = "sensitivity",
+                 config_key: str = "sensitivity_config") -> None:
     """Refuse to resume `run_dir` unless its run_meta.yaml matches today's setup; then log the resume in it.
 
-    Compared: experiment, sensitivity config, experiments config (`results_dir` ignored) and the snapshot of every
+    Compared: experiment, the experiment's own config (`config_key`; ablation.py reuses this), experiments config (`results_dir` ignored) and the snapshot of every
     configs/*.yaml. Rows made under two setups must not share a folder. A new git commit only prints a warning.
     """
     meta_path = run_dir / "run_meta.yaml"
     if not meta_path.is_file():
         raise FileNotFoundError(f"cannot resume {run_dir}: no run_meta.yaml (not a run folder)")
     meta = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
-    if meta["experiment"] != "sensitivity":
-        raise ValueError(f"{run_dir} is a '{meta['experiment']}' run, not 'sensitivity'")
+    if meta["experiment"] != experiment:
+        raise ValueError(f"{run_dir} is a '{meta['experiment']}' run, not '{experiment}'")
     def drop(c: dict) -> dict:
         """`c` without results_dir (the folder may be reached by another path on another day)."""
         return {k: v for k, v in c.items() if k != "results_dir"}
     now = {p.name: load_config(p) for p in sorted((ROOT / "configs").glob("*.yaml"))}
-    diff = [name for name, a, b in (("sensitivity_config", meta.get("sensitivity_config"), scfg),
+    diff = [name for name, a, b in ((config_key, meta.get(config_key), scfg),
                                     ("experiments_config", drop(meta["experiments_config"]), drop(exp_cfg)))
             if a != b]
     diff += [f"configs/{k}" for k in sorted(meta["configs"].keys() | now.keys())
