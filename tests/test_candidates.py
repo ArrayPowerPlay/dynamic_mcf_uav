@@ -120,3 +120,23 @@ def test_ties_at_the_kth_place_are_all_kept():
         assert len(c.paths[0]) == n and set(c.paths[0][:2]) == {(0, 1), (3, 2)}
     from src.core.paths import candidate_paths
     assert len(candidate_paths(net, dem, 1)[0]) == 1  # default: plain top-k, used for the cheapest path
+
+
+def test_congestion_event_recomputes_no_yen_path(monkeypatch):
+    """V15: a congestion event only lowers capacities, so update_candidates must not run Yen at all (path_set_time ~ 0)."""
+    from src.core import candidates
+    from src.core.candidates import update_candidates
+    cfg = UavConfig.from_dict(load_config("configs/uav.yaml"))
+    net, dem = build_instance(load_sndlib(ABILENE), cfg, 0)
+    prev = build_candidates(net, dem, k_paths=5, inject_old_path=False)
+    congested = apply_event(net, Event("congestion", edges=(2, 3), factors=(0.4, 0.8)))
+
+    real = candidates.candidate_paths
+
+    def no_yen(network, demands, *args, **kwargs):
+        assert not demands, "Yen was run for a demand after a congestion event"
+        return real(network, demands, *args, **kwargs)
+
+    monkeypatch.setattr(candidates, "candidate_paths", no_yen)
+    cur = update_candidates(prev, net, congested, dem, k_paths=5)
+    assert _equal_sets(cur, prev) and cur.build_time < 0.05
