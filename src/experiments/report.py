@@ -4,6 +4,8 @@ Descriptive (EVAL_METHODS.md sections 1-4, 7): over event rows, per algorithm an
 kind; Mean Gap, SD and P90 of Gap, churn rate, FFR, FR, dropped volume and flows, reach rate and median t_feas over reached
 events, mean runtime, t_1pct reach rate and median (anytime algorithms only).
 Tests (STATISTICAL_TESTING_PLAN.md): one Friedman + Wilcoxon/Holm family per tested metric, on Y[b, a].
+Ablation: the WIR-GA variants play the role of algorithms (ablation_rows), so descriptive() and tests() are reused:
+Friedman over the variants, then the reference variant (full) against each other one.
 Sensitivity (EVAL_METHODS.md section 6): per variant and algorithm, mean over networks of each metric and its
 difference to the base variant (ΔGap, ...), with a bootstrap CI over networks.
 """
@@ -90,6 +92,14 @@ def tests(means: dict[tuple, dict[str, float]], algorithms: list[str], proposed:
         block_rows += [{"metric": m, "dataset": b[0], "instance": b[1], **dict(zip(algorithms, row))}
                        for b, row in zip(blocks, y)]
     return friedman, pairs, block_rows, tables
+
+
+def ablation_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Copy of the ablation rows with `algorithm` = variant name and `variant` empty (the variant is the compared unit).
+
+    Call it after aggregate.with_metrics, whose anytime metrics are keyed by the real algorithm (wir_ga).
+    """
+    return [{**r, "algorithm": r["variant"], "variant": ""} for r in rows]
 
 
 def sensitivity(means: dict[tuple, dict[str, float]], base_variant: str, cfg: dict,

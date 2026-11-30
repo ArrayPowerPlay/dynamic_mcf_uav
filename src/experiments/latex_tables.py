@@ -5,6 +5,8 @@ Built only from the rows report.py already writes to CSV, so the paper tables an
   - pairwise_table: proposed vs every baseline per tested metric, median d with bootstrap CI, W/T/L, Holm p,
     rank-biserial r; Friedman p in the caption;
   - sensitivity_table: Gap at the base variant and ΔGap of every other variant, * when the bootstrap CI excludes 0.
+  - ablation_table: per tested metric, the mean over networks of every WIR-GA variant and its paired difference to the
+    full method (median d with bootstrap CI, W/T/L, Holm p).
 Every caption says how many seeds were used; fewer than planned puts "Bản tạm" (provisional) in front, so a table
 made from partial data cannot pass as final. Labels (B2, WIR-GA, ...) come from configs/stats.yaml `labels`.
 """
@@ -176,5 +178,45 @@ def sensitivity_table(sens: list[dict], base_variant: str, algorithms: list[str]
             cells.append(tex_num(d, sign=True)[:-1] + star + "$" if star else tex_num(d, sign=True))
         lines.append(f"{labels.get(a, a)} & {tex_num(float(by[(a, base_variant)][metric]))} & " + " & ".join(cells)
                      + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
+    return "\n".join(lines)
+
+
+def ablation_table(friedman: list[dict], pairs: list[dict], means: dict[str, dict[str, float]], reference: str,
+                   variants: list[str], labels: dict[str, str], seeds: Iterable[int], planned: int, alpha: float,
+                   partial: bool = False, label: str = "tab:ablation") -> str:
+    """WIR-GA ablation: per tested metric, mean over networks of each variant and d = variant - reference vs `reference`.
+
+    `means[metric][variant]` = mean of the per-network values; `pairs` rows are those of report.tests with the reference
+    as `proposed` (d = reference - variant, so the sign is flipped here: d > 0 means removing the part made it worse).
+    """
+    note, prov = data_note(seeds, planned, partial)
+    rl = labels.get(reference, reference)
+    n_blocks = max((int(f["n_blocks"]) for f in friedman), default=0)
+    fr = "; ".join(f"{METRIC_VI.get(f['metric'], (f['metric'],))[0]} {tex_p(float(f['p_perm']))}" for f in friedman)
+    text = (f"Ablation WIR-GA, ${n_blocks}$ mạng. TB: trung bình theo mạng. $\\tilde d$: trung vị theo mạng của (biến thể "
+            f"$-$ {rl}) kèm CI bootstrap $95\\%$ (dương là bỏ thành phần làm kém đi, vì Gap và churn càng nhỏ càng tốt); "
+            f"T/H/B: số mạng biến thể tốt hơn / hòa / kém hơn {rl}; $p_{{\\mathrm{{Holm}}}}$: Wilcoxon (hoán vị) hiệu chỉnh "
+            f"Holm trong từng chỉ số; $^{{*}}$: $p_{{\\mathrm{{Holm}}}}<{tex_num(alpha, 2)[1:-1]}$ và Friedman đạt. "
+            f"Friedman (p hoán vị): {fr}.")
+    lines = ["\\begin{table}[t]", "\\centering", _caption(text, note, prov), f"\\label{{{label}}}", "\\small",
+             "\\begin{tabular}{@{}llrrrr@{}}", "\\toprule",
+             "Chỉ số & Biến thể & TB & $\\tilde d$ [CI $95\\%$] & T/H/B & $p_{\\mathrm{Holm}}$ \\\\", "\\midrule"]
+    metrics = [f["metric"] for f in friedman]
+    for i, m in enumerate(metrics):
+        name, unit = METRIC_VI.get(m, (m, ""))
+        lines.append(f"{name} ({unit}) & {rl} & {tex_num(means[m][reference])} & -- & -- & -- \\\\")
+        for v in variants:
+            r = next((p for p in pairs if p["metric"] == m and p["baseline"] == v), None)
+            if r is None:
+                continue
+            # pairs hold d = reference - variant: negate (and swap the CI ends, wins and losses) to read variant - reference
+            d, lo, hi = -float(r["median_d"]), -float(r["ci_hi"]), -float(r["ci_lo"])
+            star = "$^{*}$" if r.get("significant") in (True, "True") else ""
+            lines.append(f" & {labels.get(v, v)} & {tex_num(means[m][v])} & {tex_num(d, sign=True)} [{tex_num(lo)}; "
+                         f"{tex_num(hi)}] & ${r['losses']}/{r['ties']}/{r['wins']}$ & "
+                         f"{tex_p(float(r['holm_p']))}{star} \\\\")
+        if i + 1 < len(metrics):
+            lines.append("\\midrule")
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
     return "\n".join(lines)

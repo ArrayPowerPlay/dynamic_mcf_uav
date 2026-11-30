@@ -845,3 +845,20 @@ Soát toàn bộ docs với nhau và với code/config (hai lượt, mỗi lư�
 - **Kiểm tra:** chạy trên dữ liệu hiện có (chính: máy 2 + máy 5, seed 4–7 và 16–19; độ nhạy: seed 2–3 và 8–9) cho đúng các số của hai bảng tạm đang ở `member2.tex`; ba bảng compile được bằng XeLaTeX với bộ gói của báo cáo, không tràn lề.
 - **Khác bảng chép tay:** thứ tự baseline theo `baselines` của `configs/stats.yaml` (B2, B3, MILP, B4, B5); có thêm `*` đánh dấu cặp có ý nghĩa và p Friedman từng chỉ số trong chú thích.
 
+
+## 72. Cập nhật 2026-11-29: bộ chạy ablation WIR-GA (I32)
+
+- **Code:** `scripts/run_ablation.py` + `src/experiments/ablation.py` + `configs/ablation.yaml` + `tests/test_ablation.py` (10 test). Thiết kế theo `TASKS.md` I32 (đã chốt 2026-11-26): chỉ WIR-GA, mỗi biến thể của bảng `variants` trong `configs/wir_ga.yaml` (`full`, `no_anchor`, `no_prefer`, `no_impact`, `no_memory`, `no_warm`, `no_revert`, `b3_like`) chạy một lần; tập độ nhạy (11 mạng), mức vừa, λ = 1 × c̄, 30 s, S₀ chính (`rho0.4_lp`). Output `results/ablation/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv`.
+- **Nhãn khớp tham số:** phần ghi đè của biến thể được đưa vào bộ chạy qua `algorithm_configs: {wir_ga: ...}` và ghi vào `variant_params` (kèm `wir_ga_variant` để `full` không rỗng); `run_experiment(experiment="ablation")` từ chối trước khi chạy nếu thuật toán khác `[wir_ga]` hoặc phần ghi đè khác bảng `variants` (`check_ablation_matches`). `run.py` thêm `ablation` vào `EXPERIMENTS` và `WITH_VARIANT`.
+- **Chạy nhiều máy, chạy tiếp:** `configs/machines.yaml` thêm `ablation: 2` (máy m lấy seed 2(m−1), 2(m−1)+1); `--workers`, `--resume` như `run_sensitivity.py` (`sensitivity.check_resume` nay nhận `experiment` và `config_key`).
+- **Chạy thử:** abilene × 8 biến thể × seed 0, `--time-limit 3`, 4 tiến trình: mỗi biến thể 6 dòng, đều khả thi, `variant_params` đúng phần ghi đè. Thư mục thử đã xóa.
+- **Chưa làm:** phân tích ablation trong `scripts/analyze_results.py` (Wilcoxon ghép theo mạng giữa từng biến thể và `full`, Holm, Gap và churn).
+
+
+## 73. Cập nhật 2026-11-30: phân tích ablation WIR-GA (I32)
+
+- **Code:** `scripts/analyze_results.py --experiment ablation` (hàm `ablation_main`), `report.ablation_rows`, `latex_tables.ablation_table`, mục `ablation` của `configs/stats.yaml` (tập độ nhạy, 10 seed, mức vừa, tham chiếu `full`, chỉ số Gap và churn, nhãn LaTeX của biến thể), test ở `tests/test_report.py` và `tests/test_latex_tables.py`. Gộp mọi `results/ablation/*/` như các thí nghiệm khác.
+- **Thiết kế (đúng mục chốt 2026-11-26 ở `TASKS.md` I32):** mỗi biến thể đóng vai một thuật toán (chỉ dòng `wir_ga`); Friedman trên 8 biến thể; `full` so với 7 biến thể còn lại bằng Wilcoxon ghép theo mạng (khối = mạng, như thí nghiệm chính), Holm trong từng chỉ số, CI bootstrap, rank-biserial. Dùng lại `report.tests` nên hạt giống, hoán vị và ngưỡng hòa giống thí nghiệm chính.
+- **Bảng LaTeX:** `tab:ablation`, mỗi chỉ số một khối: TB theo mạng, $\tilde d$ = biến thể − `full` (đổi dấu so với `pairwise_*.csv`, dương là bỏ thành phần làm kém đi), T/H/B (số mạng biến thể tốt hơn / hòa / kém hơn `full`), $p_{\mathrm{Holm}}$. Thiếu seed thì ghi "Bản tạm" như các bảng khác.
+- **Đã chạy thử:** xem phần kiểm tra trong PR (3 mạng nhỏ, 2 seed, 8 biến thể, giới hạn 2 s, `--partial`). Chưa có số ablation thật: các máy chưa chạy.
+

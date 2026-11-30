@@ -74,8 +74,8 @@ FIELDS = ["experiment", "variant", "variant_params", "dataset", "instance", "sev
 TRACE_FIELDS = ["experiment", "variant", "dataset", "instance", "severity", "seed", "t", "algorithm", "time",
                 "objective", "feasible", "n_dropped"]  # one row per best-so-far improvement; `time` = seconds since _solve started
 
-EXPERIMENTS = ("main", "tuning", "sensitivity", "scalability", "static")  # DATA_LAYOUT.md B.5; static: I30
-WITH_VARIANT = ("tuning", "sensitivity")  # experiments that have a <variant> folder level
+EXPERIMENTS = ("main", "tuning", "sensitivity", "scalability", "static", "ablation")  # DATA_LAYOUT.md B.5; static: I30; ablation: I32
+WITH_VARIANT = ("tuning", "sensitivity", "ablation")  # experiments that have a <variant> folder level
 VARIANT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")  # one folder name: no '/', no '..'
 CODE_PATHS = ("src", "scripts", "configs", "tests", "pyproject.toml", "uv.lock")  # untracked files here -> dirty
 
@@ -106,6 +106,18 @@ def check_variant_matches_settings(cfg: dict, variant_params: dict) -> None:
     if wrong:
         raise ValueError("sensitivity variant label does not match the applied settings "
                          f"(label, applied): {wrong}")
+
+
+def check_ablation_matches(cfg: dict, variant: str) -> None:
+    """Ablation: only WIR-GA runs, with exactly the overrides of `variant` (configs/wir_ga.yaml `variants`)."""
+    from ..algorithms.wir_ga import (
+        variant_overrides,  # local import: run.py does not otherwise need WIR-GA
+    )
+    if list(cfg["algorithms"]) != ["wir_ga"]:
+        raise ValueError(f"ablation runs WIR-GA only, got algorithms {cfg['algorithms']}")
+    applied = (cfg.get("algorithm_configs") or {}).get("wir_ga") or {}
+    if applied != variant_overrides(variant):
+        raise ValueError(f"ablation variant {variant!r} does not match the applied WIR-GA overrides {applied}")
 
 
 def check_level_initial(dataset: str, instances: Iterable[str], cfg: dict) -> None:
@@ -356,6 +368,8 @@ def run_experiment(dataset: str, instances: Iterable[str], severities: Iterable[
     cfg.update(experiment=experiment, variant=variant, variant_params=variant_params)
     if experiment == "sensitivity":
         check_variant_matches_settings(cfg, variant_params)  # before any work: the label must be what runs
+    if experiment == "ablation":
+        check_ablation_matches(cfg, variant)
     instances = list(instances)
     check_level_initial(dataset, instances, cfg)
     if resume and run_dir is None:

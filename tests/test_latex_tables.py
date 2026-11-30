@@ -69,3 +69,22 @@ def test_descriptive_table():
     assert "TB nhẹ & TB nặng" in tex and "TB vừa" not in tex and "$13\\,468$ sự kiện" in tex
     assert "WIR-GA & $31{,}50$ & $10{,}20$ & $30{,}00$ & $31{,}00$ & $90{,}9$ & $8{,}90$ & $30{,}00$ \\\\" in tex
     assert "B2 &" not in tex                                                   # no rows: skipped
+
+
+def test_ablation_table_sign_flip_and_stars():
+    fr = [{"metric": "gap", "n_blocks": 11, "p_perm": 1e-5}, {"metric": "churn_rate", "n_blocks": 11, "p_perm": 0.3}]
+    # pairs hold d = full - variant: d = -2 means the variant is 2 points worse than full
+    pairs = [{**_pair("gap", "no_warm", -2.0, 1e-5, True), "wins": 9, "ties": 1, "losses": 1},
+             {**_pair("gap", "no_memory", 0.5, 0.4, False), "wins": 4, "ties": 0, "losses": 7},
+             {**_pair("churn_rate", "no_warm", 0.0, 0.9, False), "wins": 2, "ties": 7, "losses": 2},
+             {**_pair("churn_rate", "no_memory", -0.2, 0.01, False), "wins": 8, "ties": 0, "losses": 3}]
+    means = {"gap": {"full": 10.0, "no_warm": 12.0, "no_memory": 9.5},
+             "churn_rate": {"full": 5.0, "no_warm": 5.0, "no_memory": 5.2}}
+    labels = {"full": "Đầy đủ", "no_warm": "$-$ấm", "no_memory": "$-$nhớ"}
+    tex = lt.ablation_table(fr, pairs, means, "full", ["no_warm", "no_memory"], labels, [0, 1], 10, 0.05)
+    assert "Bản tạm" in tex and "$2/10$ seed" in tex and "\\label{tab:ablation}" in tex
+    assert "Gap (điểm \\%) & Đầy đủ & $10{,}00$ & -- & -- & -- \\\\" in tex
+    assert " & $-$ấm & $12{,}00$ & $+2{,}00$ [$1{,}00$; $3{,}00$] & $1/1/9$ & $<10^{-4}$$^{*}$ \\\\" in tex
+    assert " & $-$nhớ & $9{,}50$ & $-0{,}50$" in tex and "$0{,}400$ \\\\" in tex
+    assert "$0{,}010$ \\\\" in tex and "$0{,}010$$^{*}$" not in tex     # Friedman not passed: no star
+    assert tex.count("\\midrule") == 2
