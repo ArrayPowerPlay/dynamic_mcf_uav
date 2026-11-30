@@ -1,0 +1,12 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Nsfnet#2,medium,16,1,repair_ls,0.0004642590065486729,60763.621141380776,True,0
+main,,topology_zoo,Nsfnet#2,medium,16,2,repair_ls,0.0004881490021944046,83108.23479455727,True,0
+main,,topology_zoo,Nsfnet#2,medium,16,3,repair_ls,0.0009572550043230876,128615.75679825289,True,0
+main,,topology_zoo,Nsfnet#2,medium,16,4,repair_ls,0.0005231039976933971,108361.21641779263,True,0
+main,,topology_zoo,Nsfnet#2,medium,16,5,repair_ls,0.0015016010002000257,301600.1057635902,True,5
+main,,topology_zoo,Nsfnet#2,medium,16,5,repair_ls,0.002462802003719844,289049.82923621894,True,5
+main,,topology_zoo,Nsfnet#2,medium,16,5,repair_ls,0.0039753239980200306,275777.8313752939,True,5
+main,,topology_zoo,Nsfnet#2,medium,16,5,repair_ls,0.007754641002975404,266623.10664652043,True,4
+main,,topology_zoo,Nsfnet#2,medium,16,5,repair_ls,0.011754901002859697,266526.9978405178,True,4
+main,,topology_zoo,Nsfnet#2,medium,16,6,repair_ls,0.0004551680030999705,261364.0757827534,True,4
+main,,topology_zoo,Nsfnet#2,medium,16,7,repair_ls,0.0004926569963572547,261364.0757827534,True,4

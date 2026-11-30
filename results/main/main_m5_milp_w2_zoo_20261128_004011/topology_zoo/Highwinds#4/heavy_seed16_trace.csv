@@ -1,0 +1,11 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Highwinds#4,heavy,16,1,milp,0.7697806569995009,88120266.18546799,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,1,milp_old,0.5635072799996124,86013377.94662288,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,2,milp,0.17119858099977137,109259443.82572487,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,2,milp_old,0.17160094800055958,109304867.50902966,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,3,milp,0.15820756199900643,97691428.82962658,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,3,milp_old,0.16223707199969795,97691428.82962658,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,4,milp,0.1032834420002473,88624416.7129225,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,4,milp_old,0.10103445499771624,88624416.7129225,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,5,milp,0.02281494099952397,113335134.64364582,True,0
+main,,topology_zoo,Highwinds#4,heavy,16,5,milp_old,0.022912913002073765,113335134.64364582,True,0

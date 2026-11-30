@@ -1,0 +1,45 @@
+# Statistics script (scripts/analyze_results.py, src/experiments/{aggregate,stat_tests,report}.py)
+# Fixed before looking at test results (docs/evaluation/STATISTICAL_TESTING_PLAN.md section 6).
+alpha: 0.05          # two-sided, within each Holm family (one family per tested metric, D34)
+n_perm: 99999        # permutations for the Friedman p-value and Monte Carlo Wilcoxon p-values (plan 4.1, 4.2)
+exact_max: 20        # Wilcoxon: enumerate every sign flip when at most this many block differences are non-zero
+n_boot: 10000        # bootstrap resamples for CIs (plan 4.5, EVAL_METHODS.md section 6)
+seed: 0              # seed of every permutation and bootstrap (metric i uses seed + i)
+tie_tol: 1.0e-9      # |d_b| at or below this counts as a tie (numerical precision, not chosen from p-values)
+proposed: wir_ga     # the method compared with every baseline
+baselines: [repair, ga_scratch, milp, milp_old, repair_ls]   # B2, B3, MILP from scratch, B4, B5 (B1 greedy: appendix only)
+anytime: [ga_scratch, wir_ga, repair_ls]                      # t_1pct is reported for these only (EVAL_METHODS.md section 2)
+labels: {wir_ga: WIR-GA, repair: B2, ga_scratch: B3, milp: MILP, milp_old: B4, repair_ls: B5, greedy: B1}  # names in LaTeX tables
+rerun:               # I31 (DECISION_LOG.md 65, 69): MILP and B4 rows made before HiGHS ran on 1 thread are replaced
+  algorithms: [milp, milp_old]
+  fixed_in: 88d280493747bc5e71dc10e5673ac3887bf62daa   # "milp, milp_old: run HiGHS through highspy ..." (PR #28)
+experiments:
+  main:
+    split: test
+    n_seeds: 20                  # D13; seeds 0..19 spread over the 5 machines (configs/machines.yaml)
+    severities: [light, medium, heavy]
+    rho: 0.4
+    rerun_required: true         # a milp / milp_old unit with only pre-fix rows (old_code) blocks the tests
+  sensitivity:
+    split: sensitivity
+    n_seeds: 10
+    severities: [medium]
+    base_variant: rho0.4_lam1_k10   # DATA_LAYOUT.md B.5: every parameter at its main level
+    rerun_required: false        # milp_old rerun only if a machine had time (I31): old_code is reported, not blocking
+  ablation:                      # WIR-GA ablation (I32): one WIR-GA variant per "algorithm", full = the reference
+    split: sensitivity
+    n_seeds: 10
+    severities: [medium]
+    rho: 0.4
+    rerun_required: false
+    reference: full              # every other variant is compared with this one (Wilcoxon, Holm over the other variants)
+    metrics: [gap, churn_rate]   # tested metrics, one Holm family each (TASKS.md I32: Gap and churn)
+    variant_labels: {full: Đầy đủ, no_anchor: "$-$neo", no_prefer: "$-$ưu tiên", no_impact: "$-$đột biến tập trung", no_memory: "$-$bộ nhớ", no_warm: "$-$khởi tạo ấm", no_revert: "$-$quay về đường cũ", b3_like: "như B3"}
+  static:                        # Phase 1 table (I30 b, issue #34): descriptive only; seeds per algorithm from configs/static.yaml
+    split: test
+    algorithms: [greedy, milp, ga_scratch]
+    size_bounds: {small: 200, medium: 1000}   # K < 200 small, K < 1000 medium, else large (configs/network_split.yaml)
+  scalability:                   # I33 (EVAL_METHODS.md section 5): descriptive per level K; levels, severity, seeds and algorithms come from configs/scalability.yaml
+    rho: 0.4
+    rerun_required: false        # milp / milp_old rerun is "should do" for scalability (I31): old_code is reported, not blocking
+    min_reach: 50                # a T ratio between two levels needs at least this % of events reached at both

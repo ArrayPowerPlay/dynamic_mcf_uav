@@ -12,7 +12,7 @@ Mọi đại lượng gốc (cost, overload, số luồng bị bỏ, churn, feas
 - Một **kịch bản** gồm mạng ban đầu $G_0$ và tối đa 10 sự kiện; sau sự kiện $t$ ta có mạng $G_t$.
 - Sau mỗi sự kiện, thuật toán được gọi một lần và trả về lời giải $S_t$ (mỗi luồng một đường, hoặc bị bỏ). Đây là **một lượt đo**.
 - $K$ là số luồng của mạng đó, tức số cặp nguồn–đích cần chuyền dữ liệu cùng lúc (không nhầm với `k_paths` = 10, số đường ứng viên cho mỗi luồng).
-- Mỗi kịch bản chạy với 20–30 seed khác nhau. Mọi thuật toán chạy trên **cùng** các kịch bản và cùng ngân sách thời gian (`time_limit`); số lần gọi fitness chỉ được ghi lại để thống kê.
+- Mỗi kịch bản chạy với 20 seed khác nhau (D13; thí nghiệm chính 5 máy × 4 seed). Mọi thuật toán chạy trên **cùng** các kịch bản và cùng ngân sách thời gian (`time_limit`); số lần gọi fitness chỉ được ghi lại để thống kê.
 
 Cách gộp: tính độ đo ở từng sự kiện, lấy trung bình trên các sự kiện của một kịch bản, rồi tổng hợp qua các seed.
 
@@ -35,19 +35,21 @@ $$
 
 Báo cáo: **Mean Gap** (trung bình qua sự kiện rồi qua seed). Gap không chứa churn vì LP không có khái niệm đổi đường; churn đo riêng ở mục 3.
 
+**Lấy từ CSV (chốt 2026-11-26).** Cột `ratio` = `objective / lp_bound` mà `objective` có cả $\lambda \cdot \text{churn}$, nên `ratio` **không** phải Gap của bài. Gap tính lại: $100 \cdot \big((\texttt{objective} - \texttt{lam} \cdot \texttt{churn}) / \texttt{lp\_bound} - 1\big)$ (`DATA_LAYOUT.md` mục B.8). Kết quả cuối **luôn báo Gap không phạt**. Riêng bảng hạng khi chỉnh tham số (`HYPERPARAMETERS.md` mục 5.2) chấm theo mục tiêu đầy đủ có phạt churn, đúng thứ thuật toán tối ưu; lựa chọn này được giữ và ghi ở `LIMITATIONS.md` mục E14.
+
 ## 2. Runtime: thời gian tính
 
 **Câu hỏi:** sau một sự kiện, bao lâu thì có lại lời giải dùng được?
 
 **Độ đo chính:**
 
-- $T_{\text{feas}}$: thời gian từ lúc gọi thuật toán đến khi có lời giải **khả thi** đầu tiên (định nghĩa ở mục 4).
+- $T_{\text{feas}}$: thời gian từ lúc gọi thuật toán đến khi có lời giải **khả thi đầy đủ** đầu tiên (không đường hỏng, không quá tải, không bỏ luồng; định nghĩa ở mục 4).
 - **Tỉ lệ đạt (%)**: phần trăm lượt đo có $T_{\text{feas}}$ không vượt quá giới hạn thời gian $T_{\max}$ của một lần gọi `solve()`. $T_{\max} = 30$ giây (`time_limit` trong `configs/experiments.yaml`, dùng chung cho mọi thuật toán). Hết $T_{\max}$ mà chưa có lời giải khả thi đầy đủ thì lượt đó ghi `NR`.
 - **Median $T_{\text{feas}}$ (giây)**: trung vị trên các lượt đạt.
 
-Phụ: $T_{1\%}$ là thời gian từ lúc gọi thuật toán đến khi **lần đầu** có lời giải khả thi đầy đủ với Gap $\le 1\%$ (Gap tính theo mục 1). Nếu $T_{\text{feas}}$ trả lời "bao lâu có lời giải *dùng được*" thì $T_{1\%}$ trả lời "bao lâu có lời giải *gần tối ưu*".
+Phụ: $T_{1\%}$ là thời gian từ lúc gọi thuật toán đến khi **lần đầu** có lời giải khả thi đầy đủ với **mục tiêu** $\le 1{,}01 \times LB$ (chốt 2026-11-26, theo code: mục tiêu có cả $\lambda \cdot$ churn, nên chặt hơn Gap ở mục 1, vốn không có phần phạt churn; xem `LIMITATIONS.md` E17). Nếu $T_{\text{feas}}$ trả lời "bao lâu có lời giải *dùng được*" thì $T_{1\%}$ trả lời "bao lâu có lời giải *gần tối ưu*".
 
-> Ví dụ: $LB_t = 100$. Thuật toán ghi lại quá trình: ở giây 0,2 có lời giải khả thi với $F = 130$ (Gap 30%); giây 1,5 có $F = 108$ (Gap 8%); giây 6 có $F = 100{,}8$ (Gap 0,8%). Khi đó $T_{\text{feas}} = 0{,}2$ s còn $T_{1\%} = 6$ s. Thuật toán sửa cục bộ có thể có $T_{\text{feas}}$ rất nhỏ nhưng không bao giờ xuống Gap 1% (ghi `NR`); GA thì chậm hơn lúc đầu nhưng tiếp tục cải thiện nên có thể đạt 1%.
+> Ví dụ: $LB_t = 100$. Thuật toán ghi lại quá trình: ở giây 0,2 có lời giải khả thi với mục tiêu $F = 130$ ($F/LB = 1{,}30$); giây 1,5 có $F = 108$; giây 6 có $F = 100{,}8$ ($F/LB = 1{,}008 \le 1{,}01$). Ở đây $F$ đã gồm phần phạt churn; để đơn giản ví dụ giả sử $\lambda = 0$. Khi đó $T_{\text{feas}} = 0{,}2$ s còn $T_{1\%} = 6$ s. Thuật toán sửa cục bộ có thể có $T_{\text{feas}}$ rất nhỏ nhưng không bao giờ xuống Gap 1% (ghi `NR`); GA thì chậm hơn lúc đầu nhưng tiếp tục cải thiện nên có thể đạt 1%.
 
 Quy ước: $T_{1\%}$ cũng dùng giới hạn $T_{\max}$ và cũng ghi `NR` khi không đạt; báo cáo kèm tỉ lệ đạt riêng của nó. $T_{1\%}$ phải đọc ra từ quá trình cải thiện dần nên **chỉ báo cáo cho thuật toán *anytime*** (GA, sửa rồi leo đồi). **Không** dùng cho MILP: MILP của dự án chỉ trả kết quả lúc dừng (`scipy.optimize.milp` không có callback), nên thời gian giải xong chỉ là cận trên của $T_{1\%}$ thật và so với GA sẽ bất công. Với MILP chỉ so $T_{\text{feas}}$ và Gap cuối trong cùng $T_{\max}$.
 
@@ -139,7 +141,27 @@ $$
 
 với $N_{\text{ok}}$ là số lượt đo thỏa cả 3 điều kiện và $N_{\text{all}}$ là tổng số lượt đo.
 
-Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evaluate`) và **lưu lượng bị bỏ (%)**.
+Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evaluate`) và **lưu lượng bị bỏ (%)**, tính theo **khối lượng** $d_k$ chứ không theo số luồng:
+
+$$
+\text{Lưu lượng bị bỏ}\,(\%) = 100 \cdot \frac{\sum_{k \text{ bị bỏ}} d_k}{\sum_{k} d_k}
+$$
+
+> Ví dụ: 100 luồng, một luồng video chỉ huy chiếm 50% tổng khối lượng. Bỏ luồng đó thì theo số luồng chỉ là 1%, theo khối lượng là 50%. Với bài toán cứu hộ, mất luồng lớn nặng hơn mất luồng nhỏ nên ta đo theo khối lượng. Trên dữ liệu máy 5 (seed 16–19), $\text{B2}$ bỏ 2,15% số luồng nhưng 2,39% khối lượng; MILP bỏ 0,12% số luồng nhưng 0,34% khối lượng: những luồng bị bỏ thường là luồng lớn.
+
+Số luồng bị bỏ (% số luồng) vẫn được ghi cạnh đó (`dropped_flows`) để đối chiếu.
+
+**Lấy khối lượng bị bỏ từ CSV (chốt 2026-11-26, không cần chạy lại).** CSV có `n_dropped` nhưng không có cột khối lượng. `evaluate` cộng vào `objective` đúng phần phạt theo khối lượng (`src/core/evaluate.py`): $\texttt{objective} = \texttt{cost} + M_d \cdot V_{\text{bỏ}} + \texttt{lam} \cdot \texttt{churn} + M_o \cdot \texttt{overload}$, với $V_{\text{bỏ}}$ là khối lượng các luồng bị bỏ hoặc có đường sai, $M_d$ là `drop_penalty` và $M_o$ là `overload_penalty`. Suy ra:
+
+$$
+V_{\text{bỏ}} = \frac{\texttt{objective} - \texttt{cost} - \texttt{lam} \cdot \texttt{churn} - M_o \cdot \texttt{overload}}{M_d}
+$$
+
+- Mọi số ở vế phải có trong CSV, trừ $M_d$ và $M_o$: hai số này cố định cho cả kịch bản, nằm trong file kịch bản (`drop_penalty`, `overload_penalty`). Tổng $\sum_k d_k$ lấy từ mạng dựng lại bằng `build_scenario_instance` (cùng cách bộ chạy dựng).
+- Dòng không bỏ và không có đường sai (`n_dropped = 0`, `n_invalid = 0`) cho đúng 0, không cần đọc file kịch bản. Sai số làm tròn nhỏ dưới 0 được cắt về 0.
+- Luồng có đường sai (`n_invalid > 0`) cũng bị phạt như bỏ nên được tính vào $V_{\text{bỏ}}$; trong mọi dòng đã chạy tới nay `n_invalid` và `overload` đều bằng 0.
+- **Đã kiểm tra (2026-11-26):** chạy lại cả 7 thuật toán (B1, B2, MILP, B4, B5, B3, WIR-GA) trên 7 kịch bản, so với khối lượng thật tính thẳng từ lời giải: sai số tương đối cỡ $10^{-16}$ ở cả 7 thuật toán (có cả trường hợp bỏ nhiều luồng, tới 49% khối lượng). Áp công thức lên cả 67.218 dòng của `results/main/`: không dòng nào âm, bằng 0 đúng khi `n_dropped = 0`, và luôn nằm giữa $n_{\text{bỏ}} \cdot \min d_k$ và $n_{\text{bỏ}} \cdot \max d_k$. Test: `tests/test_aggregate.py` (so với `evaluate` trên mạng thật).
+- **Điều kiện để công thức đúng:** không đổi cách tính `objective` trong `evaluate`, không bỏ các cột `objective`, `cost`, `lam`, `churn`, `overload`, `n_dropped`, `n_invalid` khỏi CSV, và không sinh lại file kịch bản (đổi `drop_penalty`). Script thống kê báo `bad_volume` (và dừng) nếu khối lượng tính ra không hữu hạn hoặc vượt 100%.
 
 **Cách hoạt động.** `evaluate` cho phép bỏ luồng (chịu phạt rất nặng) mà vẫn gọi lời giải là `feasible`. Nếu chỉ dùng FR thì một thuật toán bỏ hết mọi luồng vẫn đạt FR 100%. FFR chặn kẽ hở đó.
 
@@ -157,7 +179,8 @@ Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evalu
 
 - **Chỉ dùng một mạng: `brain`** (SNDlib, 161 nút, 14.311 luồng gốc).
 - **Số luồng thay đổi qua 5 mức:** $K \in \{1000,\ 2000,\ 4000,\ 8000,\ 14311\}$ (mức cuối là toàn bộ luồng của `brain`; đã chốt lại 2026-11-09 sau khi cân nhắc dừng ở 12.000). Mỗi mức là một tập con ngẫu nhiên (có seed) của mức lớn hơn, nên các mức **lồng nhau**: tập 1000 luồng nằm trong tập 2000 luồng, v.v.
-- **Mức sự kiện "vừa"**, 5–10 seed, cả 6 thuật toán của bảng chính (B2, B3, MILP, B4, B5, WIR-GA). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính.
+- **Mức sự kiện "vừa"**, 5 seed (`configs/scalability.yaml`), cả 6 thuật toán của bảng chính (B2, B3, MILP, B4, B5, WIR-GA). Ngân sách vẫn 30 giây mỗi lần gọi như thí nghiệm chính. **Không chạy B1** (chốt 2026-11-26: B1 chỉ là mốc tham chiếu ở thí nghiệm chính; `configs/scalability.yaml` liệt kê đúng 6 thuật toán này).
+- **Tải ρ giữ cố định ở mọi mức K (chốt 2026-11-26, cách A).** Sau khi bốc K luồng, lưu lượng của cả tập được hiệu chỉnh về ρ = 0,4. Nên khi K đổi thì độ "chật" của mạng không đổi (tổng lưu lượng cùng cỡ ở mọi mức), nhưng lưu lượng mỗi luồng nhỏ đi khi K lớn. Báo cáo phải ghi rõ điều này, vì ngoài số luồng thì kích thước mỗi luồng cũng đổi giữa các mức.
 
 **Vì sao chỉ dùng `brain` và vì sao đi lên tới 14.311 luồng?**
 
@@ -166,7 +189,7 @@ Phụ: **FR** (chỉ điều kiện 1 và 2, đúng như `feasible` của `evalu
 3. **Các mức lồng nhau** để khi sang mức lớn hơn, chỉ có *thêm* luồng, không đổi luồng cũ. So sánh giữa các mức nhờ vậy công bằng.
 4. **Vì sao các mức gần gấp đôi nhau.** Mỗi mức gần gấp đôi mức trước nên dễ đọc "K gấp đôi thì thời gian tăng bao nhiêu lần". Năm mức là đủ thấy xu hướng. Mức cuối 14.311 là toàn bộ luồng gốc của `brain`, nên không phải tự đặt con số (dừng ở 12.000 không có lý do kỹ thuật rõ hơn, nên không làm).
 
-Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận về scalability chỉ chắc cho hình dạng mạng `brain`, không tổng quát cho mọi topology. Số seed (5–10) cũng ít hơn thí nghiệm chính (20) vì tốn máy. Các mức $K$ không phải nhiều mạng độc lập, nên không dùng chúng làm block Friedman.
+Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận về scalability chỉ chắc cho hình dạng mạng `brain`, không tổng quát cho mọi topology. Số seed (5) cũng ít hơn thí nghiệm chính (20) vì tốn máy. Các mức $K$ không phải nhiều mạng độc lập, nên không dùng chúng làm block Friedman.
 
 **Độ đo chính:** bảng **median $T_{\text{feas}}$ theo số luồng $K$**, kèm FFR và tỉ lệ `NR` ở từng mức $K$. Thêm cột **tỉ lệ $T$ so với mức trước**, đặt cạnh tỉ lệ $K$ so với mức trước (thường $\approx 2$; bước cuối $8000 \to 14311$ là $\approx 1{,}8$).
 
@@ -174,7 +197,7 @@ Hệ quả cần ghi trong báo cáo: vì chỉ có một mạng, kết luận v
 
 Thời gian cập nhật tập đường Yen (`path_set_time`, D24) **không** nằm trong $T_{\text{feas}}$ và **không bị giới hạn** (cho phép dài thoải mái, kể cả vượt 30 giây ở $K$ lớn), nhưng **phải báo cáo** thành cột riêng và bảng theo $K$.
 
-**Lời giải ban đầu S₀ ở $K$ lớn (đề xuất 2026-11-09).** S₀ chỉ tính một lần cho mỗi mức $K$ rồi lưu file, nên được phép tốn thời gian: chạy `milp` với giới hạn thời gian rộng (ví dụ 10 phút). Nếu MILP chưa ra lời giải khả thi trong giới hạn đó thì dùng B1 (greedy) làm S₀ cho mức $K$ ấy. Mọi thuật toán của mức $K$ đó xuất phát từ cùng S₀. Báo cáo ghi rõ mức nào dùng S₀ từ MILP, mức nào từ B1.
+**Lời giải ban đầu S₀ ở $K$ lớn (đề xuất 2026-11-09, đã chốt 2026-11-26, `DECISION_LOG.md` mục 63).** S₀ chỉ tính một lần cho mỗi mức $K$ rồi lưu file, nên được phép tốn thời gian: chạy `milp` với giới hạn thời gian rộng (600 s, `initial_time_limit` trong `configs/scalability.yaml`). Nếu MILP chưa ra lời giải khả thi trong giới hạn đó thì dùng B1 (greedy) làm S₀ cho mức $K$ ấy (chốt 2026-11-26: "khả thi" theo `evaluate`, tức không đường hỏng và không quá tải; lời giải khả thi nhưng còn bỏ luồng vẫn được giữ, không chuyển sang B1). Mọi thuật toán của mức $K$ đó xuất phát từ cùng S₀. Báo cáo ghi rõ mức nào dùng S₀ từ MILP, mức nào từ B1.
 
 Phải xem cùng FFR và `NR`: thuật toán chạy nhanh ở $K$ lớn nhưng thường không tìm được lời giải khả thi thì không được coi là mở rộng tốt. Chỉ tính tỉ lệ $T$ giữa hai mức mà thuật toán còn đạt phần lớn lượt đo ở cả hai, vì lượt `NR` bị chặn ở 30 giây làm thời gian trông tăng chậm giả.
 
@@ -182,7 +205,7 @@ Phải xem cùng FFR và `NR`: thuật toán chạy nhanh ở $K$ lớn nhưng t
 
 **Câu hỏi:** đổi một tham số của bài toán thì kết quả thay đổi nhiều hay ít?
 
-**Cách làm: One-Factor-at-a-Time (OFAT).** Giữ mọi tham số ở mức chính, mỗi lần chỉ đổi **một** tham số, chạy lại trên cùng bộ seed. Chạy trên **tập độ nhạy** (11 mạng, 10 seed), ở mức sự kiện "vừa" (đề xuất, chưa chốt: lý do ở mục "Vì sao chỉ mức vừa" bên dưới). Tập này tách khỏi tập chỉnh, nên các tham số được phân tích chưa từng được chọn trên chính các mạng này.
+**Cách làm: One-Factor-at-a-Time (OFAT).** Giữ mọi tham số ở mức chính, mỗi lần chỉ đổi **một** tham số, chạy lại trên cùng bộ seed. Chạy trên **tập độ nhạy** (11 mạng, 10 seed), ở mức sự kiện "vừa" (chốt 2026-11-26: lý do ở mục "Vì sao chỉ mức vừa" bên dưới). Tập này tách khỏi tập chỉnh, nên các tham số được phân tích chưa từng được chọn trên chính các mạng này.
 
 | Tham số | Mức chính | Các mức quét |
 |---|---|---|
@@ -196,7 +219,9 @@ Về nhóm tham số trong `HYPERPARAMETERS.md`: ρ và λ thuộc nhóm A (đ�
 
 Hệ số phạt bỏ luồng $M$ được chốt cố định bằng $10$ ở mọi thí nghiệm, không quét.
 
-**Vì sao chỉ mức sự kiện vừa (đề xuất).**
+**Thuật toán chạy ở độ nhạy (chốt 2026-11-26).** Năm thuật toán: WIR-GA, B3 (`ga_scratch`), B5 (`repair_ls`), B2 (`repair`), B4 (`milp_old`); cấu hình ở `configs/sensitivity.yaml`. **Không chạy B1 (`greedy`) và MILP giải từ đầu.** B1 chỉ là mốc tham chiếu rất đơn giản, không phải phương pháp cần xem độ nhạy. MILP từ đầu quá chậm cho 8 biến thể × 11 mạng × 10 seed (cận trên ngân sách của 5 thuật toán đã khoảng 293 giờ CPU, `DECISION_LOG.md` mục 62).
+
+**Vì sao chỉ mức sự kiện vừa (chốt 2026-11-26).**
 
 - Chạy cả ba mức nghĩa là tốn gấp ba số lần chạy, mà độ nhạy đã có nhiều biến thể (ρ, λ, `k_paths`).
 - Giữ mức sự kiện cố định thì mỗi lần chỉ có đúng một thứ thay đổi, đúng tinh thần OFAT.
@@ -253,7 +278,7 @@ Vì vậy Gap luôn tính **không** kèm phần phạt λ (đúng như mục 1)
 | Objective | Mean Gap (%) | ↓ | Cách cận dưới LP bao xa |
 | Runtime | Tỉ lệ đạt + median $T_{\text{feas}}$ | ↑ / ↓ | Bao lâu có lại lời giải dùng được, và có thường thất bại không |
 | Robustness | SD Gap, P90 Gap; churn rate | ↓ | Ổn định qua kịch bản; ít xáo trộn đường |
-| Feasibility | FFR (%) | ↑ | Hợp lệ, không quá tải, không bỏ luồng |
+| Feasibility | FFR (%); phụ: % khối lượng bị bỏ | ↑ | Hợp lệ, không quá tải, không bỏ luồng |
 | Scalability | $T_{\text{feas}}$ theo $K$ (tỉ lệ $T$ giữa các mức liên tiếp) + FFR | tỉ lệ nhỏ | Mạng lớn hơn thì chậm đi bao nhiêu |
 | Sensitivity | $\Delta\mathrm{Gap}$ | gần 0 | Kết quả có phụ thuộc mạnh vào tham số không |
 

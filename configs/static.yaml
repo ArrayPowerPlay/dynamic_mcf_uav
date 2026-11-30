@@ -1,0 +1,15 @@
+# Static Phase 1 table (I30, DECISION_LOG.md section 66; scripts/run_static.py, src/experiments/static.py)
+# The problem at t = 0 (G_0, no event, no old solution, no churn) on every test network, solved from scratch.
+# Only from-scratch algorithms: B2, B4, B5 and WIR-GA need an old solution, so they are not in this table.
+split: test                          # configs/network_split.yaml (68 networks: 17 SNDlib + 51 Topology Zoo)
+datasets: [sndlib, topology_zoo]
+algorithms: [greedy, milp, ga_scratch]  # B1, MILP (solved again, not read from S_0), B3
+n_seeds:                             # algorithm seeds 0 .. n-1; LP, MILP and B1 are deterministic, B3 is a GA
+  greedy: 1
+  milp: 1
+  ga_scratch: 5                      # mean +- std over 5 seeds in the table
+time_limit: 30.0                     # seconds per solve, the Phase 2 budget; candidate-set time is logged apart (D24)
+scenario:                            # scenario file read for lp_bounds[0], the evaluate() penalties and instance_seed;
+  severity: medium                   # every scenario of a network has the same lp_bounds[0] (checked when run)
+  seed: 0
+results_dir: results                 # <results_dir>/static/<name>_<timestamp>/<dataset>/<instance>.csv

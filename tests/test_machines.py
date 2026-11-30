@@ -76,8 +76,8 @@ def test_machine_selects_its_block(monkeypatch):
 
 
 def test_machine_follows_the_experiment(monkeypatch):
-    args, kwargs = _run(monkeypatch, ["--dataset", "sndlib", "--instances", "abilene", "--machine", "3",
-                                      "--experiment", "scalability"])
+    args, _kwargs = _run(monkeypatch, ["--dataset", "sndlib", "--instances", "abilene", "--machine", "3",
+                                       "--experiment", "scalability"])
     assert list(args[3]) == [2] and args[6] == "scalability"
 
 

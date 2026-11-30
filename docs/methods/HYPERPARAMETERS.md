@@ -110,9 +110,9 @@ Các tham số này giống hệt nhau cho mọi thuật toán được so sánh
 | | `mutation_genes` | Số gen đột biến kỳ vọng mỗi con (tỉ lệ mỗi gen = giá trị / $K$) | $2$ | **Đã chỉnh** trong lưới {1, 2, 4} (D11); giữ 2 | Đã chỉnh (2026-11-24, mục 58) |
 | | `cheap_bias` | Tham số phân phối hình học khi rút chỉ số đường (lớn = thiên về đường rẻ hơn) | $0{,}5$ | Cố định (không trong lưới D11) | Đề xuất |
 | | `mutation_drop_prob` | Xác suất gen đột biến thành "bỏ luồng" | $0{,}02$ | Cố định | Đề xuất |
-| WIR-GA (`wir_ga.yaml`) | `impact_weight`, `memory_frac` | Trọng số đột biến tầng T1, T2; tỉ lệ quần thể lấy từ bộ nhớ | $(16, 4)$; $0{,}3$ | **Trong lưới chỉnh riêng** 3 × 3 = 9 cấu hình, sau khi chỉnh B3 (mục 5.3) | Đề xuất (2026-11-17) |
+| WIR-GA (`wir_ga.yaml`) | `impact_weight`, `memory_frac` | Trọng số đột biến tầng T1, T2; tỉ lệ quần thể lấy từ bộ nhớ | $(16, 4)$; $0{,}6$ | **Đã chỉnh** trong lưới riêng 3 × 3 = 9 cấu hình, sau khi chỉnh B3 (mục 5.3); `memory_frac` 0,3 → 0,6, `impact_weight` giữ $(16, 4)$ (Friedman p = 0,43: các cấu hình không khác nhau có ý nghĩa) | Đã chỉnh (2026-11-25, `DECISION_LOG.md` mục 59) |
 | | `hot_util`, `perturb_max`, `immigrant_frac`, `revert_prob` | Cạnh nóng, cỡ nhiễu quanh neo, tỉ lệ ngẫu nhiên, xác suất về đường cũ | $0{,}8$; $8$; $0{,}1$; $0{,}2$ | Cố định | Đề xuất (2026-11-17); chi tiết `WIR_GA.md` mục 6 |
-| B5 repair + leo đồi (`repair_ls.yaml`) | `order` | Thứ tự thử luồng trong một vòng: `largest` ($d_k$ giảm dần) hoặc `random` (xáo lại mỗi vòng bằng `self.rng`) | `largest` | Tất định, giống thứ tự của B1/B2. Ứng viên cho bước 2 của pha tuning (mục 5) nếu cần | Đề xuất (2026-11-23) |
+| B5 repair + leo đồi (`repair_ls.yaml`) | `order` | Thứ tự thử luồng trong một vòng: `largest` ($d_k$ giảm dần) hoặc `random` (xáo lại mỗi vòng bằng `self.rng`) | `largest` | **Chỉnh** {`largest`, `random`} trên tập chỉnh theo mục 5.2 (`configs/tuning_repair_ls.yaml`): `largest` hạng trung bình 1,445, `random` 1,555; hai bên không phân biệt được (Wilcoxon p = 0,68), `DECISION_LOG.md` mục 60 | Đã chốt (2026-11-24) |
 | | `make_room` | Bật bước nhường chỗ cho luồng đang bị bỏ (đặt vào, đuổi luồng chắn, xếp lại bằng greedy) | `true` | Cố định; `false` = chỉ dời một luồng, dùng để so sánh (`BASELINE.md` mục 7) | Đã chốt (2026-11-23) |
 | | `improve_tol` | Chỉ giữ bước làm `objective` giảm hơn `improve_tol` $\cdot \max(1, \lvert\text{objective}\rvert)$ | $10^{-9}$ | Cố định; chống nhiễu làm tròn, bảo đảm dừng | Đề xuất (2026-11-23) |
 
@@ -155,11 +155,11 @@ Tách theo **mạng** (không phải theo seed) nghĩa là các mạng ở tập
 1. **Chốt nhóm B trước**, nhất là ngân sách mỗi sự kiện. Tập chỉnh và tập test dùng cùng ngân sách.
 2. **Lưới nhỏ:** người cài đặt GA chọn 2–3 tham số GA quan trọng nhất và dựng lưới nhỏ (nên khoảng 9 cấu hình; lưới lớn hơn thì tính lại giờ máy). Các tham số khác giữ giá trị cố định do người cài đặt chốt.
 3. **Chạy** mỗi cấu hình trên tập chỉnh ở mức chính ($\rho = 0{,}4$, mức vừa), 5 seed mỗi mạng.
-4. **Chấm điểm** bằng **thứ hạng trung bình**: với mỗi kịch bản, tính khoảng cách trung bình tới cận LP qua các sự kiện, xếp hạng các cấu hình, rồi lấy trung bình hạng trên mọi kịch bản. Dùng hạng chứ không dùng chi phí thô, vì mạng lớn có chi phí lớn hơn hẳn và sẽ lấn át mạng nhỏ.
+4. **Chấm điểm** bằng **thứ hạng trung bình**: với mỗi kịch bản, tính khoảng cách trung bình tới cận LP qua các sự kiện (từ cột `ratio` của CSV, tức là theo **mục tiêu đầy đủ có phạt churn** λ·churn, đúng thứ thuật toán tối ưu; khác Gap báo cáo ở kết quả cuối vốn không có phần phạt, chốt 2026-11-26, `LIMITATIONS.md` mục E14), xếp hạng các cấu hình, rồi lấy trung bình hạng trên mọi kịch bản. Dùng hạng chứ không dùng chi phí thô, vì mạng lớn có chi phí lớn hơn hẳn và sẽ lấn át mạng nhỏ.
 5. **Chọn** cấu hình có hạng trung bình tốt nhất; nếu hòa, chọn cấu hình gần giá trị hiện tại hơn.
-6. **Ghi** giá trị đã chọn vào `configs/ga.yaml`, lưu kết quả thô vào `results/` (không ghi đè). Script: `scripts/tune_ga.py` (lưới ở `configs/tuning.yaml`; `--dry-run` in kế hoạch và ngân sách giờ GA, `--workers N` chạy song song, mỗi tiến trình một luồng (D38), `--score <run>` chấm lại bằng config đã lưu trong `run_meta.yaml` của lần chạy). Kịch bản thiếu biến thể hoặc thiếu sự kiện không được xếp hạng; không còn kịch bản nào đủ thì báo lỗi. Bảng hạng ghi vào `results/tuning/<run>/summary/`; script không tự sửa `configs/ga.yaml`.
+6. **Ghi** giá trị đã chọn vào `configs/ga.yaml`, lưu kết quả thô vào `results/` (không ghi đè). Script: `scripts/tune_ga.py` (lưới ở `configs/tuning.yaml`; `--dry-run` in kế hoạch và ngân sách giờ GA, `--workers N` chạy song song, mỗi tiến trình một luồng (`DECISION_LOG.md` mục 38), `--score <run>` chấm lại bằng config đã lưu trong `run_meta.yaml` của lần chạy). Kịch bản thiếu biến thể hoặc thiếu sự kiện không được xếp hạng; không còn kịch bản nào đủ thì báo lỗi. Bảng hạng ghi vào `results/tuning/<run>/summary/`; script không tự sửa `configs/ga.yaml`. Thuật toán khác dùng cùng script với `--config configs/tuning_<thuật toán>.yaml` (khóa `algorithm_config` chỉ file config của thuật toán, dùng cho quy tắc hòa và là nơi chép giá trị thắng); B5: `configs/tuning_repair_ls.yaml`.
 
-**Lưới đã chốt (D11, 2026-11-15):** `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4} = 9 cấu hình. Hai tham số này điều khiển trực tiếp cân bằng khai phá/khai thác: quần thể lớn thì đa dạng hơn nhưng ít thế hệ hơn trong cùng thời gian; số gen đột biến là "bước nhảy" của tìm kiếm. Trên 11 mạng × 5 seed × mức vừa có 445 sự kiện mỗi cấu hình; ngân sách giờ GA 33,4 giờ CPU (khoảng 4,8 giờ với 7 tiến trình nếu chia đều). Mỗi lần giải dùng hết ngân sách (GA chỉ dừng theo `time_limit`, D47); con số này chưa gồm dựng S₀ và tập đường (Yen ∪ LP sau mỗi sự kiện), ghi file, job không đều.
+**Lưới đã chốt (D11, 2026-11-15):** `pop_size` {20, 50, 100} × `mutation_genes` {1, 2, 4} = 9 cấu hình. Hai tham số này điều khiển trực tiếp cân bằng khai phá/khai thác: quần thể lớn thì đa dạng hơn nhưng ít thế hệ hơn trong cùng thời gian; số gen đột biến là "bước nhảy" của tìm kiếm. Trên 11 mạng × 5 seed × mức vừa có 445 sự kiện mỗi cấu hình; ngân sách giờ GA 33,4 giờ CPU (khoảng 4,8 giờ với 7 tiến trình nếu chia đều). Mỗi lần giải dùng hết ngân sách (GA chỉ dừng theo `time_limit`, `DECISION_LOG.md` mục 47); con số này chưa gồm dựng S₀ và tập đường (Yen ∪ LP sau mỗi sự kiện), ghi file, job không đều.
 
 Trước khi chạy lưới đầy đủ, chạy thử một mạng, một seed để đo thời gian thật.
 
@@ -178,8 +178,9 @@ Chạy trên **tập độ nhạy** (11 mạng, mục 5.1; gộp chung với abl
 | $\rho$ | $0{,}4 / 0{,}6 / 0{,}8$ | $0{,}4$ |
 | $\lambda$ (Pha 2) | $0 / 0{,}5 / 1 / 2$ lần chi phí trung bình một luồng | $1$ lần |
 | `k_paths` | $5 / 10 / 20$ | $10$ |
-| $M$ | $10\times$ và $100\times$ (một lần kiểm tra) | $10\times$ |
+
+Ghi chú: $M$ không có trong bảng này vì cố định bằng $10\times$ ở mọi thí nghiệm (bảng tham số ở trên, bỏ kiểm tra $100\times$ từ 2026-11-08).
 
 ## 7. Còn mở
 
-Các việc còn chờ về siêu tham số (ngân sách, danh sách tập chỉnh/test, các giá trị "Đề xuất", $\lambda$, kiểm tra $M$; đo lại `evict_rule` là tùy chọn) nằm ở `docs/project/TASKS.md`.
+Các việc còn chờ về siêu tham số (các giá trị "Đề xuất"; đo lại `evict_rule` là tùy chọn) nằm ở `docs/project/TASKS.md`. Ngân sách (30 s), tập chỉnh/độ nhạy/test (11/11/68, D31) và $\lambda$ (theo S₀, mục 45 của `DECISION_LOG.md`) đã chốt.

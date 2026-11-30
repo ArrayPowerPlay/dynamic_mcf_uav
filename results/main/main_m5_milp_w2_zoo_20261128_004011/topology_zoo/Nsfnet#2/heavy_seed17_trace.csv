@@ -1,0 +1,5 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Nsfnet#2,heavy,17,1,milp,0.019120328001008602,144465.86257600487,True,0
+main,,topology_zoo,Nsfnet#2,heavy,17,1,milp_old,0.060436645999288885,144460.29625772842,True,0
+main,,topology_zoo,Nsfnet#2,heavy,17,2,milp,0.07193252799697802,142015.7287147138,True,0
+main,,topology_zoo,Nsfnet#2,heavy,17,2,milp_old,0.34399203000066336,141021.63444861205,True,0

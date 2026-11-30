@@ -1,0 +1,6 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+sensitivity,rho0.4_lam1_k5,topology_zoo,Epoch#3,medium,8,1,wir_ga,0.0031697090016677976,4152489.6694099954,True,0
+sensitivity,rho0.4_lam1_k5,topology_zoo,Epoch#3,medium,8,1,ga_scratch,0.0004124870029045269,4152489.6694099954,True,0
+sensitivity,rho0.4_lam1_k5,topology_zoo,Epoch#3,medium,8,1,repair_ls,0.00012329700257396325,4152489.6694099954,True,0
+sensitivity,rho0.4_lam1_k5,topology_zoo,Epoch#3,medium,8,1,repair,0.00010101099906023592,4152489.6694099954,True,0
+sensitivity,rho0.4_lam1_k5,topology_zoo,Epoch#3,medium,8,1,milp_old,0.001281313001527451,4152489.6694099954,True,0

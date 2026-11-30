@@ -33,7 +33,8 @@ class UavConfig:
         It is applied once, when the instance is built, and never changed afterwards.
     cost_epsilon: constant added to every edge cost so that links between co-located nodes are not free.
     demand_scale: explicit multiplier for the raw demand values; None = calibrate to `rho`.
-    num_demands: keep a random subset of K demands (None = all).
+    num_demands: keep a random subset of K demands (None = all). The subsets are nested: one seeded shuffle, then the
+        first K, so the set of K1 < K2 demands is inside that of K2 (scalability levels, D23).
     """
 
     area_km: float = 10.0
@@ -100,7 +101,7 @@ def build_instance(raw: RawNetwork, cfg: UavConfig, seed: int) -> tuple[Network,
     demands = [Demand(d.id, index[d.src], index[d.dst], d.value)
                for d in raw.demands if d.src in index and d.dst in index and d.src != d.dst and d.value > 0]
     if cfg.num_demands is not None and cfg.num_demands < len(demands):
-        pick = np.sort(make_rng(seed, 2).choice(len(demands), cfg.num_demands, replace=False))
+        pick = np.sort(make_rng(seed, 2).permutation(len(demands))[:cfg.num_demands])  # prefix of one shuffle: nested
         demands = [demands[i] for i in pick]
     return net, _scale_demands(net, demands, cfg)
 

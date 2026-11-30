@@ -1,0 +1,8 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+static,,sndlib,cost266,,0,0,greedy,0.003993489001004491,106217.0301294637,True,0
+static,,sndlib,cost266,,0,0,milp,0.7106334899945068,106217.0301294637,True,0
+static,,sndlib,cost266,,0,0,ga_scratch,0.011770987999625504,106217.0301294637,True,0
+static,,sndlib,cost266,,1,0,ga_scratch,0.024303097001393326,106217.0301294637,True,0
+static,,sndlib,cost266,,2,0,ga_scratch,0.013557395999669097,106217.0301294637,True,0
+static,,sndlib,cost266,,3,0,ga_scratch,0.012340209999820217,106217.0301294637,True,0
+static,,sndlib,cost266,,4,0,ga_scratch,0.015135025001654867,106217.0301294637,True,0

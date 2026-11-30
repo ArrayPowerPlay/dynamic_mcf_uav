@@ -1,0 +1,8 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+static,,topology_zoo,Evolink#4,,0,0,greedy,0.005714938997698482,18438700.49388995,True,0
+static,,topology_zoo,Evolink#4,,0,0,milp,0.6342121979978401,18438700.49388995,True,0
+static,,topology_zoo,Evolink#4,,0,0,ga_scratch,0.008901571003661957,18438700.49388995,True,0
+static,,topology_zoo,Evolink#4,,1,0,ga_scratch,0.008915092999814078,18438700.49388995,True,0
+static,,topology_zoo,Evolink#4,,2,0,ga_scratch,0.015370720000646543,18438700.49388995,True,0
+static,,topology_zoo,Evolink#4,,3,0,ga_scratch,0.01549134700326249,18438700.49388995,True,0
+static,,topology_zoo,Evolink#4,,4,0,ga_scratch,0.010427843997604214,18438700.49388995,True,0
