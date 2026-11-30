@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,GtsSlovakia#3,heavy,0,1,milp,0.007476999977370724,101000806.14474848,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,1,milp_old,0.011664499994367361,101000806.14474848,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,1,repair,0.0031331999925896525,101000806.14474848,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,1,ga_scratch,0.008639900013804436,101000806.14474848,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,1,wir_ga,0.011437599983764812,101000806.14474848,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,1,repair_ls,0.0019316999823786318,101000806.14474848,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,2,milp,0.007552900002337992,84262597.91864051,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,2,milp_old,0.0076216000015847385,84262597.91864051,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,2,repair,0.0018250999855808914,84262597.91864051,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,2,ga_scratch,0.005413200007751584,84262597.91864051,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,2,wir_ga,0.011754499981179833,84262597.91864051,True,0
+main,,topology_zoo,GtsSlovakia#3,heavy,0,2,repair_ls,0.003134899976430461,84262597.91864051,True,0
