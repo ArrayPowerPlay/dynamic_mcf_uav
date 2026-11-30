@@ -80,3 +80,52 @@ def sensitivity_plots(fig_dir: Path, rows: list[dict[str, Any]], base_variant: s
             ax.legend(fontsize=7)
             out.append(_save(fig, fig_dir / f"sens_{p}_{m}.png"))
     return out
+
+
+def scalability_plots(fig_dir: Path, level_rows: list[dict[str, Any]], path_rows: list[dict[str, Any]],
+                      labels: dict[str, str], stamp: str) -> list[Path]:
+    """Three figures against K (log-log or semi-log): median T_feas and FFR per algorithm, path set time per event kind.
+
+    The T_feas figure draws the dashed line T ~ K (linear growth) from the first point of the first algorithm, as a
+    reading guide. Algorithms with no reached event at a level have no point there.
+    """
+    out = []
+    algs = list(dict.fromkeys(r["algorithm"] for r in level_rows))
+    fig, ax = plt.subplots(figsize=(5, 3.5))
+    for a in algs:
+        pts = [(r["K"], r["median_t_feas"]) for r in level_rows if r["algorithm"] == a and np.isfinite(r["median_t_feas"])]
+        if pts:
+            ax.plot(*zip(*pts), marker="o", label=labels.get(a, a))
+    ref = next((p for a in algs for p in [[(r["K"], r["median_t_feas"]) for r in level_rows if r["algorithm"] == a
+                                           and np.isfinite(r["median_t_feas"]) and r["median_t_feas"] > 0]] if p), None)
+    if ref:
+        ks = sorted({r["K"] for r in level_rows})
+        ax.plot(ks, [ref[0][1] * k / ref[0][0] for k in ks], "k--", lw=0.8, label="T ~ K")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("K (flows)")
+    ax.set_ylabel("median T_feas (s)")
+    ax.legend(fontsize=7)
+    out.append(_save(fig, fig_dir / f"scal_t_feas_{stamp}.png"))
+    fig, ax = plt.subplots(figsize=(5, 3.5))
+    for a in algs:
+        pts = [(r["K"], r["ffr"]) for r in level_rows if r["algorithm"] == a]
+        ax.plot(*zip(*pts), marker="o", label=labels.get(a, a))
+    ax.set_xscale("log")
+    ax.set_xlabel("K (flows)")
+    ax.set_ylabel("FFR (%)")
+    ax.set_ylim(-5, 105)
+    ax.legend(fontsize=7)
+    out.append(_save(fig, fig_dir / f"scal_ffr_{stamp}.png"))
+    fig, ax = plt.subplots(figsize=(5, 3.5))
+    for kind in dict.fromkeys(r["event_kind"] for r in path_rows):
+        pts = [(r["K"], r["median_path_set_time"]) for r in path_rows if r["event_kind"] == kind and r["median_path_set_time"] > 0]
+        if pts:
+            ax.plot(*zip(*pts), marker="o", label=kind)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("K (flows)")
+    ax.set_ylabel("median path_set_time (s)")
+    ax.legend(fontsize=7)
+    out.append(_save(fig, fig_dir / f"scal_path_set_{stamp}.png"))
+    return out
