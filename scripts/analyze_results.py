@@ -8,6 +8,7 @@ Usage:
   python scripts/analyze_results.py --experiment sensitivity                     # ΔGap per variant (OFAT)
   python scripts/analyze_results.py --experiment static                          # Phase 1 table (I30), LaTeX too
   python scripts/analyze_results.py --experiment ablation                        # WIR-GA variants vs full (I32), LaTeX too
+  python scripts/analyze_results.py --experiment scalability                     # T_feas, FFR, path set time per K (I33), LaTeX too
 
 Settings (alpha, permutations, bootstrap, seed, proposed method, baselines, split and seeds of each experiment)
 come from configs/stats.yaml. Reads results/<experiment>/*/ (every run folder with run_meta.yaml) or only --runs.
@@ -42,6 +43,7 @@ from src.core.utils import load_config
 from src.experiments import aggregate as ag
 from src.experiments import latex_tables as lt
 from src.experiments import plots, report
+from src.experiments import scalability_report as scr
 from src.experiments import static_report as sr
 from src.experiments.instances import split_instance_names
 from src.experiments.run import git_commit
@@ -51,7 +53,7 @@ BLOCKING = ("missing", "incomplete", "duplicate", "bad_gap", "bad_volume")
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--experiment", required=True, choices=["main", "sensitivity", "static", "ablation"])
+    ap.add_argument("--experiment", required=True, choices=["main", "sensitivity", "static", "ablation", "scalability"])
     ap.add_argument("--runs", nargs="*", help="run folder names under results/<experiment>/ (default: all)")
     ap.add_argument("--seeds", nargs="*", type=int, help="expected seeds (default: 0..n_seeds-1 of configs/stats.yaml)")
     ap.add_argument("--severities", nargs="*", help="expected severities (default: configs/stats.yaml)")
@@ -97,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
         return static_main(args, ecfg, exp_dir, stamp, cfg["labels"])
     if args.experiment == "ablation":
         return ablation_main(args, cfg, ecfg, exp_dir, stamp)
+    if args.experiment == "scalability":
+        return scalability_main(args, cfg, ecfg, exp_dir, stamp)
     proposed = args.proposed or cfg["proposed"]
     algorithms = args.algorithms or [proposed, *cfg["baselines"]]
     if proposed not in algorithms:
@@ -242,6 +246,60 @@ def ablation_main(args: argparse.Namespace, cfg: dict, ecfg: dict, exp_dir: Path
     if not args.no_figures:
         for m, (_, y) in tables.items():
             written.append(plots.block_boxplot(fig_dir / f"block_{m}_{stamp}.png", y, variants, m))
+    for w in written:
+        print("wrote", w)
+    return 0
+
+
+def scalability_main(args: argparse.Namespace, cfg: dict, ecfg: dict, exp_dir: Path, stamp: str) -> int:
+    """Scalability (I33): coverage (levels x algorithms x seeds), table per level and path set time table, LaTeX, figures.
+
+    Descriptive only (one map, nested levels: no test). Levels, severity, seeds and algorithms come from
+    configs/scalability.yaml; --seeds / --algorithms narrow them for a trial.
+    """
+    scfg = load_config("configs/scalability.yaml")
+    algorithms = args.algorithms or list(scfg["algorithms"])
+    seeds = args.seeds if args.seeds is not None else list(range(int(scfg["n_seeds"])))
+    rho = float(ecfg["rho"])
+    res = ag.load_results(exp_dir, args.runs, ag.Rerun.from_config(cfg.get("rerun")))
+    if len(set(res.time_limit.values())) > 1:
+        raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
+    rows = ag.with_metrics(res, cfg["anytime"], ag.VolumeInfo.from_configs(rho))
+    in_scope = [r for r in rows if r["algorithm"] in algorithms]
+    problems = list(res.problems) + ag.bad_gaps(in_scope) + ag.bad_volumes(in_scope)
+    expected = scr.expected_scenarios(scfg, load_config("configs/events.yaml"), rho, seeds)
+    problems += ag.check_coverage(rows, expected, algorithms)
+    counts = Counter((p["problem"], p["algorithm"]) for p in problems)
+    print(f"{len(res.rows)} rows from {len(res.time_limit)} runs; {len(expected)} expected scenarios x {len(algorithms)} algorithms")
+    for (prob, alg), n in sorted(counts.items()):
+        print(f"  {prob:10s} {alg:12s} {n}")
+    blocking_kinds = BLOCKING + (("old_code",) if ecfg.get("rerun_required") else ())
+    blocking = [p for p in problems if p["problem"] in blocking_kinds]
+    summary, fig_dir = output_dirs(exp_dir, args, stamp)
+    print("wrote", report.write_table(summary / f"coverage_{stamp}.csv", problems or [{"problem": "none"}]))
+    if args.coverage_only:
+        return 0
+    if blocking and not args.partial:
+        print(f"{len(blocking)} blocking coverage problems: fix the runs, or pass --partial for a trial analysis")
+        return 1
+    levels = {inst for inst, _ in scr.levels_of(scfg)}
+    rows = [r for r in in_scope if int(r["seed"]) in seeds and r["instance"] in levels and r["severity"] == scfg["severity"]]
+    min_reach = float(ecfg["min_reach"])
+    level_rows = scr.level_table(rows, algorithms, scfg, min_reach)
+    path_rows = scr.path_set_table(rows, scfg)
+    labels = {a: cfg["labels"].get(a, a) for a in algorithms}
+    used = sorted({int(r["seed"]) for r in rows})
+    written = [report.write_table(summary / f"scalability_levels_{stamp}.csv", level_rows),
+               report.write_table(summary / f"scalability_path_set_{stamp}.csv", path_rows),
+               write_text(summary / f"tables_{stamp}.tex", "\n".join([
+                   "% Bảng scalability, sinh bởi scripts/analyze_results.py; không sửa tay (chạy lại để cập nhật).",
+                   lt.scalability_tables(level_rows, path_rows, algorithms, labels, used, int(scfg["n_seeds"]), min_reach,
+                                         args.partial)]))]
+    for r in level_rows:
+        print(f"  {r['algorithm']:10s} K={r['K']:6d} reach {r['reach_rate']:5.1f}% FFR {r['ffr']:5.1f}% "
+              f"T_feas {r['median_t_feas']:8.3f}s T ratio {r['t_ratio']:6.2f} b {r['exponent']:5.2f}")
+    if not args.no_figures:
+        written += plots.scalability_plots(fig_dir, level_rows, path_rows, labels, stamp)
     for w in written:
         print("wrote", w)
     return 0

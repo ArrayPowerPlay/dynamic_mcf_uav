@@ -39,3 +39,7 @@ experiments:
     split: test
     algorithms: [greedy, milp, ga_scratch]
     size_bounds: {small: 200, medium: 1000}   # K < 200 small, K < 1000 medium, else large (configs/network_split.yaml)
+  scalability:                   # I33 (EVAL_METHODS.md section 5): descriptive per level K; levels, severity, seeds and algorithms come from configs/scalability.yaml
+    rho: 0.4
+    rerun_required: false        # milp / milp_old rerun is "should do" for scalability (I31): old_code is reported, not blocking
+    min_reach: 50                # a T ratio between two levels needs at least this % of events reached at both
