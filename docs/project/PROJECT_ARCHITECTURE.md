@@ -27,7 +27,7 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
   Solution             mỗi luồng một đường (tuple id cạnh) hoặc None
       |  evaluate.py   cost, overload, invalid, churn, feasible, objective
       v
-  experiments/         instances.py + run.py (đã có: chạy chuỗi sự kiện -> results/<run>/<dataset>/<instance>/<mức>_seed<k>.csv, mỗi kịch bản một file); thống kê, vẽ hình (chưa làm)
+  experiments/         instances.py + run.py (đã có: chạy chuỗi sự kiện -> results/<run>/<dataset>/<instance>/<mức>_seed<k>.csv, mỗi kịch bản một file); thống kê, vẽ hình (đã có 2026-11-26: aggregate.py, stat_tests.py, report.py, plots.py; `DECISION_LOG.md` mục 61)
 ```
 
 Nguyên tắc: **mỗi tầng chỉ biết tầng ngay dưới nó**. Thuật toán chỉ làm việc với `Network`, `Demand`, `Solution`, không biết định dạng file. Mọi so sánh đều đi qua đúng một hàm `evaluate`.
@@ -60,7 +60,7 @@ dynamic_mcf_uav/
 │   ├── core/                 mô hình bài toán + chấm điểm (đã có): network, uav, paths, candidates, lp, evaluate, utils, loaders/
 │   ├── events/               sinh và áp dụng sự kiện (đã có): generator, store
 │   ├── algorithms/           baseline và thuật toán đề xuất: base.py (lớp Algorithm + registry), greedy.py (B1), repair.py (B2), milp.py, ga_base.py (khung GA chung) + ga_scratch.py (B3), milp_old.py (B4), repair_ls.py (B5), wir_ga.py (WIR-GA)
-│   └── experiments/          instances.py + run.py (đã có); thống kê, vẽ hình (chưa làm)
+│   └── experiments/          instances.py + run.py (đã có); thống kê, vẽ hình (đã có, mục 61)
 ├── tests/                    pytest: test_core.py, test_lp.py, test_events.py, test_candidates.py, test_algorithm_base.py, test_algorithm_contract.py, test_experiments.py, test_evaluate_reference.py, test_greedy.py, test_repair.py, test_milp.py, test_ga_scratch.py, test_repair_ls.py (+ dummy_algo.py: thuật toán giả cho test)
 ├── results/                  kết quả thô CSV: results/<tên>_<giờ>/<dataset>/<instance>/<mức>_seed<k>.csv (mỗi kịch bản một file, không ghi đè)
 ├── figures/                  hình (thư mục rỗng)
@@ -158,11 +158,9 @@ Chạy: `uv run pytest`.
 | Hạng mục | Ghi chú |
 |---|---|
 | Chọn mạng REPETITA | Loader đã viết; D20b đã chốt (25 / 30 / 10) và `select_repetita.py` đã chạy đầy đủ, ghi 65 mạng vào `SELECTION.json`. Đã dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
-| Kịch bản cho REPETITA | `SELECTION.json` đã có (65 mạng); chưa sinh file kịch bản (`make_scenarios.py --dataset topology_zoo --n-seeds 20`) |
 | Cài các baseline trên lớp `Algorithm` | Xong cả B1–B5 và WIR-GA (B5 ngày 2026-11-23, `DECISION_LOG.md` mục 57). Còn: chạy thí nghiệm chính. |
-| Kịch bản ρ = 0,6 và 0,8 (tập độ nhạy), kịch bản scalability (các mức K lồng nhau của `brain`) | ρ = 0,6 / 0,8: có script `make_scenarios.py --rho`; scalability: chưa có code sinh |
+| Kịch bản ρ = 0,6 và 0,8 (tập độ nhạy), kịch bản scalability (các mức K lồng nhau của `brain`) | ρ = 0,6 / 0,8: có script `make_scenarios.py --rho`; scalability: **đã sinh 2026-11-26** (`make_scenarios.py --scalability`, `DECISION_LOG.md` mục 63) |
 | Cấu hình output cho tuning / sensitivity / scalability | **Đã cài 2026-11-15** (`DATA_LAYOUT.md` B.5): `results/<thí nghiệm>/<run>/[<biến thể>/]<dataset>/<instance>/<mức>_seed<k>.csv`, `run_meta.yaml`, cột `experiment`, `variant`, `variant_params`, `lam`, `cbar`. `--resume` đã cài 2026-11-17 (`DATA_LAYOUT.md` B.1b). Tuning GA: `scripts/tune_ga.py` + `src/experiments/tuning.py` + `configs/tuning.yaml` |
-| Thống kê, vẽ hình (`src/experiments/`) | `instances.py` và `run.py` đã có; kiểm định thống kê, bảng tổng hợp và hình chưa làm |
 
 ## 8. Cách thêm thành phần mới
 

@@ -1,0 +1,15 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,sndlib,nobel-germany,heavy,17,1,milp,0.07764494899674901,1121.7798025955833,True,0
+main,,sndlib,nobel-germany,heavy,17,1,milp_old,0.0736191139985749,1121.7798025955833,True,0
+main,,sndlib,nobel-germany,heavy,17,2,milp,0.08926413700100966,766.0828080178516,True,0
+main,,sndlib,nobel-germany,heavy,17,2,milp_old,0.07101490600325633,766.0828080178516,True,0
+main,,sndlib,nobel-germany,heavy,17,3,milp,0.07581229100105702,880.563111276789,True,0
+main,,sndlib,nobel-germany,heavy,17,3,milp_old,0.08841699000186054,868.7249689727897,True,0
+main,,sndlib,nobel-germany,heavy,17,4,milp,0.08716274199832696,1066.8770933815513,True,0
+main,,sndlib,nobel-germany,heavy,17,4,milp_old,0.3112716570030898,1037.1709102635607,True,0
+main,,sndlib,nobel-germany,heavy,17,5,milp,0.416166514998622,985.6962063834044,True,0
+main,,sndlib,nobel-germany,heavy,17,5,milp_old,0.07203712299815379,935.0899750492875,True,0
+main,,sndlib,nobel-germany,heavy,17,6,milp,0.14908242199817323,1351.9269186146555,True,0
+main,,sndlib,nobel-germany,heavy,17,6,milp_old,0.14345863299968187,1354.6446606138513,True,0
+main,,sndlib,nobel-germany,heavy,17,7,milp,0.07919509499697597,1178.6669307059735,True,0
+main,,sndlib,nobel-germany,heavy,17,7,milp_old,0.13465897599962773,1136.0249939028708,True,0

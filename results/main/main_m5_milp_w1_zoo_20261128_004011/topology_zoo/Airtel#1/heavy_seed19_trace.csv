@@ -1,0 +1,9 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Airtel#1,heavy,19,1,milp,0.5180904150001879,247914123.05669296,True,0
+main,,topology_zoo,Airtel#1,heavy,19,1,milp_old,0.224481585999456,230567203.99446946,True,0
+main,,topology_zoo,Airtel#1,heavy,19,2,milp,0.7290949599992018,228895931.2637712,True,0
+main,,topology_zoo,Airtel#1,heavy,19,2,milp_old,0.7074058790021809,198804159.3859263,True,0
+main,,topology_zoo,Airtel#1,heavy,19,3,milp,0.4870418009995774,507173445.3178054,True,0
+main,,topology_zoo,Airtel#1,heavy,19,3,milp_old,2.524062770000455,499035297.9525085,True,0
+main,,topology_zoo,Airtel#1,heavy,19,4,milp,0.24043832900133566,633397221.5508608,True,0
+main,,topology_zoo,Airtel#1,heavy,19,4,milp_old,0.30796623499918496,635398261.397042,True,0

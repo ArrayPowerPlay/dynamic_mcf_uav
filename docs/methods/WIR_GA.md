@@ -63,7 +63,7 @@ WIR-GA là lớp con của `GeneticAlgorithm` (`ga_base.py`), nên các phần s
 - **Nhiễm sắc thể:** như B3 (`PATH_REPRESENTATION.md` mục 3): $g_k \in \{0,\dots,n_k-1\}$ là chỉ số đường trong $\Pi_k$, $g_k \ge n_k$ là bỏ luồng.
 - **Fitness:** `objective` của `evaluate` chung (có $\lambda\cdot$churn ở Pha 2), chấm qua `self.score`, có cache như B3.
 - **Mọi cá thể được sửa khả thi trước khi chấm** (D35, dùng chung cho mọi GA, mục 3.3), nên so sánh là so `objective` (không còn luật Deb).
-- **Chọn lọc, lai, elitism, ngân sách:** giống hệt B3 (tournament 3, lai đều xác suất 0,9, giữ 2 elite), tham số lấy từ `configs/ga.yaml`; GA chỉ dừng theo `time_limit` (D47).
+- **Chọn lọc, lai, elitism, ngân sách:** giống hệt B3 (tournament 3, lai đều xác suất 0,9, giữ 2 elite), tham số lấy từ `configs/ga.yaml`; GA chỉ dừng theo `time_limit` (`DECISION_LOG.md` mục 47).
 
 Cố ý giữ nguyên các phần này để mọi khác biệt so với B3 đến từ ba thành phần W, I, R (và việc WIR-GA nhận thêm đường cũ trong tập đường, D32). Hệ quả kiểm được: tắt cả W, I, R (`anchor: none`, `warm_start: false`, `impact_weight: [1, 1]`, `revert_prob: 0`, `prefer_changed: false`) thì WIR-GA có cùng quần thể đầu, cùng tỉ lệ đột biến và cùng chuỗi số ngẫu nhiên với B3 (có test). Vì GA bị cắt theo giờ nên hai lần chạy không trùng từng bit.
 
@@ -156,7 +156,7 @@ while chưa hết time_limit:
 trả best; memory ← top memory_frac·P cá thể dưới dạng Solution
 ```
 
-GA chỉ dừng khi hết `time_limit` (D47), như B3: không có điều kiện dừng khi trì trệ hay khi hết cá thể mới. "Nhanh hơn" đọc từ trace (thời gian đạt một mức chất lượng, $T_{\text{feas}}$).
+GA chỉ dừng khi hết `time_limit` (`DECISION_LOG.md` mục 47), như B3: không có điều kiện dừng khi trì trệ hay khi hết cá thể mới. "Nhanh hơn" đọc từ trace (thời gian đạt một mức chất lượng, $T_{\text{feas}}$).
 
 ---
 
@@ -235,7 +235,7 @@ Không sửa: `evaluate`, tập đường, bộ sinh sự kiện, các baseline 
 
 ## 8. Ablation
 
-Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`STATISTICAL_TESTING_PLAN.md` mục ablation), chạy trên tập chỉnh:
+Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`STATISTICAL_TESTING_PLAN.md` mục ablation), chạy trên tập độ nhạy (11 mạng, D31; thiết kế chạy ở `TASKS.md` I32):
 
 | Biến thể | Tắt gì | Trả lời câu hỏi |
 |---|---|---|

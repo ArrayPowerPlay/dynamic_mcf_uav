@@ -1,0 +1,11 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,sndlib,pdh,heavy,16,1,repair_ls,0.00022183200053405017,4556.023718101916,True,0
+main,,sndlib,pdh,heavy,16,2,repair_ls,0.00022376299602910876,5883.129073024215,True,0
+main,,sndlib,pdh,heavy,16,3,repair_ls,0.00034881099418271333,6591.858187144391,True,0
+main,,sndlib,pdh,heavy,16,4,repair_ls,0.00029141499544493854,11139.401374800951,True,1
+main,,sndlib,pdh,heavy,16,4,repair_ls,0.0008968280017143115,10076.80699481318,True,1
+main,,sndlib,pdh,heavy,16,4,repair_ls,0.002390816996921785,8912.733811854128,True,1
+main,,sndlib,pdh,heavy,16,5,repair_ls,0.00022123000235296786,10172.96005889245,True,1
+main,,sndlib,pdh,heavy,16,6,repair_ls,0.00021461700089275837,19136.95524000272,True,4
+main,,sndlib,pdh,heavy,16,6,repair_ls,0.0004443340003490448,16016.019451121518,True,3
+main,,sndlib,pdh,heavy,16,6,repair_ls,0.0006630090065300465,13041.601890859614,True,2

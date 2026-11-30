@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Marwan#1,medium,4,1,milp,0.0009120409958995879,4503293.450002135,True,0
+main,,topology_zoo,Marwan#1,medium,4,1,milp_old,0.0005622500320896506,4503293.450002135,True,0
+main,,topology_zoo,Marwan#1,medium,4,1,repair,6.995798321440816e-05,4503293.450002135,True,0
+main,,topology_zoo,Marwan#1,medium,4,1,ga_scratch,0.0002576670376583934,4503293.450002135,True,0
+main,,topology_zoo,Marwan#1,medium,4,1,wir_ga,0.002388958993833512,4503293.450002135,True,0
+main,,topology_zoo,Marwan#1,medium,4,1,repair_ls,0.00010033295257017016,4503293.450002135,True,0
+main,,topology_zoo,Marwan#1,medium,4,2,milp,0.0009617090108804405,3738038.806273884,True,0
+main,,topology_zoo,Marwan#1,medium,4,2,milp_old,0.0005347499973140657,3738038.806273884,True,0
+main,,topology_zoo,Marwan#1,medium,4,2,repair,6.479199510067701e-05,3738038.806273884,True,0
+main,,topology_zoo,Marwan#1,medium,4,2,ga_scratch,0.00023391598369926214,3738038.806273884,True,0
+main,,topology_zoo,Marwan#1,medium,4,2,wir_ga,0.0022974999737925828,3738038.806273884,True,0
+main,,topology_zoo,Marwan#1,medium,4,2,repair_ls,9.154097642749548e-05,3738038.806273884,True,0

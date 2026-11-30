@@ -119,7 +119,7 @@ Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 - Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
 - Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15).
-- Bảng tổng hợp (gap, FFR, ...) và hình chưa được sinh tự động; hình sẽ nằm trong `figures/`.
+- Bảng tổng hợp (gap, FFR, kiểm định, ...) và hình sinh bằng `scripts/analyze_results.py` (mục B.8); hình nằm trong `figures/`.
 
 ### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-17, đã cài)
 
@@ -133,7 +133,7 @@ python scripts/run_experiment.py --dataset sndlib --split test --n-seeds 20 --al
 - Kịch bản nào đã có file CSV chính thì bỏ qua (in `done, skipped`); kịch bản còn thiếu chạy và ghi vào cùng thư mục. Có thể dùng để mở rộng lưới (thêm seed, thêm mạng) miễn là cấu hình giống.
 - Khi chạy tiếp, bộ chạy so `run_meta.yaml` với hiện tại: `experiments_config` (đã áp các cờ ghi đè như `--time-limit`, `--algorithms`, `--lam-mult`; bỏ qua `results_dir`) và bản chụp từng file `configs/*.yaml`. **Lệch thì dừng với lỗi nêu tên khóa lệch**, vì ghép dòng của hai cấu hình vào một thư mục sẽ làm sai thống kê. Muốn đổi cấu hình thì mở lần chạy mới. Commit git khác chỉ in cảnh báo.
 - Mỗi lần chạy tiếp được nối vào danh sách `resumed` (giờ, lệnh, commit) trong `run_meta.yaml`.
-- Chỉ chạy tiếp được lần chạy `main` hoặc `scalability`; tuning và sensitivity (nhiều biến thể trong một thư mục) chưa hỗ trợ. Thư mục chạy trước 2026-11-15 không có `run_meta.yaml` đủ nên không chạy tiếp được.
+- Chỉ chạy tiếp được lần chạy `main` hoặc `scalability`; tuning chưa hỗ trợ; sensitivity chạy tiếp bằng `run_sensitivity.py --resume <thư mục run>` (lặp lại đúng các cờ của lệnh đầu). Thư mục chạy trước 2026-11-15 không có `run_meta.yaml` đủ nên không chạy tiếp được.
 - S₀ đọc từ `data/initial/` (mục B.6), nên chạy tiếp xuất phát từ đúng cùng S₀ với lần đầu.
 
 ### B.2b File trace anytime (2026-11-14)
@@ -162,14 +162,14 @@ Mỗi dòng ứng với **một cặp (sự kiện `t`, thuật toán)** trong m
 | `objective` | Mục tiêu = cost + phạt bỏ luồng + phạt quá tải + λ·churn. **Càng nhỏ càng tốt.** |
 | `cost` | Chi phí định tuyến thuần $\sum_k d_k \sum_{e \in P_k} c_e$ trên các luồng được chở. |
 | `lp_bound` | Cận dưới LP trên $G_t$ (từ `lp_bounds[t]` của kịch bản). |
-| `ratio` | `objective / lp_bound`. Gap (%) = $100 \times (\text{ratio} - 1)$. `ratio` nhỏ hơn 1 rõ rệt là lỗi (sai số làm tròn cỡ 1e-15 thì bỏ qua). |
+| `ratio` | `objective / lp_bound`. Có cả λ·churn nên **không** phải Gap của bài: Gap (%) = $100 \times ((\text{objective} - \text{lam} \cdot \text{churn}) / \text{lp\_bound} - 1)$ (`EVAL_METHODS.md` mục 1). `ratio` nhỏ hơn 1 rõ rệt khi `lam × churn` = 0 là lỗi (sai số làm tròn cỡ 1e-15 thì bỏ qua). |
 
 **Tính khả thi**
 
 | Cột | Ý nghĩa |
 |---|---|
 | `overload` | Tổng tải vượt dung lượng trên mọi cạnh. Lời giải tốt phải bằng 0. |
-| `n_dropped` | Số luồng bị bỏ (đường là `None`). |
+| `n_dropped` | Số luồng bị bỏ (đường là `None`). Khối lượng bị bỏ **không có cột riêng**: tính ngược từ `objective`, `cost`, `lam`, `churn`, `overload` và `drop_penalty` của file kịch bản (`EVAL_METHODS.md` mục 4, B.8). |
 | `n_invalid` | Số luồng có đường sai (không nối liền nguồn đến đích, không phải đường đơn, hoặc đi qua link/UAV đã chết). |
 | `feasible` | `True` nếu `n_invalid = 0` **và** `overload = 0`. Lưu ý: vẫn cho phép bỏ luồng. "Khả thi đầy đủ" (FFR) còn đòi `n_dropped = 0`. |
 
@@ -212,13 +212,13 @@ import csv, glob
 import numpy as np
 
 rows = []
-for f in glob.glob("results/main_20261109_120000/**/*.csv", recursive=True):
+for f in glob.glob("results/main/main_20261109_120000/**/*.csv", recursive=True):
     with open(f, newline="") as fh:
         rows += list(csv.DictReader(fh))          # mọi giá trị là chuỗi; "" nghĩa là trống (NR)
 
 for algo in sorted({r["algorithm"] for r in rows}):
     r = [x for x in rows if x["algorithm"] == algo]
-    gap = np.mean([100 * (float(x["ratio"]) - 1) for x in r])
+    gap = np.mean([100 * ((float(x["objective"]) - float(x["lam"]) * int(x["churn"])) / float(x["lp_bound"]) - 1) for x in r])
     ffr = np.mean([int(x["n_invalid"]) == 0 and float(x["overload"]) == 0 and int(x["n_dropped"]) == 0 for x in r])
     print(f"{algo}: gap {gap:.2f}%  FFR {100 * ffr:.1f}%  runtime {np.mean([float(x['runtime']) for x in r]):.3f}s")
 ```
@@ -230,7 +230,7 @@ Khi tổng hợp, nhớ các điểm sau (chi tiết trong `docs/evaluation/EVAL
 
 ### B.5 Cấu trúc cho các thí nghiệm (chốt 2026-11-09; **đã cài 2026-11-15**, `--resume` cài 2026-11-17, `DECISION_LOG.md` mục 45, 49)
 
-Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và cờ `--experiment main|scalability` của `scripts/run_experiment.py`; tuning chạy bằng `scripts/tune_ga.py`. Tuning và sensitivity bắt buộc có biến thể kèm `variant_params`; tên biến thể phải là một tên thư mục (chữ, số, `. _ + -`), main và scalability không được có. Thêm biến thể vào một lần chạy có sẵn thì thí nghiệm phải trùng với `run_meta.yaml`. `k_paths` (nếu ghi đè) dùng chung cho S₀ và tập đường Yen của mọi sự kiện. **Sensitivity chưa có runner:** CLI chưa nhận biến thể, vì nhãn biến thể phải khớp đúng tham số thật đã chạy (ρ, `lam_mult`, `k_paths`). Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. **Chưa cài:** `--resume` và ghi file qua tên tạm (việc của P3).
+Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và cờ `--experiment main|scalability` của `scripts/run_experiment.py`; tuning chạy bằng `scripts/tune_ga.py`. Tuning và sensitivity bắt buộc có biến thể kèm `variant_params`; tên biến thể phải là một tên thư mục (chữ, số, `. _ + -`), main và scalability không được có. Thêm biến thể vào một lần chạy có sẵn thì thí nghiệm phải trùng với `run_meta.yaml`. `k_paths` (nếu ghi đè) dùng chung cho S₀ và tập đường Yen của mọi sự kiện. **Sensitivity có runner riêng (I25, 2026-11-26):** `scripts/run_sensitivity.py` + `src/experiments/sensitivity.py` + `configs/sensitivity.yaml` (8 biến thể OFAT, 5 thuật toán, mức vừa, 10 seed). Tên biến thể, `variant_params` và tham số áp cho bộ chạy đều sinh từ một dict; `run_experiment` từ chối nếu nhãn khác tham số thực tế (`check_variant_matches_settings`). `run_experiment.py` vẫn không nhận biến thể. Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. `--resume` và ghi file qua tên tạm đã cài (B.1b); riêng sensitivity có `--resume` riêng (`check_resume`: so `run_meta.yaml`, bỏ qua kịch bản đã có CSV).
 
 ```
 results/
@@ -238,17 +238,20 @@ results/
   tuning/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv
   sensitivity/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv
   scalability/<run>/<dataset>/<mạng>@K<k>/<mức>_seed<n>.csv              # K nằm trong tên mạng
+  static/<run>/<dataset>/<instance>.csv                                    # bảng tĩnh Pha 1 (I30): t = 0, một dòng mỗi (thuật toán, seed thuật toán)
 ```
+
+- **Static (I30, cài 2026-11-28, `DECISION_LOG.md` mục 67):** `scripts/run_static.py` + `src/experiments/static.py` + `configs/static.yaml`. Bài toán lúc t = 0 trên mỗi mạng test, giải từ đầu (không lời giải cũ, churn 0, λ = 0); cột ở `STATIC_FIELDS` (giống CSV chính nhưng bỏ `severity`, `t`, `event_kind`, `variant`, `cbar`, `lp_path_time`; `seed` là seed thuật toán; `lp_bound` = `lp_bounds[0]` của file kịch bản; `path_set_time` = thời gian dựng tập Yen ∪ LP trên G₀, ngoài `runtime`). Kèm `<instance>_trace.csv`. `--resume` bỏ qua mạng đã có CSV.
 
 - **`<run>`** là một lần bấm lệnh chạy, tên `<tiền tố từ --name>_<giờ bắt đầu>`. Ví dụ: `results/main/wir_ga_s0-9_20261123_090000/`, `results/sensitivity/sens_wirga_20261117_143000/`. Mỗi `<run>` có `run_meta.yaml` (lệnh chạy, commit git, bản chụp các config) và, sau khi phân tích, thư mục `summary/` chứa bảng tổng hợp. Hình nằm ở `figures/<thí nghiệm>/<run>/`.
 - **`<biến thể>`** chỉ có ở tuning và sensitivity; tên **liệt kê đủ giá trị mọi tham số đang được quét**, theo thứ tự cố định, để mở một file là biết cấu hình:
-  - sensitivity (thứ tự `rho`, `lam`, `k`; `lam` tính theo bội của c̄): `rho0.4_lam1_k10` là base (mọi tham số ở mức chính, **cũng là một biến thể bình thường**), `rho0.6_lam1_k10`, `rho0.8_lam1_k10`, `rho0.4_lam0_k10`, `rho0.4_lam0.5_k10`, `rho0.4_lam2_k10`, `rho0.4_lam1_k5`, `rho0.4_lam1_k20`. Nếu quét thêm tham số GA thì nối tiếp vào tên, ví dụ `..._pop20_mut2`. Biến thể `rho0.6_...` đọc kịch bản từ `data/scenarios/rho0.6/`; các biến thể khác dùng `rho0.4/`.
+  - sensitivity (thứ tự `rho`, `lam`, `k`; `lam` tính theo bội của c̄): `rho0.4_lam1_k10` là base (mọi tham số ở mức chính, **cũng là một biến thể bình thường**), `rho0.6_lam1_k10`, `rho0.8_lam1_k10`, `rho0.4_lam0_k10`, `rho0.4_lam0.5_k10`, `rho0.4_lam2_k10`, `rho0.4_lam1_k5`, `rho0.4_lam1_k20`. Nếu quét thêm tham số GA thì nối tiếp vào tên, ví dụ `..._pop20_mut2`. Biến thể `rho0.6_...` đọc kịch bản từ `data/scenarios/rho0.6/`; các biến thể khác dùng `rho0.4/`. S₀ của mỗi biến thể lấy ở `data/initial/rho<ρ>[_k<k>]_lp/`, nên cần thêm S₀ `rho0.4_k5_lp`, `rho0.4_k20_lp` (11 mạng mỗi thư mục); tạo một lần bằng `run_sensitivity.py --prepare-initial` rồi chia sẻ qua git (chạy `--machine` mà thiếu S₀ thì báo lỗi, để mọi máy xuất phát từ cùng S₀).
   - tuning: `pop50_mut2_bias0.5` (tên tham số do người chỉnh đặt, liệt kê đủ tham số đang quét).
-- **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/`. Không có tầng biến thể.
-- **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**, ví dụ `{"rho": 0.6, "lam": 1.0, "k_paths": 10}`).
-- **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>/<dataset>/<instance>.json` và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
+- **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/` (mức vừa, seed 0–4, cấu hình `configs/scalability.yaml`; sinh bằng `make_scenarios.py --scalability`, S₀ bằng `make_initial_solutions.py --scalability`). Mỗi mức giữ K luồng là tiền tố của một lần xáo trộn có seed (nên các mức lồng nhau) lấy **trước** khi hiệu chỉnh theo ρ, nên mỗi mức có tải ρ = 0,4 riêng (lưu lượng mỗi luồng nhỏ đi khi K lớn). Không có tầng biến thể. Tên `<mạng>@K<k>` do `src/experiments/instances.py` (`build_named_instance`) hiểu; `list_instances` không liệt kê các mức này, và `split_of` xếp chúng cùng tập với mạng gốc (`brain@K1000` là `excluded`).
+- **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**; sensitivity: `{"rho": 0.6, "lam_mult": 1.0, "k_paths": 10}`, khóa trùng tên khóa của bộ chạy; `lam_mult` là hệ số nhân của c̄, không phải λ).
+- **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>[_k<k>][_lp]/<dataset>/<instance>.json` (từ D37 thí nghiệm chính dùng `rho<ρ>_lp/`, xem B.6) và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
 - **Chạy tiếp được (đã cài 2026-11-17, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
-- Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed`.
+- Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed` (đã cài 2026-11-26: `src/experiments/aggregate.py`, mục B.8).
 
 ### B.6 Lời giải ban đầu S₀ (`data/initial/`) (chốt 2026-11-09; đã cài trong `src/experiments/initial.py`)
 
@@ -259,9 +262,9 @@ data/initial/
   rho0.4/
     sndlib/
       abilene.json                         # S₀ của mạng abilene ở rho = 0.4
-      brain@K1000.json                     # scalability: mỗi mức K là một "mạng" riêng
-  rho0.4_k5/ ...                           # biến thể k_paths khác mặc định có thư mục riêng (quyết định H4)
-  rho0.4_lp/ ...                           # S₀ tính trên Yen ∪ LP (D37, đã cài và đã tính đủ 113 file): thư mục S₀ của thí nghiệm chính; rho0.4/ là S₀ trên Yen thuần (cũ, giữ để so sánh và cho biến thể `lp_paths: false`)
+      brain@K1000.json                     # scalability: mỗi mức K là một "mạng" riêng (thực tế nằm ở rho0.4_lp/, xem dưới)
+  rho0.4_k5_lp/ ...                        # biến thể k_paths khác mặc định có thư mục riêng (`rho<ρ>_k<k>[_lp]`, `src/experiments/initial.py`)
+  rho0.4_lp/ ...                           # S₀ tính trên Yen ∪ LP (D37, đã cài và đã tính đủ 113 file; cộng 5 mức `brain@K*` của scalability): thư mục S₀ của thí nghiệm chính và của scalability; rho0.4/ là S₀ trên Yen thuần (cũ, giữ để so sánh và cho biến thể `lp_paths: false`)
 ```
 
 - **Khóa của một file** là (ρ, mạng) và `k_paths` khi khác mặc định (10). Không phụ thuộc mức nặng/nhẹ hay seed, vì S₀ tính trước mọi sự kiện.
@@ -283,3 +286,35 @@ $$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số lu�
 - **Runner** gọi hàm này một lần cho mỗi kịch bản, sau khi đọc S₀. S₀ không cần λ (chưa có lời giải cũ nên churn bằng 0) nên không có vòng phụ thuộc.
 - **Ghi vết:** CSV kết quả thêm cột `lam` và `cbar`; `run_meta.yaml` ghi `lam_mult`. Đọc CSV là biết kịch bản dùng λ nào.
 - **Không** lưu λ hay $\bar c$ trong file S₀ hay file kịch bản: dữ liệu suy ra được thì không lưu hai nơi, tránh lệch khi đổi cách tính chi phí.
+
+### B.8 Bảng tổng hợp, kiểm định và hình: `scripts/analyze_results.py` (2026-11-26, Sheet tuần 9 mục 7)
+
+```
+python scripts/analyze_results.py --experiment main --coverage-only   # chỉ kiểm tra thiếu/trùng
+python scripts/analyze_results.py --experiment main                   # gộp mọi lần chạy, bảng + kiểm định + hình
+python scripts/analyze_results.py --experiment sensitivity            # ΔGap theo biến thể (EVAL_METHODS mục 6)
+python scripts/analyze_results.py --experiment static                 # bảng tĩnh Pha 1 (I30), CSV + LaTeX
+python scripts/analyze_results.py --experiment ablation               # biến thể WIR-GA so với full (I32), CSV + LaTeX
+python scripts/analyze_results.py --experiment scalability            # T_feas, FFR, path_set_time theo K (I33), CSV + LaTeX + hình
+```
+
+- **Đọc:** mọi thư mục có `run_meta.yaml` dưới `results/<thí nghiệm>/` (hoặc `--runs`), bỏ file trace và thư mục `summary/`. Một đơn vị kết quả là (`algorithm`, `variant`, `dataset`, `instance`, `severity`, `seed`).
+- **Kiểm tra phủ** (luôn ghi `coverage_<giờ>.csv`), so với file kịch bản của tập (`split`, seed, mức trong `configs/stats.yaml`):
+  - `duplicate`: cùng đơn vị ở hơn một CSV (hai máy chạy trùng seed); giữ lần chạy sớm nhất;
+  - `superseded` (chạy lại, mục `rerun` của `configs/stats.yaml`, I31): đơn vị của `milp`/`milp_old` có ở cả lần chạy trước bản sửa HiGHS 1 luồng (commit `88d2804`) và lần chạy sau; **giữ lần chạy sau bản sửa** (nhiều lần sau thì lần sớm nhất trong số đó), bỏ dòng cũ; không chặn. Lần chạy "sau bản sửa" = `git_commit` trong `run_meta.yaml` có commit sửa là tổ tiên (`git merge-base --is-ancestor`, bỏ đuôi `-dirty`); commit không có trong repo local thì script dừng, cần `git fetch`;
+  - `old_code`: đơn vị của `milp`/`milp_old` chỉ có ở lần chạy trước bản sửa; vẫn giữ dòng cũ. Chặn kiểm định nếu thí nghiệm đặt `rerun_required: true` (thí nghiệm chính), chỉ báo nếu `false` (độ nhạy, chạy lại không bắt buộc, hạn chế E19);
+  - `missing`: kịch bản không có dòng của một thuật toán;
+  - `incomplete`: số dòng khác số sự kiện của kịch bản;
+  - `extra`: dòng của kịch bản ngoài tập mong đợi (seed, mức, tập khác); không chặn;
+  - `bad_gap`: Gap không hữu hạn hoặc âm quá 1e-6 %, phải điều tra (`STATISTICAL_TESTING_PLAN.md` mục 6);
+  - `bad_volume`: khối lượng bị bỏ tính ngược không hữu hạn hoặc vượt 100% tổng khối lượng (xem bên dưới), phải điều tra.
+
+  Có `duplicate`, `missing`, `incomplete`, `bad_gap`, `bad_volume` (hoặc `old_code` khi `rerun_required`) thì script dừng trước khi kiểm định, trừ khi thêm `--partial` (chạy thử: mỗi mạng chỉ dùng các kịch bản mọi thuật toán đều có).
+- **Gap tính lại, không dùng cột `ratio`:** `ratio` = `objective / lp_bound` mà `objective` có cả λ·churn. Gap theo `EVAL_METHODS.md` mục 1 không gồm phần phạt này: Gap = 100 × ((`objective` − `lam` × `churn`) / `lp_bound` − 1).
+- **Khối lượng luồng bị bỏ** (cột `dropped_vol`, % tổng khối lượng; `dropped_flows` là % số luồng): tính ngược từ CSV theo `EVAL_METHODS.md` mục 4, nên **không cần chạy lại** và không cần cột mới trong CSV. Script đọc `drop_penalty`, `overload_penalty` và `meta.instance_seed` trong file kịch bản, dựng lại mạng để lấy tổng $\sum d_k$ (`aggregate.VolumeInfo`), và chỉ đọc khi dòng có bỏ luồng. Vì vậy phải giữ nguyên file kịch bản và các cột của CSV (`RUN_NOTES.md` mục 3).
+- **Ghi ra** (mọi tên file có đuôi giờ phân tích, không ghi đè): `<run>/summary/` gồm `coverage`, `descriptive` (chung, theo mức, theo loại sự kiện), `friedman`, `pairwise` (Wilcoxon, Holm, sign test, rank-biserial, CI), `blocks` (bảng $Y[b,a]$), hoặc `sensitivity`; hình ở `figures/<thí nghiệm>/<run>/`. `<run>` là lần chạy được phân tích nếu `--runs` chỉ có một; nếu gộp nhiều lần chạy thì là thư mục mới `results/<thí nghiệm>/<name>_<giờ>/` chứa `analysis_meta.yaml` (danh sách lần chạy đã gộp) và `summary/`; thư mục này không có `run_meta.yaml` nên lần gộp sau bỏ qua nó.
+- **Bảng LaTeX cho bài** (`tables_<giờ>.tex` trong `summary/`, `src/experiments/latex_tables.py`, `DECISION_LOG.md` mục 71): thí nghiệm chính có bảng mô tả (`tab:main-desc`: Gap TB, P90, TB theo mức, FFR, churn, thời gian) và bảng kiểm định (`tab:stat-main`: trung vị $d_b$ kèm CI, T/H/B, $p_{\mathrm{Holm}}$, $r$, `*` khi có ý nghĩa và Friedman đạt, p Friedman trong chú thích); độ nhạy có bảng `tab:sens` (Gap gốc và ΔGap, `*` khi CI không chứa 0). Số lấy từ đúng các hàng ghi ra CSV, dấu phẩy thập phân; tên thuật toán theo `labels` của `configs/stats.yaml`. Chú thích ghi số seed thực có; ít hơn số seed dự kiến hoặc có `--partial` thì chú thích bắt đầu bằng **Bản tạm**. Khi đủ dữ liệu: chạy lại lệnh, dán file `.tex` mới vào báo cáo.
+- **Ablation WIR-GA** (`--experiment ablation`, I32, `DECISION_LOG.md` mục 73): đọc `results/ablation/*/<biến thể>/...`; chỉ dòng `wir_ga`, mỗi biến thể của `configs/ablation.yaml` đóng vai một thuật toán. Kiểm phủ từng biến thể (cùng các loại lỗi ở trên; biến thể lạ báo `extra`). Kiểm định theo `STATISTICAL_TESTING_PLAN.md`: Friedman trên các biến thể, rồi `full` so với từng biến thể còn lại bằng Wilcoxon ghép theo mạng, Holm trong từng chỉ số; chỉ số Gap và churn (`configs/stats.yaml`, mục `ablation`). `summary/` có `coverage`, `descriptive`, `friedman`, `pairwise` (`baseline` = biến thể, $d$ = `full` − biến thể, âm là `full` tốt hơn), `blocks`, `tables_<giờ>.tex` (`tab:ablation`, dấu đã đổi để $\tilde d$ dương là bỏ thành phần làm kém đi) và hình hộp theo mạng trong `figures/ablation/`.
+- **Scalability** (`--experiment scalability`, I33, `DECISION_LOG.md` mục 74): đọc `results/scalability/*/`; mức, seed và thuật toán lấy từ `configs/scalability.yaml` (5 mức `brain@K*` × 6 thuật toán × 5 seed), kiểm phủ như thí nghiệm chính (`milp`/`milp_old` chạy trước bản sửa là `old_code`, không chặn). **Chỉ mô tả, không kiểm định** (một mạng, các mức lồng nhau, không phải khối độc lập). `summary/` có `coverage`, `scalability_levels_<giờ>.csv` (mỗi dòng một cặp thuật toán × mức: tỉ lệ đạt, FFR, trung vị $T_{\mathrm{feas}}$ trên các lượt đạt, Gap TB, runtime TB, tỉ lệ $K$, tỉ lệ $T$ so với mức trước và số mũ $b$ của $T \sim K^b$; tỉ lệ chỉ tính khi cả hai mức đạt ít nhất `min_reach` = 50% lượt), `scalability_path_set_<giờ>.csv` (theo mức và loại sự kiện: trung vị và lớn nhất của `path_set_time`, trung vị `lp_path_time`; mỗi sự kiện đếm một lần vì hai cột này chung mọi thuật toán), `tables_<giờ>.tex` (`tab:scal`, `tab:scal-path`) và ba hình trong `figures/scalability/` (`scal_t_feas`, `scal_ffr`, `scal_path_set`).
+- **Bảng tĩnh Pha 1** (`--experiment static`, I30 phần b, `src/experiments/static_report.py`, `DECISION_LOG.md` mục 70): đọc `results/static/*/<dataset>/<instance>.csv` (bỏ `*_trace.csv`); đơn vị (mạng, thuật toán, seed thuật toán), trùng thì giữ lần chạy sớm nhất (`duplicate`); so với tập test (`split` của mục `static` trong `configs/stats.yaml`) và số seed mỗi thuật toán của `configs/static.yaml` để báo `missing`/`extra`; `missing` hoặc `duplicate` thì dừng, trừ khi `--partial`. Gap = 100 × (`objective` / `lp_bound` − 1) (t = 0, không churn), FFR = 100 nếu không đường sai, không quá tải, không bỏ luồng. Mỗi mạng: trung bình qua seed (B3 thêm độ lệch chuẩn). Nhóm: bộ dữ liệu × cỡ theo K (nhỏ < 200, vừa < 1000, lớn còn lại, như `configs/network_split.yaml`), từng bộ dữ liệu và "tất cả"; mỗi mạng một phiếu, kèm trung vị Gap vì vài mạng bỏ luồng có Gap hàng trăm %. Ghi ra `static_networks_<giờ>.csv`, `static_groups_<giờ>.csv` và `static_tables_<giờ>.tex` (hai bảng booktabs, dấu phẩy thập phân: `tab:static-summary`, `tab:static-detail`). Chỉ mô tả, không kiểm định (mục 66).
+
