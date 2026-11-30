@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Iterable
+from itertools import pairwise
 from typing import Any
 
 SEVERITY_VI = {"light": "nhẹ", "medium": "vừa", "heavy": "nặng"}
@@ -218,5 +219,56 @@ def ablation_table(friedman: list[dict], pairs: list[dict], means: dict[str, dic
                          f"{tex_p(float(r['holm_p']))}{star} \\\\")
         if i + 1 < len(metrics):
             lines.append("\\midrule")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
+    return "\n".join(lines)
+
+
+def scalability_tables(level_rows: list[dict], path_rows: list[dict], algorithms: list[str], labels: dict[str, str],
+                       seeds: Iterable[int], planned: int, min_reach: float, partial: bool = False,
+                       label: str = "tab:scal") -> str:
+    """Two scalability tables (EVAL_METHODS.md section 5): per algorithm over the levels K, and the path set times.
+
+    First table, one block per measure with a column per level: median T_feas over the events that reached a full
+    feasible solution, the T ratio against the previous level (only where both levels reach at least `min_reach` %
+    of the events), reach rate, FFR and mean Gap. '--' = no value (never reached, or ratio not valid).
+    Second table: median time to update the shared Yen path set per event kind, the largest time, and the median LP
+    time, per level; these times are outside the algorithm time limit (D24).
+    """
+    note, prov = data_note(seeds, planned, partial)
+    ks = sorted({int(r["K"]) for r in level_rows})
+    by = {(r["algorithm"], int(r["K"])): r for r in level_rows}
+    cols = "@{}l" + "r" * len(ks) + "@{}"
+    head = "Thuật toán & " + " & ".join(f"$K={k:,}$".replace(",", "\\,") for k in ks) + " \\\\"
+    text = ("Scalability trên một mạng (\\texttt{brain}), $K$ luồng lồng nhau, mức sự kiện vừa. $T_{\\mathrm{feas}}$: trung vị "
+            "(giây) trên các lượt đạt lời giải khả thi đầy đủ. Tỉ lệ $T$: so với mức trước, chỉ tính khi cả hai mức đạt "
+            f"ít nhất ${tex_num(min_reach, 0)[1:-1]}\\%$ số lượt; tỉ lệ $K$ giữa hai mức liên tiếp là "
+            + ", ".join(tex_num(b / a, 1) for a, b in pairwise(ks)) + ". Đạt: tỉ lệ lượt đạt lời giải khả thi đầy đủ "
+            "trong giới hạn thời gian. Chỉ một mạng nên không tổng quát hóa cho mọi topology.")
+    lines = ["\\begin{table}[t]", "\\centering", _caption(text, note, prov), f"\\label{{{label}}}", "\\small",
+             f"\\begin{{tabular}}{{{cols}}}", "\\toprule", head]
+    blocks = [("Trung vị $T_{\\mathrm{feas}}$ (s)", "median_t_feas", 3), ("Tỉ lệ $T$ so với mức trước", "t_ratio", 2),
+              ("Đạt ($\\%$)", "reach_rate", 1), ("FFR ($\\%$)", "ffr", 1), ("Gap trung bình ($\\%$)", "mean_gap", 2)]
+    for title, key, nd in blocks:
+        lines += ["\\midrule", f"\\multicolumn{{{len(ks) + 1}}}{{@{{}}l}}{{\\textit{{{title}}}}} \\\\"]
+        for a in algorithms:
+            vals = [by.get((a, k)) for k in ks]
+            lines.append(f"{labels.get(a, a)} & " + " & ".join(
+                tex_num(v[key], nd) if v is not None else "--" for v in vals) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
+    kinds = [("link_failure", "đứt link"), ("uav_shutdown", "UAV tắt"), ("congestion", "nghẽn")]
+    pby = {(r["K"], r["event_kind"]): r for r in path_rows}
+    text2 = ("Thời gian cập nhật tập đường Yen (\\texttt{path\\_set\\_time}) theo $K$, trung vị theo loại sự kiện (giây), và "
+             "thời gian giải LP lấy đường (\\texttt{lp\\_path\\_time}). Hai thời gian này dùng chung cho mọi thuật toán và "
+             "nằm ngoài giới hạn thời gian của thuật toán (D24). Chỉ dựng lại Yen cho luồng có đường nằm trên link bị "
+             "mất nên sự kiện nghẽn (chỉ giảm dung lượng) gần như không tốn thời gian.")
+    lines += ["\\begin{table}[t]", "\\centering", _caption(text2, note, prov), f"\\label{{{label}-path}}", "\\small",
+              "\\begin{tabular}{@{}rrrrrr@{}}", "\\toprule",
+              "$K$ & " + " & ".join(n for _, n in kinds) + " & Lớn nhất & LP (trung vị) \\\\", "\\midrule"]
+    for k in ks:
+        allr = pby.get((k, "all"))
+        lines.append(f"${k:,}$".replace(",", "\\,") + " & " + " & ".join(
+            tex_num(pby[(k, kd)]["median_path_set_time"], 3) if (k, kd) in pby else "--" for kd, _ in kinds)
+            + f" & {tex_num(allr['max_path_set_time'], 2) if allr else '--'}"
+            + f" & {tex_num(allr['median_lp_path_time'], 2) if allr else '--'} \\\\")
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
     return "\n".join(lines)
