@@ -18,6 +18,8 @@
 
 **2c. Scalability:** `scripts/run_experiment.py --dataset sndlib --experiment scalability --machine m --name scal` (mặc định chạy 5 mức `brain@K*` ở mức vừa, 6 thuật toán của `configs/scalability.yaml` (không B1), 1 seed mỗi máy: seed m−1). Cần có kịch bản `data/scenarios/rho0.4/excluded/sndlib/brain@K*/` và S₀ `data/initial/rho0.4_lp/sndlib/brain@K*.json` (đã tạo một lần và đã commit, `DECISION_LOG.md` mục 63); thiếu S₀ thì lệnh dừng trước khi tạo thư mục run.
 
+**2d. Ablation WIR-GA:** `scripts/run_ablation.py --machine m --workers 7 --name abl` (8 biến thể của `configs/wir_ga.yaml`, chỉ WIR-GA, tập độ nhạy, mức vừa, λ = 1 × c̄, seed 0–1, ..., 8–9 theo `--machine`; S₀ chính đã có). Bị ngắt thì chạy lại đúng lệnh đó kèm `--resume <RUN_DIR>`.
+
 **3. Sau khi chốt tham số khi không được đổi.** Không đổi file trong `configs/*.yaml`, không đổi code thuật toán. Trước khi chạy, `git pull` nhánh `main` đã đóng băng và kiểm tra `pytest` qua. **Khối lượng luồng bị bỏ** được tính ngược từ CSV (`EVAL_METHODS.md` mục 4), nên không cần chạy thêm gì, nhưng đừng đổi `src/core/evaluate.py`, đừng bỏ hay đổi tên các cột `objective`, `cost`, `lam`, `churn`, `overload`, `n_dropped`, `n_invalid` của CSV, và đừng sinh lại file kịch bản trong `data/scenarios/`.
 
 **4. Một lần chạy một thư mục.** Mỗi lần bấm lệnh tạo một thư mục `<run>` mới. Nếu bị ngắt (mất điện, tắt máy), chạy lại bằng `--resume <RUN_DIR>` với **đúng thư mục cũ** để bỏ qua kịch bản đã xong. Đừng bấm lại lệnh gốc, vì nó tạo thư mục mới và chạy lại từ đầu. Không chạy hai lệnh cùng ghi một thư mục.

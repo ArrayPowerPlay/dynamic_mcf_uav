@@ -7,6 +7,7 @@ Usage:
          ga_scratch --proposed ga_scratch --partial --name trial                # trial on part of the data
   python scripts/analyze_results.py --experiment sensitivity                     # ΔGap per variant (OFAT)
   python scripts/analyze_results.py --experiment static                          # Phase 1 table (I30), LaTeX too
+  python scripts/analyze_results.py --experiment ablation                        # WIR-GA variants vs full (I32), LaTeX too
 
 Settings (alpha, permutations, bootstrap, seed, proposed method, baselines, split and seeds of each experiment)
 come from configs/stats.yaml. Reads results/<experiment>/*/ (every run folder with run_meta.yaml) or only --runs.
@@ -50,7 +51,7 @@ BLOCKING = ("missing", "incomplete", "duplicate", "bad_gap", "bad_volume")
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--experiment", required=True, choices=["main", "sensitivity", "static"])
+    ap.add_argument("--experiment", required=True, choices=["main", "sensitivity", "static", "ablation"])
     ap.add_argument("--runs", nargs="*", help="run folder names under results/<experiment>/ (default: all)")
     ap.add_argument("--seeds", nargs="*", type=int, help="expected seeds (default: 0..n_seeds-1 of configs/stats.yaml)")
     ap.add_argument("--severities", nargs="*", help="expected severities (default: configs/stats.yaml)")
@@ -94,6 +95,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"no run folder (with run_meta.yaml) under {exp_dir}")
     if args.experiment == "static":
         return static_main(args, ecfg, exp_dir, stamp, cfg["labels"])
+    if args.experiment == "ablation":
+        return ablation_main(args, cfg, ecfg, exp_dir, stamp)
     proposed = args.proposed or cfg["proposed"]
     algorithms = args.algorithms or [proposed, *cfg["baselines"]]
     if proposed not in algorithms:
@@ -171,6 +174,74 @@ def main(argv: list[str] | None = None) -> int:
         if not args.no_figures:
             written += plots.sensitivity_plots(fig_dir / stamp, sens, ecfg["base_variant"],
                                                list(report.SENSITIVITY_METRICS))
+    for w in written:
+        print("wrote", w)
+    return 0
+
+
+def ablation_main(args: argparse.Namespace, cfg: dict, ecfg: dict, exp_dir: Path, stamp: str) -> int:
+    """WIR-GA ablation (I32): coverage per variant, descriptive, Friedman and `reference` vs each other variant.
+
+    Only wir_ga rows count; each variant plays the role of an algorithm (report.ablation_rows). Tested metrics, the
+    reference variant and the LaTeX labels come from configs/stats.yaml, the variant list from configs/ablation.yaml.
+    """
+    acfg = load_config("configs/ablation.yaml")
+    variants = list(acfg["variants"])
+    reference = ecfg["reference"]
+    others = [v for v in variants if v != reference]
+    if reference not in variants:
+        raise SystemExit(f"reference variant {reference!r} is not in the ablation variants {variants}")
+    seeds = args.seeds if args.seeds is not None else list(range(int(ecfg["n_seeds"])))
+    severities = args.severities or ecfg["severities"]
+    metrics = tuple(ecfg["metrics"])
+    res = ag.load_results(exp_dir, args.runs)
+    if len(set(res.time_limit.values())) > 1:
+        raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
+    rows = ag.with_metrics(res, cfg["anytime"], ag.VolumeInfo.from_configs(float(ecfg["rho"])))
+    in_scope = [r for r in rows if r["algorithm"] == "wir_ga"]
+    problems = list(res.problems) + ag.bad_gaps(in_scope) + ag.bad_volumes(in_scope)
+    expected = ag.expected_scenarios(ecfg["split"], float(ecfg["rho"]), severities, seeds, load_config("configs/events.yaml"))
+    for v in variants:
+        problems += ag.check_coverage(rows, expected, ["wir_ga"], v)
+    problems += [{"problem": "extra", "algorithm": "wir_ga", "variant": v, "dataset": "", "instance": "", "severity": "",
+                  "seed": "", "detail": "variant not in configs/ablation.yaml"}
+                 for v in sorted({r["variant"] for r in in_scope} - set(variants))]
+    counts = Counter((p["problem"], p["variant"]) for p in problems)
+    print(f"{len(res.rows)} rows from {len(res.time_limit)} runs; variants {variants}")
+    for (prob, var), n in sorted(counts.items()):
+        print(f"  {prob:10s} {var:12s} {n}")
+    blocking = [p for p in problems if p["problem"] in BLOCKING]
+    summary, fig_dir = output_dirs(exp_dir, args, stamp)
+    print("wrote", report.write_table(summary / f"coverage_{stamp}.csv", problems or [{"problem": "none"}]))
+    if args.coverage_only:
+        return 0
+    if blocking and not args.partial:
+        print(f"{len(blocking)} blocking coverage problems: fix the runs, or pass --partial for a trial analysis")
+        return 1
+    rows = report.ablation_rows([r for r in in_scope if r["variant"] in variants and int(r["seed"]) in seeds
+                                 and r["severity"] in severities])
+    means = ag.scenario_means(rows)
+    labels = {v: ecfg["variant_labels"].get(v, v) for v in variants}
+    friedman, pairs, blocks, tables = report.tests(means, variants, reference, others, cfg, metrics)
+    desc = report.descriptive(rows)
+    planned, used = int(ecfg["n_seeds"]), sorted({int(r["seed"]) for r in rows})
+    mean_y = {m: dict(zip(variants, tables[m][1].mean(axis=0))) for m in metrics}
+    written = [report.write_table(summary / f"descriptive_{stamp}.csv", desc),
+               report.write_table(summary / f"friedman_{stamp}.csv", friedman),
+               report.write_table(summary / f"pairwise_{stamp}.csv", pairs),
+               report.write_table(summary / f"blocks_{stamp}.csv", blocks),
+               write_text(summary / f"tables_{stamp}.tex", "\n".join([
+                   "% Bảng ablation WIR-GA, sinh bởi scripts/analyze_results.py; không sửa tay (chạy lại để cập nhật).",
+                   lt.ablation_table(friedman, pairs, mean_y, reference, others, labels, used, planned,
+                                     float(cfg["alpha"]), args.partial)]))]
+    for f in friedman:
+        print(f"{f['metric']:11s} Friedman N={f['n_blocks']} chi2={f['statistic']:.2f} p_perm={f['p_perm']:.3g}")
+    for p in pairs:
+        print(f"  {p['metric']:11s} {reference} vs {p['baseline']:10s} median d={p['median_d']:+.3f} "
+              f"W/T/L={p['wins']}/{p['ties']}/{p['losses']} p={p['p']:.3g} holm={p['holm_p']:.3g}")
+    if not args.no_figures:
+        for m, (_, y) in tables.items():
+            written.append(plots.block_boxplot(fig_dir / f"block_{m}_{stamp}.png", y, variants, m))
     for w in written:
         print("wrote", w)
     return 0
