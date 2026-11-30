@@ -72,3 +72,24 @@ def test_figures_are_written(tmp_path):
     sens = report.sensitivity(_means_for_sensitivity(), "base", CFG)
     out = plots.sensitivity_plots(tmp_path / "sens", sens, "base", ["gap"])
     assert [p.name for p in out] == ["sens_rho_gap.png"]
+
+
+def test_ablation_rows_and_tests_on_fake_runs(tmp_path):
+    """Variants of wir_ga become the compared units: reference 'full' beats 'no_x' on every network."""
+    rows = []
+    for inst in ("x", "y", "z", "w", "v", "u"):
+        for seed in (0, 1):
+            for variant, obj in (("full", 105.0), ("no_x", 112.0), ("b3_like", 120.0)):
+                rows.append(_row(experiment="ablation", instance=inst, seed=seed, algorithm="wir_ga", variant=variant,
+                                 objective=obj + seed + ord(inst) % 3))
+    _write_run(tmp_path, "abl_20261101_000000", rows)
+    res = ag.load_results(tmp_path)
+    metric_rows = report.ablation_rows(ag.with_metrics(res, ["wir_ga"]))
+    assert {r["algorithm"] for r in metric_rows} == {"full", "no_x", "b3_like"} and {r["variant"] for r in metric_rows} == {""}
+    means = ag.scenario_means(metric_rows)
+    fr, pairs, _, tables = report.tests(means, ["full", "no_x", "b3_like"], "full", ["no_x", "b3_like"], CFG,
+                                             ("gap", "churn_rate"))
+    assert [f["metric"] for f in fr] == ["gap", "churn_rate"] and fr[0]["n_blocks"] == 6
+    gap = {p["baseline"]: p for p in pairs if p["metric"] == "gap"}
+    assert gap["no_x"]["median_d"] < 0 and gap["no_x"]["wins"] == 6 and gap["b3_like"]["wins"] == 6
+    assert tables["gap"][1].shape == (6, 3)

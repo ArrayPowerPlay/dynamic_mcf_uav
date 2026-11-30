@@ -26,6 +26,15 @@ experiments:
     severities: [medium]
     base_variant: rho0.4_lam1_k10   # DATA_LAYOUT.md B.5: every parameter at its main level
     rerun_required: false        # milp_old rerun only if a machine had time (I31): old_code is reported, not blocking
+  ablation:                      # WIR-GA ablation (I32): one WIR-GA variant per "algorithm", full = the reference
+    split: sensitivity
+    n_seeds: 10
+    severities: [medium]
+    rho: 0.4
+    rerun_required: false
+    reference: full              # every other variant is compared with this one (Wilcoxon, Holm over the other variants)
+    metrics: [gap, churn_rate]   # tested metrics, one Holm family each (TASKS.md I32: Gap and churn)
+    variant_labels: {full: Đầy đủ, no_anchor: "$-$neo", no_prefer: "$-$ưu tiên", no_impact: "$-$đột biến tập trung", no_memory: "$-$bộ nhớ", no_warm: "$-$khởi tạo ấm", no_revert: "$-$quay về đường cũ", b3_like: "như B3"}
   static:                        # Phase 1 table (I30 b, issue #34): descriptive only; seeds per algorithm from configs/static.yaml
     split: test
     algorithms: [greedy, milp, ga_scratch]
