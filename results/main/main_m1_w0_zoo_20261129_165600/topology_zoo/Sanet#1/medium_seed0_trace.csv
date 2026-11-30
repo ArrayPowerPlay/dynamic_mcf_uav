@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Sanet#1,medium,0,1,milp,0.25857850001193583,142184283.29268575,True,0
+main,,topology_zoo,Sanet#1,medium,0,1,milp_old,0.27047529999981634,142184283.29268575,True,0
+main,,topology_zoo,Sanet#1,medium,0,1,repair,0.006965899985516444,142184283.29268575,True,0
+main,,topology_zoo,Sanet#1,medium,0,1,ga_scratch,0.018983499991009012,142184283.29268575,True,0
+main,,topology_zoo,Sanet#1,medium,0,1,wir_ga,0.03653069998836145,142184283.29268575,True,0
+main,,topology_zoo,Sanet#1,medium,0,1,repair_ls,0.00578269999823533,142184283.29268575,True,0
+main,,topology_zoo,Sanet#1,medium,0,2,milp,0.03239060001214966,168743373.2964721,True,0
+main,,topology_zoo,Sanet#1,medium,0,2,milp_old,0.038320799998473376,168743373.2964721,True,0
+main,,topology_zoo,Sanet#1,medium,0,2,repair,0.0092362999857869,168743373.2964721,True,0
+main,,topology_zoo,Sanet#1,medium,0,2,ga_scratch,0.02481990001979284,168743373.2964721,True,0
+main,,topology_zoo,Sanet#1,medium,0,2,wir_ga,0.039455899997847155,168743373.2964721,True,0
+main,,topology_zoo,Sanet#1,medium,0,2,repair_ls,0.007332900015171617,168743373.2964721,True,0
