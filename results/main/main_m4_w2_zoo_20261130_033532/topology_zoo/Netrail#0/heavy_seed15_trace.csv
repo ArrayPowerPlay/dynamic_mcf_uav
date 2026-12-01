@@ -1,0 +1,16 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Netrail#0,heavy,15,1,repair,0.0002753999942797236,3220027.656605628,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,milp,0.06627149999985704,3217559.1739738323,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,milp_old,0.05737889999727486,3217559.1739738323,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,repair_ls,0.00024219999613706023,3220027.656605628,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,ga_scratch,0.0007587000000057742,3306087.177715548,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,ga_scratch,0.08475069999985863,3299912.2010800205,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,ga_scratch,0.13233560000662692,3289410.3852746123,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,ga_scratch,0.13299280000501312,3280611.283281421,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,ga_scratch,0.1578471000029822,3220974.00709591,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,ga_scratch,0.22661190000508213,3220677.62311697,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,ga_scratch,0.34545140000409447,3219754.4311091634,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,ga_scratch,0.46257790000527166,3217559.1739738323,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,wir_ga,0.013204800001403783,3220027.656605628,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,wir_ga,0.32655480000539683,3219754.4311091634,True,0
+main,,topology_zoo,Netrail#0,heavy,15,1,wir_ga,0.34206230000563664,3217559.1739738323,True,0

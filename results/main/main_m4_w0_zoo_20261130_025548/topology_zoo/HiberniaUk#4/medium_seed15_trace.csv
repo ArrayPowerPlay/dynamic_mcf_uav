@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,HiberniaUk#4,medium,15,1,repair,0.0008121000064420514,26090409.467463482,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,1,milp,0.05279490000248188,26090409.467463482,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,1,milp_old,0.055407300002116244,26090409.467463482,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,1,repair_ls,0.0007865000006859191,26090409.467463482,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,1,ga_scratch,0.004041500003950205,26090409.467463482,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,1,wir_ga,0.016097600004286505,26090409.467463482,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,2,repair,0.0008958000034908764,57876412.517295375,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,2,milp,0.006635199999436736,57876412.517295375,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,2,milp_old,0.005663900003128219,57876412.517295375,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,2,repair_ls,0.0008612000019638799,57876412.517295375,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,2,ga_scratch,0.0031904999996186234,57876412.517295375,True,0
+main,,topology_zoo,HiberniaUk#4,medium,15,2,wir_ga,0.016863199998624623,57876412.517295375,True,0
