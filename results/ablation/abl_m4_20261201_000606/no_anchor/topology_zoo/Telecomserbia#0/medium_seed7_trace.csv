@@ -1,0 +1,7 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,no_anchor,topology_zoo,Telecomserbia#0,medium,7,1,wir_ga,0.00996390002546832,291537608.4348989,True,1
+ablation,no_anchor,topology_zoo,Telecomserbia#0,medium,7,1,wir_ga,0.010102400032337755,143161577.51957563,True,0
+ablation,no_anchor,topology_zoo,Telecomserbia#0,medium,7,1,wir_ga,1.4085199999972247,141627771.61095366,True,0
+ablation,no_anchor,topology_zoo,Telecomserbia#0,medium,7,2,wir_ga,0.007716100022662431,126887963.16518016,True,0
+ablation,no_anchor,topology_zoo,Telecomserbia#0,medium,7,3,wir_ga,0.009157499996945262,126887963.16518016,True,0
+ablation,no_anchor,topology_zoo,Telecomserbia#0,medium,7,4,wir_ga,0.008808500017039478,126887963.16518016,True,0
