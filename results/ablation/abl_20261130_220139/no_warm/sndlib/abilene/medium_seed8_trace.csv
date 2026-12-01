@@ -1,0 +1,7 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,no_warm,sndlib,abilene,medium,8,1,wir_ga,0.0023116859993024264,1476315.5485126446,True,0
+ablation,no_warm,sndlib,abilene,medium,8,2,wir_ga,0.0039550019973830786,1055929.860202519,True,0
+ablation,no_warm,sndlib,abilene,medium,8,2,wir_ga,1.9779938200008473,1053564.1924241467,True,0
+ablation,no_warm,sndlib,abilene,medium,8,3,wir_ga,0.003468432001682231,1047769.6720290057,True,0
+ablation,no_warm,sndlib,abilene,medium,8,4,wir_ga,0.005059376999270171,1636112.837557614,True,0
+ablation,no_warm,sndlib,abilene,medium,8,5,wir_ga,0.003333996002766071,1247879.9710831658,True,0
