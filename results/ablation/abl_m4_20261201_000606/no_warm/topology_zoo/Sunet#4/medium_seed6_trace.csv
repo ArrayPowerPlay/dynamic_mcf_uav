@@ -1,0 +1,15 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,1,wir_ga,0.016833600006066263,15136983.732886098,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,2,wir_ga,0.017600699968170375,75740453.02824834,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,3,wir_ga,0.023538999957963824,71525962.3486672,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,4,wir_ga,0.023721500008832663,69789795.78205748,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,5,wir_ga,0.015214000013656914,69789795.78205748,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,6,wir_ga,0.016428500006441027,69789795.78205748,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,7,wir_ga,0.023631799966096878,70518556.26178707,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,7,wir_ga,5.800679899984971,70518471.2180483,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,7,wir_ga,6.24699839996174,70518450.85546297,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,7,wir_ga,13.916131999983918,70518432.82858595,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,7,wir_ga,19.193806499999482,70518419.44318059,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,8,wir_ga,0.015380700002424419,69827898.64964263,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,9,wir_ga,0.015311700000893325,69827898.64964263,True,0
+ablation,no_warm,topology_zoo,Sunet#4,medium,6,10,wir_ga,0.020726900023873895,69827898.64964263,True,0
