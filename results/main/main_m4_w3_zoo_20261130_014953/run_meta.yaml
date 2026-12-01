@@ -1,0 +1,440 @@
+experiment: main
+started: '2026-11-30 01:49:53'
+command: scripts/run_experiment.py --dataset topology_zoo --instances KentmanAug2005#2
+  Internetmci#0 Nextgen#2 Airtel#1 Garr200109#4 Belnet2008#1 Pern#2 --machine 4 --algorithms
+  repair milp milp_old repair_ls ga_scratch wir_ga --name main_m4_w3_zoo
+git_commit: d6528fd6d0dfd49a841c678903952387b7df1485
+lam_mult: 1.0
+experiments_config:
+  algorithms:
+  - repair
+  - milp
+  - milp_old
+  - repair_ls
+  - ga_scratch
+  - wir_ga
+  initial_algorithm: milp
+  time_limit: 30.0
+  initial_time_limit: 60.0
+  lam_mult: 1.0
+  results_dir: results
+  experiment: main
+  variant: null
+  variant_params: null
+configs:
+  ablation.yaml:
+    variants:
+    - full
+    - no_anchor
+    - no_prefer
+    - no_impact
+    - no_memory
+    - no_warm
+    - no_revert
+    - b3_like
+    split: sensitivity
+    severity: medium
+    n_seeds: 10
+    first_seed: 0
+    lam_mult: 1.0
+  benchmark.yaml:
+    networks:
+    - dataset: sndlib
+      instance: polska
+      size: small
+    - dataset: sndlib
+      instance: france
+      size: medium
+    - dataset: sndlib
+      instance: ta2
+      size: large
+    algorithms:
+    - repair
+    - milp
+    - ga_scratch
+    severity: medium
+    seed: 0
+    workers: 7
+    warmup_time_limit: 1.0
+    barrier_timeout: 900.0
+    ram_safety_fraction: 0.7
+    report:
+      budget_frac: 0.95
+      overshoot_tol: 0.25
+      ratio_tol: 0.1
+    ram:
+      dataset: sndlib
+      instance: ta2
+      min_flows: 1000
+    smoke:
+      instances:
+      - polska
+      time_limit: 2.0
+      workers: 2
+      ram_instance: polska
+  candidates.yaml:
+    k_paths: 10
+    inject_old_path: true
+    lp_paths: true
+    lp_min_flow: 0.0
+  events.yaml:
+    n_events: 10
+    scenario_dir: data/scenarios
+    feasibility_guard: true
+    max_tries: 5
+    penalty_factor: 10.0
+    flow_top_frac: 0.5
+    congestion_top_frac: 0.5
+    shutdown_top_frac: 0.25
+    severities:
+      light:
+        kind_weights:
+          link_failure: 0.45
+          congestion: 0.45
+          uav_shutdown: 0.1
+        failure_edges:
+        - 1
+        - 1
+        congestion_edges:
+        - 1
+        - 1
+        congestion_factor:
+        - 0.6
+        - 0.8
+      medium:
+        kind_weights:
+          link_failure: 0.35
+          congestion: 0.4
+          uav_shutdown: 0.25
+        failure_edges:
+        - 1
+        - 2
+        congestion_edges:
+        - 1
+        - 2
+        congestion_factor:
+        - 0.5
+        - 0.7
+      heavy:
+        kind_weights:
+          link_failure: 0.3
+          congestion: 0.35
+          uav_shutdown: 0.35
+        failure_edges:
+        - 2
+        - 3
+        congestion_edges:
+        - 2
+        - 3
+        congestion_factor:
+        - 0.4
+        - 0.6
+  experiments.yaml:
+    algorithms:
+    - greedy
+    - repair
+    - milp
+    - milp_old
+    - repair_ls
+    - ga_scratch
+    - wir_ga
+    initial_algorithm: milp
+    time_limit: 30.0
+    initial_time_limit: 60.0
+    lam_mult: 1.0
+    results_dir: results
+  ga.yaml:
+    pop_size: 100
+    n_elite: 2
+    tournament: 3
+    crossover_prob: 0.9
+    mutation_genes: 2.0
+    cheap_bias: 0.5
+    mutation_drop_prob: 0.02
+  greedy.yaml:
+    fit_tol: 1.0e-09
+  machines.yaml:
+    n_machines: 5
+    seeds_per_machine:
+      main: 4
+      sensitivity: 2
+      ablation: 2
+      scalability: 1
+  milp.yaml:
+    time_limit: 30.0
+    mip_rel_gap: 0.0001
+    threads: 1
+    fit_tol: 1.0e-09
+  milp_old.yaml: {}
+  network_split.yaml:
+    tuning:
+      sndlib:
+      - polska
+      - france
+      - geant
+      - ta2
+      topology_zoo:
+      - Globalcenter#2
+      - Belnet2010#2
+      - Sanren#0
+      - Renam#3
+      - Peer1#0
+      - Rnp#2
+      - Arnes#2
+    sensitivity:
+      sndlib:
+      - abilene
+      - nobel-eu
+      - germany50
+      - sun
+      topology_zoo:
+      - Telecomserbia#0
+      - Sunet#4
+      - Roedunet#2
+      - Epoch#3
+      - HurricaneElectric#3
+      - HiberniaNireland#1
+      - Cesnet201006#4
+    excluded:
+      sndlib:
+      - brain
+  repair.yaml:
+    evict_rule: largest
+  repair_ls.yaml:
+    order: largest
+    make_room: true
+    improve_tol: 1.0e-09
+  repetita.yaml:
+    repo: svissicchio/Repetita
+    commit: 9426854a948663a363b8afaad1417e95b188ec4d
+    data_dir: data/2016TopologyZooUCL_inverseCapacity
+    seed: 0
+    max_flows: 2000
+    dedupe: true
+    dedupe_jaccard: 0.9
+    bin_edges:
+    - 200
+    - 1000
+    per_bin:
+    - 25
+    - 30
+    - 10
+    max_colocated_share: 0.25
+    colocated_tol_km: 0.03
+  scalability.yaml:
+    dataset: sndlib
+    network: brain
+    levels:
+    - 1000
+    - 2000
+    - 4000
+    - 8000
+    - 14311
+    severity: medium
+    algorithms:
+    - repair
+    - milp
+    - milp_old
+    - repair_ls
+    - ga_scratch
+    - wir_ga
+    n_seeds: 5
+    instance_seed: 0
+    initial_time_limit: 600
+    initial_fallback: greedy
+  sensitivity.yaml:
+    algorithms:
+    - wir_ga
+    - ga_scratch
+    - repair_ls
+    - repair
+    - milp_old
+    severity: medium
+    n_seeds: 10
+    first_seed: 0
+    base:
+      rho: 0.4
+      lam_mult: 1.0
+      k_paths: 10
+    sweeps:
+      rho:
+      - 0.4
+      - 0.6
+      - 0.8
+      lam_mult:
+      - 0
+      - 0.5
+      - 1
+      - 2
+      k_paths:
+      - 5
+      - 10
+      - 20
+  static.yaml:
+    split: test
+    datasets:
+    - sndlib
+    - topology_zoo
+    algorithms:
+    - greedy
+    - milp
+    - ga_scratch
+    n_seeds:
+      greedy: 1
+      milp: 1
+      ga_scratch: 5
+    time_limit: 30.0
+    scenario:
+      severity: medium
+      seed: 0
+    results_dir: results
+  stats.yaml:
+    alpha: 0.05
+    n_perm: 99999
+    exact_max: 20
+    n_boot: 10000
+    seed: 0
+    tie_tol: 1.0e-09
+    proposed: wir_ga
+    baselines:
+    - repair
+    - ga_scratch
+    - milp
+    - milp_old
+    - repair_ls
+    anytime:
+    - ga_scratch
+    - wir_ga
+    - repair_ls
+    labels:
+      wir_ga: WIR-GA
+      repair: B2
+      ga_scratch: B3
+      milp: MILP
+      milp_old: B4
+      repair_ls: B5
+      greedy: B1
+    rerun:
+      algorithms:
+      - milp
+      - milp_old
+      fixed_in: 88d280493747bc5e71dc10e5673ac3887bf62daa
+    experiments:
+      main:
+        split: test
+        n_seeds: 20
+        severities:
+        - light
+        - medium
+        - heavy
+        rho: 0.4
+        rerun_required: true
+      sensitivity:
+        split: sensitivity
+        n_seeds: 10
+        severities:
+        - medium
+        base_variant: rho0.4_lam1_k10
+        rerun_required: false
+      static:
+        split: test
+        algorithms:
+        - greedy
+        - milp
+        - ga_scratch
+        size_bounds:
+          small: 200
+          medium: 1000
+  tuning.yaml:
+    algorithm: ga_scratch
+    grid:
+      pop_size:
+      - 20
+      - 50
+      - 100
+      mutation_genes:
+      - 1.0
+      - 2.0
+      - 4.0
+    severity: medium
+    n_seeds: 5
+    first_seed: 0
+    lam_mult: 1.0
+  tuning_repair_ls.yaml:
+    algorithm: repair_ls
+    algorithm_config: repair_ls.yaml
+    grid:
+      order:
+      - largest
+      - random
+    severity: medium
+    n_seeds: 5
+    first_seed: 0
+    lam_mult: 1.0
+  tuning_wir_ga.yaml:
+    algorithm: wir_ga
+    grid:
+      impact_weight:
+      - - 1
+        - 1
+      - - 4
+        - 2
+      - - 16
+        - 4
+      memory_frac:
+      - 0.0
+      - 0.3
+      - 0.6
+    severity: medium
+    n_seeds: 5
+    first_seed: 0
+    lam_mult: 1.0
+  uav.yaml:
+    area_km: 10.0
+    cost_scale: 1.0
+    cost_epsilon: 1.0e-06
+    rho: 0.4
+    demand_scale: null
+    num_demands: null
+  wir_ga.yaml:
+    anchor: repair
+    prefer_changed: true
+    warm_start: true
+    memory_frac: 0.6
+    immigrant_frac: 0.1
+    perturb_max: 8
+    impact_weight:
+    - 16
+    - 4
+    hot_util: 0.8
+    revert_prob: 0.2
+    variants:
+      full: {}
+      no_anchor:
+        anchor: none
+      no_prefer:
+        prefer_changed: false
+      no_impact:
+        impact_weight:
+        - 1
+        - 1
+      no_memory:
+        memory_frac: 0.0
+      no_warm:
+        warm_start: false
+      no_revert:
+        revert_prob: 0.0
+      b3_like:
+        anchor: none
+        warm_start: false
+        impact_weight:
+        - 1
+        - 1
+        revert_prob: 0.0
+        prefer_changed: false
+resumed:
+- time: '2026-11-30 23:53:00'
+  command: scripts/run_experiment.py --dataset topology_zoo --instances KentmanAug2005#2
+    Internetmci#0 Nextgen#2 Airtel#1 Garr200109#4 Belnet2008#1 Pern#2 --machine 4
+    --algorithms repair milp milp_old repair_ls ga_scratch wir_ga --resume results/main/main_m4_w3_zoo_20261130_014953
+  git_commit: d6528fd6d0dfd49a841c678903952387b7df1485

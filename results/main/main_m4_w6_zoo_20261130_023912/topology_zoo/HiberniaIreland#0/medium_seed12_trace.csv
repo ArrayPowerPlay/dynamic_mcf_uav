@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,HiberniaIreland#0,medium,12,1,repair,0.0002223999981652014,76551555.52322598,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,1,milp,0.0035339999994903337,76551555.52322598,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,1,milp_old,0.0036579000006895512,76551555.52322598,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,1,repair_ls,0.00019279999833088368,76551555.52322598,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,1,ga_scratch,0.0006910000010975637,76551555.52322598,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,1,wir_ga,0.02022220000071684,76551555.52322598,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,2,repair,0.0015022999978100415,60704028.06948981,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,2,milp,0.0035951999998360407,60704028.06948981,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,2,milp_old,0.003307800001493888,60704028.06948981,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,2,repair_ls,0.0001742999993439298,60704028.06948981,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,2,ga_scratch,0.0005960999988019466,60704028.06948981,True,0
+main,,topology_zoo,HiberniaIreland#0,medium,12,2,wir_ga,0.016659499997331295,60704028.06948981,True,0
