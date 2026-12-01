@@ -1,0 +1,11 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,1,wir_ga,0.008741200028453022,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,1,ga_scratch,0.0004934999742545187,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,1,repair_ls,0.00015739997616037726,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,1,repair,0.00015269999857991934,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,1,milp_old,0.0017461000243201852,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,2,wir_ga,0.007753999962005764,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,2,ga_scratch,0.0005659000016748905,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,2,repair_ls,0.00015219999477267265,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,2,repair,0.0001414999715052545,3369594.3908219445,True,0
+sensitivity,rho0.4_lam0_k10,topology_zoo,Epoch#3,medium,6,2,milp_old,0.0023806000244803727,3369594.3908219445,True,0
