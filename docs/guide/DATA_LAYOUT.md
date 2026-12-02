@@ -303,6 +303,7 @@ python scripts/analyze_results.py --experiment scalability            # T_feas, 
   - `duplicate`: cùng đơn vị ở hơn một CSV (hai máy chạy trùng seed); giữ lần chạy sớm nhất;
   - `superseded` (chạy lại, mục `rerun` của `configs/stats.yaml`, I31): đơn vị của `milp`/`milp_old` có ở cả lần chạy trước bản sửa HiGHS 1 luồng (commit `88d2804`) và lần chạy sau; **giữ lần chạy sau bản sửa** (nhiều lần sau thì lần sớm nhất trong số đó), bỏ dòng cũ; không chặn. Lần chạy "sau bản sửa" = `git_commit` trong `run_meta.yaml` có commit sửa là tổ tiên (`git merge-base --is-ancestor`, bỏ đuôi `-dirty`); commit không có trong repo local thì script dừng, cần `git fetch`;
   - `old_code`: đơn vị của `milp`/`milp_old` chỉ có ở lần chạy trước bản sửa; vẫn giữ dòng cũ. Chặn kiểm định nếu thí nghiệm đặt `rerun_required: true` (thí nghiệm chính), chỉ báo nếu `false` (độ nhạy, chạy lại không bắt buộc, hạn chế E19);
+  - `replaced` (mục `replaced` của thí nghiệm trong `configs/stats.yaml`, `DECISION_LOG.md` mục 75): CSV hỏng được liệt kê đích danh (đường dẫn tính từ `results/<thí nghiệm>/`) thì **không đọc**, dùng bản chạy lại; không chặn. Không xóa, không sửa file. Run có trong danh sách được đọc mà file không tồn tại thì script dừng (tránh gõ sai);
   - `missing`: kịch bản không có dòng của một thuật toán;
   - `incomplete`: số dòng khác số sự kiện của kịch bản;
   - `extra`: dòng của kịch bản ngoài tập mong đợi (seed, mức, tập khác); không chặn;

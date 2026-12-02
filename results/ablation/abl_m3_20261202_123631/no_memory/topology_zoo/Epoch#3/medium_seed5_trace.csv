@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,1,wir_ga,0.006103599997004494,3523060.3255555313,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,0.0036918999976478517,4240208.716324111,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,0.005698399996617809,4185698.6752522183,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,0.006933199998456985,4163061.072888982,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,0.008724700004677288,3524473.8497475535,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,0.011449500001617707,3391702.735795214,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,0.021120999997947365,3361913.9733781274,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,0.02218189999985043,3217351.284251934,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,0.031281300005503,3188193.3024875596,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,2,wir_ga,4.699433600006159,3187230.25362866,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,3,wir_ga,0.0038044999964768067,3056747.7071973183,True,0
+ablation,no_memory,topology_zoo,Epoch#3,medium,5,4,wir_ga,0.0035198999976273626,4525403.591258452,True,0
