@@ -9,6 +9,8 @@ Unit of a result: (algorithm, variant, dataset, instance, severity, seed), one r
   - superseded: a unit of a rerun algorithm (`Rerun`, configs/stats.yaml `rerun`) found both in a run made before
                 its fix and in one made after it; the run after the fix is kept, the older rows are dropped;
   - old_code:   a unit of a rerun algorithm found only in runs made before the fix; those rows are kept;
+  - replaced:   a scenario CSV listed as bad in configs/stats.yaml (`replaced`, e.g. the machine slept during a
+                solve); its rows are not read, so the rerun of that scenario is the only copy left;
   - missing:    an expected scenario without rows for an algorithm;
   - incomplete: fewer or more rows than the scenario has events;
   - extra:      rows of a scenario outside the expected set (other split, seed or severity).
@@ -151,16 +153,28 @@ def unit_of(row: dict[str, Any]) -> tuple:
             int(row["seed"]))
 
 
-def load_results(exp_dir: Path, runs: Iterable[str] | None = None, rerun: Rerun | None = None) -> Results:
+def load_results(exp_dir: Path, runs: Iterable[str] | None = None, rerun: Rerun | None = None,
+                 replaced: Iterable[str] = ()) -> Results:
     """Every row of every run of an experiment; a unit found in several CSVs keeps only one of them.
 
     Kept: the earliest run, except for an algorithm of `rerun`, where a run made after the fix wins over any run
     made before it (the older CSVs are `superseded`, not `duplicate`); a rerun unit with no run after the fix keeps
     its old rows and is reported as `old_code`.
+
+    `replaced` lists scenario CSVs (paths relative to `exp_dir`) that are skipped whole, whatever other copies
+    exist; each one skipped is reported as `replaced`. An entry whose run folder is among the loaded runs but whose
+    file is not there raises (a typo would silently keep the bad rows); entries of other runs are ignored.
     """
+    run_dirs = find_runs(exp_dir, runs)
+    loaded = {r.name for r in run_dirs}
+    skip = {exp_dir / rel for rel in replaced if Path(rel).parts[0] in loaded}
+    unknown = sorted(str(p) for p in skip if not p.is_file())
+    if unknown:
+        raise FileNotFoundError(f"`replaced` lists CSVs that do not exist: {unknown}")
+    skipped: list[dict[str, Any]] = []
     found: dict[tuple, list[tuple[bool, Path, list[dict]]]] = defaultdict(list)   # unit -> (after fix, CSV, rows)
     limits: dict[str, float] = {}
-    for run_dir in find_runs(exp_dir, runs):
+    for run_dir in run_dirs:
         limits[run_dir.name] = run_time_limit(run_dir)
         fixed = rerun.after_fix(run_dir) if rerun else True
         for path in scenario_csvs(run_dir):
@@ -169,6 +183,10 @@ def load_results(exp_dir: Path, runs: Iterable[str] | None = None, rerun: Rerun 
                 for r in csv.DictReader(fh):
                     r["run"] = run_dir.name
                     by_unit[unit_of(r)].append(r)
+            if path in skip:
+                skipped += [{"problem": "replaced", **dict(zip(UNIT, u)), "detail": f"skipped {path}"}
+                            for u in by_unit]
+                continue
             for u, rs in by_unit.items():
                 found[u].append((fixed, path, rs))
     rows: list[dict[str, Any]] = []
@@ -192,7 +210,7 @@ def load_results(exp_dir: Path, runs: Iterable[str] | None = None, rerun: Rerun 
         files[u] = [p for _, p, _ in cands]
     res = Results(rows, files, limits, superseded=superseded)
     res.problems += [{"problem": "duplicate", **dict(zip(UNIT, u)), "detail": " | ".join(map(str, fs))}
-                     for u, fs in res.duplicates.items()] + problems
+                     for u, fs in res.duplicates.items()] + problems + skipped
     return res
 
 
