@@ -182,3 +182,27 @@ def test_block_table_pairs_scenarios_and_weights_severities_equally():
     assert blocks == [("sndlib", "x")]
     assert y.tolist() == [[(2.0 + 10.0) / 2, (2.0 + 20.0) / 2]]
     assert [d["instance"] for d in dropped] == ["y"]
+
+
+def test_replaced_csv_is_skipped_for_the_rerun(tmp_path):
+    _write_run(tmp_path, "m3_20261201_000000", [_row(objective=999.0)])
+    _write_run(tmp_path, "m3_rerun_20261202_000000", [_row(objective=105.0)])
+    old = ag.scenario_csvs(tmp_path / "m3_20261201_000000")[0]             # not the trace CSV
+    rel = str(old.relative_to(tmp_path))
+    res = ag.load_results(tmp_path, replaced=[rel, "absent_run/x.csv"])
+    assert [r["run"] for r in res.rows] == ["m3_rerun_20261202_000000"]
+    assert [p["problem"] for p in res.problems] == ["replaced"] and not res.duplicates
+    # an entry of a loaded run must name an existing file
+    with pytest.raises(FileNotFoundError, match="replaced"):
+        ag.load_results(tmp_path, replaced=["m3_20261201_000000/typo.csv"])
+
+
+def test_replaced_entries_of_main_have_a_rerun():
+    """Every CSV listed in configs/stats.yaml exists and a main_m3_rerun_* run holds the same scenario."""
+    root = ag.ROOT / "results" / "main"
+    listed = load_config("configs/stats.yaml")["experiments"]["main"]["replaced"]
+    assert len(listed) == len(set(listed)) == 8
+    for rel in listed:
+        assert (root / rel).is_file(), rel
+        scenario = rel.split("/", 1)[1]
+        assert len([p for p in root.glob("main_m3_rerun_*") if (p / scenario).is_file()]) == 1, rel

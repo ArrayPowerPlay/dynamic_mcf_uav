@@ -20,6 +20,17 @@ experiments:
     severities: [light, medium, heavy]
     rho: 0.4
     rerun_required: true         # a milp / milp_old unit with only pre-fix rows (old_code) blocks the tests
+    replaced:                    # bad CSVs of machine 3, skipped; all 6 algorithms rerun in main_m3_rerun_* (DECISION_LOG.md 75)
+      # 7 scenarios with one solve of about 3290-3310 s: the laptop slept (2026-12-02)
+      - "main_m3_w0_zoo_20261201_222022/topology_zoo/Eenet#1/medium_seed10.csv"
+      - "main_m3_w1_zoo_20261201_222116/topology_zoo/HiberniaCanada#2/light_seed8.csv"
+      - "main_m3_w2_zoo_20261201_223143/topology_zoo/Noel#4/medium_seed8.csv"
+      - "main_m3_w3_zoo_20261201_210039/topology_zoo/Belnet2008#1/medium_seed8.csv"
+      - "main_m3_w4_zoo_20261201_215513/topology_zoo/Esnet#3/medium_seed11.csv"
+      - "main_m3_w5_zoo_20261201_203714/topology_zoo/Easynet#0/light_seed8.csv"
+      - "main_m3_w6_zoo_20261201_211239/topology_zoo/Sanet#1/medium_seed8.csv"
+      # ga_scratch ran 47 s: the machine was busy
+      - "main_m3_w1_zoo_20261201_222116/topology_zoo/Nsfnet#2/light_seed10.csv"
   sensitivity:
     split: sensitivity
     n_seeds: 10

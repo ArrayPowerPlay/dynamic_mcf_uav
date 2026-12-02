@@ -19,10 +19,11 @@ suffixed with the analysis timestamp (nothing is overwritten). <run> is the anal
 one, otherwise a new folder results/<experiment>/<name>_<timestamp>/ holding analysis_meta.yaml (the list of
 merged runs) and summary/; it has no run_meta.yaml, so later merges skip it.
 
-Coverage problems (missing, incomplete, duplicate, extra, superseded, old_code, bad Gap, bad dropped volume) are always
-written to coverage_<ts>.csv. Reruns (configs/stats.yaml `rerun`): for milp / milp_old a run made after the HiGHS
+Coverage problems (missing, incomplete, duplicate, extra, superseded, old_code, replaced, bad Gap, bad dropped volume)
+are always written to coverage_<ts>.csv. Reruns (configs/stats.yaml `rerun`): for milp / milp_old a run made after the HiGHS
 1-thread fix wins over an older one (`superseded`, not blocking); a unit with only older rows is `old_code`, which
-blocks when the experiment sets `rerun_required`.
+blocks when the experiment sets `rerun_required`. CSVs listed under `replaced` of an experiment are skipped
+(`replaced`, not blocking).
 Tests need complete data (STATISTICAL_TESTING_PLAN.md section 2): with problems other than 'extra' the script
 stops unless --partial, which keeps, per network, only the scenarios every compared algorithm has.
 """
@@ -109,7 +110,8 @@ def main(argv: list[str] | None = None) -> int:
     seeds = args.seeds if args.seeds is not None else list(range(int(ecfg["n_seeds"])))
     severities = args.severities or ecfg["severities"]
 
-    res = ag.load_results(exp_dir, args.runs, ag.Rerun.from_config(cfg.get("rerun")))
+    res = ag.load_results(exp_dir, args.runs, ag.Rerun.from_config(cfg.get("rerun")),
+                          ecfg.get("replaced", ()))
     if len(set(res.time_limit.values())) > 1:
         raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
     rows = ag.with_metrics(res, cfg["anytime"], ag.VolumeInfo.from_configs(float(ecfg.get("rho", 0.4))))
@@ -198,7 +200,7 @@ def ablation_main(args: argparse.Namespace, cfg: dict, ecfg: dict, exp_dir: Path
     seeds = args.seeds if args.seeds is not None else list(range(int(ecfg["n_seeds"])))
     severities = args.severities or ecfg["severities"]
     metrics = tuple(ecfg["metrics"])
-    res = ag.load_results(exp_dir, args.runs)
+    res = ag.load_results(exp_dir, args.runs, replaced=ecfg.get("replaced", ()))
     if len(set(res.time_limit.values())) > 1:
         raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
     rows = ag.with_metrics(res, cfg["anytime"], ag.VolumeInfo.from_configs(float(ecfg["rho"])))
@@ -261,7 +263,8 @@ def scalability_main(args: argparse.Namespace, cfg: dict, ecfg: dict, exp_dir: P
     algorithms = args.algorithms or list(scfg["algorithms"])
     seeds = args.seeds if args.seeds is not None else list(range(int(scfg["n_seeds"])))
     rho = float(ecfg["rho"])
-    res = ag.load_results(exp_dir, args.runs, ag.Rerun.from_config(cfg.get("rerun")))
+    res = ag.load_results(exp_dir, args.runs, ag.Rerun.from_config(cfg.get("rerun")),
+                          ecfg.get("replaced", ()))
     if len(set(res.time_limit.values())) > 1:
         raise SystemExit(f"runs use different time limits {res.time_limit}: T_max of t_feas is ambiguous")
     rows = ag.with_metrics(res, cfg["anytime"], ag.VolumeInfo.from_configs(rho))
