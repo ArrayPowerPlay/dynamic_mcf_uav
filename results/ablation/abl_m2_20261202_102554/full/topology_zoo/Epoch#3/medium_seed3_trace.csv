@@ -1,0 +1,8 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,full,topology_zoo,Epoch#3,medium,3,1,wir_ga,0.005426582996733487,3181977.796087143,True,0
+ablation,full,topology_zoo,Epoch#3,medium,3,2,wir_ga,0.002752290980424732,6102400.5571738845,True,1
+ablation,full,topology_zoo,Epoch#3,medium,3,2,wir_ga,0.003178041020873934,3512841.4555524923,True,0
+ablation,full,topology_zoo,Epoch#3,medium,3,2,wir_ga,0.003817457996774465,3091570.8946299814,True,0
+ablation,full,topology_zoo,Epoch#3,medium,3,2,wir_ga,0.004391416034195572,3048132.1112268777,True,0
+ablation,full,topology_zoo,Epoch#3,medium,3,2,wir_ga,0.006104541011154652,3010283.731882962,True,0
+ablation,full,topology_zoo,Epoch#3,medium,3,3,wir_ga,0.0021976249990984797,5960260.658720194,True,0
