@@ -1,0 +1,13 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+main,,topology_zoo,Cesnet1997#4,medium,10,1,repair,9.709999721962959e-05,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,1,milp,0.0011625999977695756,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,1,milp_old,0.0010275000022375025,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,1,repair_ls,7.349999941652641e-05,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,1,ga_scratch,0.0002582000015536323,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,1,wir_ga,0.01047149999794783,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,2,repair,0.0004989000008208677,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,2,milp,0.0013407000005827285,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,2,milp_old,0.0010781999953906052,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,2,repair_ls,7.750000077066943e-05,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,2,ga_scratch,0.0002812000020639971,143231.59382669535,True,0
+main,,topology_zoo,Cesnet1997#4,medium,10,2,wir_ga,0.01102760000503622,143231.59382669535,True,0

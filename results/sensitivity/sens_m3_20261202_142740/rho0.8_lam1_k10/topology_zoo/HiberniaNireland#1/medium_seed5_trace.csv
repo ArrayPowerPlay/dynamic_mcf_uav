@@ -1,0 +1,11 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,1,wir_ga,0.008231900006649084,28411600.054678604,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,1,ga_scratch,0.0022059999901102856,28411600.054678604,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,1,repair_ls,0.001342500007012859,28411600.054678604,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,1,repair,0.0009341999975731596,28411600.054678604,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,1,milp_old,0.00705089999246411,28411600.054678604,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,2,wir_ga,0.005920700001297519,24035616.936228216,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,2,ga_scratch,0.0025009999953908846,24035616.936228216,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,2,repair_ls,0.0010129000002052635,24035616.936228216,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,2,repair,0.0010118999925907701,24035616.936228216,True,0
+sensitivity,rho0.8_lam1_k10,topology_zoo,HiberniaNireland#1,medium,5,2,milp_old,0.005020899989176542,24035616.936228216,True,0
