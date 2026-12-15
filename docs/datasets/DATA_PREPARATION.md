@@ -42,7 +42,7 @@ Nguyên tắc chung: **Chỉ sửa dữ liệu khi bắt buộc**. Mọi bước
 
 ## 4. Lọc và chọn mạng REPETITA bằng script — [Đang chạy 2026-11-05: `scripts/select_repetita.py`, đã ghi `data/raw/repetita/SELECTION.json`]
 
-REPETITA có 251 mạng dùng được, mỗi mạng 5 ma trận lưu lượng: quá nhiều để chạy 20 seed × 3 mức. Một script lọc ngay khi tải, để chỉ lưu các file cần dùng (`TASKS.md` I1, D20):
+REPETITA có 251 mạng dùng được, mỗi mạng 5 ma trận lưu lượng: quá nhiều để chạy 20 seed × 3 mức. Một script lọc ngay khi tải, để chỉ lưu các file cần dùng (`DECISION_LOG.md`, D20):
 
 1. Tải toàn bộ file `.graph` ở commit đã ghim (`9426854a`, thư mục `2016TopologyZooUCL_inverseCapacity`); các file này nhỏ.
 2. Với mỗi mạng: bỏ nút (0, 0) (mục 3), đếm số luồng còn lại sau khi bỏ luồng giữa hai mảnh (R1-a).
@@ -78,4 +78,4 @@ Giả định và hạn chế của từng quyết định xử lý dữ liệu 
 - Số sự kiện thực hiện được dưới quy tắc không cắt đứt chỉ đo khi yêu cầu mọi nút liên thông.
 - Đơn vị và nguồn gốc cột độ trễ của REPETITA chưa rõ. Dữ liệu REPETITA lấy từ bản sao GitHub `svissicchio/Repetita` (commit `9426854a`), chưa đối chiếu bản chính thức. Giấy phép: xem `topology_zoo.md` mục 2; khi báo cáo phải trích dẫn REPETITA (arXiv 1710.08665) và Topology Zoo, và nêu rõ các chỉnh sửa (bỏ UAV ở (0, 0), đổi sang vô hướng, co lưu lượng theo $\rho$). Giấy phép CC BY 4.0 yêu cầu nêu các thay đổi.
 
-Các việc chọn dữ liệu đã chốt hết (số mạng REPETITA mỗi cỡ 25 / 30 / 10, tập chỉnh/độ nhạy/test ở D10, sửa ở D31, 10 seed cho độ nhạy/ablation). Việc còn chờ về dữ liệu (V6–V10) nằm ở `docs/project/TASKS.md` (D20); phần mạng quá lớn đã chốt ở `DECISION_LOG.md` mục 23 (D22–D24).
+Các việc chọn dữ liệu đã chốt hết (số mạng REPETITA mỗi cỡ 25 / 30 / 10, tập chỉnh/độ nhạy/test ở D10, sửa ở D31, 10 seed cho độ nhạy/ablation). Việc còn chờ về dữ liệu (V6–V11) nằm ở `docs/project/TASKS.md`; phần mạng quá lớn đã chốt ở `DECISION_LOG.md` mục 23 (D22–D24).

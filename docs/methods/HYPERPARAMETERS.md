@@ -32,7 +32,7 @@ Các cách chọn dùng trong bảng:
 | `area_km` (`uav.yaml`) | Cạnh vùng thảm họa (km) | $10$ | Cố định | Đổi số này nhân mọi chi phí với cùng một hệ số, không đổi thứ hạng thuật toán. $100$ km² cùng bậc với vùng 869 km² trong Ni et al. (2026) | Đã chốt (2026-11-05) |
 | `cost_scale` $\kappa$ (`uav.yaml`) | Đơn giá theo bình phương khoảng cách | $1$ | Cố định | Cùng lý do. Hệ quả: $\lambda$ phải tính theo đơn vị chi phí | Đã chốt (2026-11-05) |
 | `cost_epsilon` $\varepsilon$ (`uav.yaml`) | Chi phí cộng thêm cho mọi link, để link giữa hai nút trùng vị trí không miễn phí | $10^{-6}$ | Cố định | Đủ nhỏ để không đổi thứ hạng đường đi, đủ lớn để chi phí luôn dương | Đã chốt |
-| $\rho$ `rho` (`uav.yaml`) | Mức tải ban đầu (mục 2.1) | $0{,}4$ | Hiệu chuẩn + độ nhạy | Mức chính $0{,}4$; độ nhạy $0{,}6$ và $0{,}8$; $0{,}95$ chỉ cho Pha 1 (bài tĩnh) | Đã chốt |
+| $\rho$ `rho` (`uav.yaml`) | Mức tải ban đầu (mục 2.1) | $0{,}4$ | Hiệu chuẩn + độ nhạy | Mức chính $0{,}4$; độ nhạy $0{,}6$ và $0{,}8$; $0{,}95$ chỉ cho Pha 1 (bài tĩnh); bảng tĩnh Pha 1 đã chạy thực tế ở $0{,}4$ (`configs/static.yaml`), chưa có lượt nào ở $0{,}95$ | Đã chốt |
 | `demand_scale` (`uav.yaml`) | Hệ số nhân lưu lượng đặt tay, thay cho $\rho$ | `null` | Cố định | `null` = dùng $\rho$. Chỉ để gỡ lỗi, không dùng trong thí nghiệm | Đã chốt (2026-11-05) |
 | `num_demands` (`uav.yaml`) | Số luồng giữ lại | `null` (tất cả) | Cố định | Giữ mọi luồng của dữ liệu gốc | Đã chốt |
 | `n_events` $T$ (`events.yaml`) | Số sự kiện tối đa trong một kịch bản | $10$ | Theo dự án | Dừng sớm khi mạng hết sự kiện an toàn; báo cáo số sự kiện thực tế | Đã chốt |
@@ -80,7 +80,7 @@ $\rho$ được áp dụng một lần khi dựng instance; thuật toán không
 
 **Lưu ý.**
 - $\rho$ chỉ mô tả mạng **ở thời điểm đầu**. Sự kiện cố ý nhắm vào link đông nhất, nên sau vài sự kiện mạng gần bão hòa ($z^{\star}_T$ thường trên $0{,}9$ ở mức vừa và nặng, `EVENTS_GENERATION.md` mục 7.1).
-- $\rho$ càng cao thì kịch bản càng ngắn, vì quy tắc chặn từ chối sớm hơn. Đó là lý do mức chính của bài động là $0{,}4$ và $0{,}95$ chỉ dùng cho bài tĩnh.
+- $\rho$ càng cao thì kịch bản càng ngắn, vì quy tắc chặn từ chối sớm hơn. Đó là lý do mức chính của bài động là $0{,}4$ và $0{,}95$ chỉ dùng cho bài tĩnh (bảng tĩnh đã có vẫn chạy ở $0{,}4$, xem mục 2).
 - $\rho \ge 1$ nghĩa là ngay lúc đầu đã không chở hết được, kể cả khi tách luồng; không dùng.
 - Luồng giữ tỉ lệ gốc nên một luồng có thể lớn hơn mọi link; khi đó nó bị bỏ và chịu phạt $M$.
 
