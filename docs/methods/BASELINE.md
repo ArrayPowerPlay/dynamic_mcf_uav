@@ -14,7 +14,7 @@ Tài liệu này giải thích, bằng ngôn ngữ đơn giản, từng thuật 
 - **Tập đường ứng viên**: Để so sánh công bằng, mọi thuật toán chọn đường trong cùng một nền. Với mỗi luồng, nền gồm $K_{\text{path}}$ đường đi đơn rẻ nhất (hiện đặt 10, chỉnh trong `configs/candidates.yaml`), cộng các đường mà lời giải LP dùng (D37, `lp_paths`). Thuật toán dùng lời giải cũ (B2, B4, B5, WIR-GA) được cộng thêm đường cũ nếu nó vẫn còn dùng được; thuật toán giải từ đầu (B1, MILP từ đầu, B3) không nhận đường cũ, không thấy lời giải cũ (D32).
 
 Hai ghi chú chung: 
-1. Các con số thời gian và nhận xét "mạnh/yếu" dưới đây là số đo thử một seed (xem `DECISION_LOG.md`), chưa phải kết quả 20–30 seed có kiểm định thống kê
+1. Các con số có ghi "chạy thử" là số đo thử một seed lúc cài đặt (xem `DECISION_LOG.md`). Kết quả đầy đủ của thí nghiệm chính (68 mạng test × 3 mức × 20 seed, có kiểm định thống kê) tóm tắt ở mục "Kết quả thí nghiệm chính" gần cuối file
 2. **Khả thi** nghĩa là mọi đường nối đúng nguồn-đích qua các link còn sống và không link nào quá tải.
 
 ---
@@ -51,11 +51,11 @@ $$\mathrm{Gap}\,(\%) = 100 \cdot \frac{F - LB}{LB}$$
 - Cực tiểu: tổng chi phí các đường được chọn, cộng $M \times$ (lượng dữ liệu bị bỏ). Mô hình **không có số hạng churn** (MILP từ đầu không đọc lời giải cũ nên không tối ưu churn), nhưng `objective` báo cáo của lời giải vẫn gồm $\lambda \times$ churn do `evaluate` tính.
 - Mỗi luồng chọn đúng một đường hoặc bị bỏ: $\sum_i x_{k,i} + y_k = 1$.
 - Mỗi link: tổng dữ liệu các luồng đi qua $\le u_e$ (ràng buộc cứng, chừa một biên sai số rất nhỏ). Nên lời giải **không bao giờ quá tải**.
-- **Lời giải khởi đầu (2026-11-05):** chạy greedy (mục 3, vài mili giây) trước, rồi giải MILP; trả lời giải **tốt hơn** giữa hai cái (luật Deb: khả thi trước, rồi `objective`). Đây là cách bắt chước "MIP start" (đưa sẵn cho solver một lời giải heuristic, như Gurobi hay `highspy` hỗ trợ) vì `scipy.milp` không có tính năng này. Nhờ vậy MILP **không bao giờ tệ hơn greedy**, kể cả khi hết giờ. `meta["picked"]` ghi bên nào thắng.
+- **Lời giải khởi đầu (2026-11-05):** chạy greedy (mục 3, vài mili giây) trước, rồi giải MILP; trả lời giải **tốt hơn** giữa hai cái (luật Deb: khả thi trước, rồi `objective`). Đây là cách bắt chước "MIP start" (đưa sẵn cho solver một lời giải heuristic): solver được gọi qua `highspy`, chạy 1 luồng (I31), và code chưa đưa MIP start cho nó (`TASKS.md` I20). Nhờ vậy MILP **không bao giờ tệ hơn greedy**, kể cả khi hết giờ. `meta["picked"]` ghi bên nào thắng.
 - Solver giải bằng nhánh cận (branch-and-bound). Nếu hết giờ mà chưa có nghiệm nguyên, trả nghiệm greedy.
 - Mỗi lần có sự kiện thì giải lại từ đầu, không nhìn lời giải cũ (nên không tối ưu churn; churn vẫn bị tính khi chấm điểm, xem định nghĩa churn ở đầu file).
 
-**Điểm mạnh.** Chất lượng rất cao: cách cận LP chỉ từ 0% đến vài % ở tải vừa (số đo thử). Luôn khả thi.
+**Điểm mạnh.** Chất lượng rất cao: trong thí nghiệm chính Gap trung vị theo mạng gần 0% (0,01%), nhưng trung bình 24,1% vì một số mạng có Gap rất lớn. Luôn khả thi.
 
 **Điểm yếu.** Bài toán khó (NP-hard) nên thời gian có thể tăng rất nhanh khi $K$ lớn hoặc mạng nghẽn, khi đó hay hết giờ. Chỉ "tối ưu" trong danh sách đường ứng viên, không phải tối ưu tuyệt đối. Giải lại từ đầu nên đổi rất nhiều đường (churn cao). Không có tính "anytime" (dừng giữa chừng không có lời giải tốt dần).
 
@@ -101,13 +101,13 @@ $$\mathrm{Gap}\,(\%) = 100 \cdot \frac{F - LB}{LB}$$
 
 ## 5. B3: Thuật toán di truyền từ đầu (From-scratch GA)
 
-**Tại sao chọn.** Đề tài thuộc môn Tính toán tiến hóa, và hướng đề xuất (WIR-GA) cũng là một GA. B3 là GA "nguyên bản" không dùng lời giải cũ, để trả lời trực tiếp câu hỏi: *một GA tìm kiếm toàn cục từ đầu có đủ tốt không, hay thật sự cần xuất phát từ lời giải cũ?* WIR-GA chỉ khác B3 ở chỗ **quần thể đầu** (xem mục "Khác biệt với WIR-GA" cuối phần này); mọi thứ còn lại giữ y nguyên.
+**Tại sao chọn.** Đề tài thuộc môn Tính toán tiến hóa, và hướng đề xuất (WIR-GA) cũng là một GA. B3 là GA "nguyên bản" không dùng lời giải cũ, để trả lời trực tiếp câu hỏi: *một GA tìm kiếm toàn cục từ đầu có đủ tốt không, hay thật sự cần xuất phát từ lời giải cũ?* WIR-GA dùng chung khung GA với B3, khác ở quần thể đầu, việc nhận thêm đường cũ và hai cơ chế riêng (xem mục "Khác biệt với WIR-GA" cuối phần này).
 
 **Ý tưởng.** Bắt chước chọn lọc tự nhiên: giữ một nhóm lời giải (quần thể), cho chúng "lai" với nhau và "đột biến", giữ lại cái tốt, lặp qua nhiều thế hệ.
 
 ### 5.1 Một "lời giải" trông như thế nào trong bài toán UAV
 
-Mỗi luồng $k$ đã có sẵn một danh sách $n_k$ đường ứng viên (Yen, sắp **từ rẻ đến đắt**: đường số 0 là rẻ nhất). Vì vậy một lời giải chỉ cần nói "luồng $k$ chọn đường số mấy".
+Mỗi luồng $k$ đã có sẵn một danh sách $n_k$ đường ứng viên (Yen rồi đến đường LP (D37), xếp **từ rẻ đến đắt**: đường số 0 là rẻ nhất). Vì vậy một lời giải chỉ cần nói "luồng $k$ chọn đường số mấy".
 
 - **Cá thể (nhiễm sắc thể)** là một dãy $K$ số nguyên $\mathbf g = (g_1, \dots, g_K)$, mỗi số là một **gen**.
 - Gen $g_k \in \{0, \dots, n_k - 1\}$: Luồng $k$ đi theo đường ứng viên thứ $g_k$.
@@ -126,7 +126,7 @@ Mỗi luồng $k$ đã có sẵn một danh sách $n_k$ đường ứng viên (Y
 
 ### 5.3 Quần thể đầu
 
-Quần thể đầu gồm **1 cá thể từ B1 (tham lam)** và 99 cá thể ngẫu nhiên (`pop_size` = 100, đã chỉnh, `HYPERPARAMETERS.md` mục 5.2), và vì kết quả trả về là cá thể tốt nhất đã gặp nên B3 không tệ hơn B1. Mỗi gen ngẫu nhiên rút một **thứ hạng chi phí** theo phân phối hình học (`cheap_bias` = 0,5): đường rẻ nhất có xác suất 1/2, đường rẻ thứ hai 1/4, ...; thứ hạng vượt danh sách thì lấy đường đắt nhất. Rút theo thứ hạng chứ không theo vị trí trong danh sách, vì với WIR-GA đường cũ được chèn ở cuối danh sách dù rẻ hay đắt (với B3 danh sách Yen đã xếp từ rẻ đến đắt nên hai cách như nhau). Lý do: đường rẻ thường là đường đúng; rút đều thì cá thể rất tệ.
+Quần thể đầu gồm **1 cá thể từ B1 (tham lam)** và 99 cá thể ngẫu nhiên (`pop_size` = 100, đã chỉnh, `HYPERPARAMETERS.md` mục 5.2), và vì kết quả trả về là cá thể tốt nhất đã gặp nên B3 không tệ hơn B1. Mỗi gen ngẫu nhiên rút một **thứ hạng chi phí** theo phân phối hình học (`cheap_bias` = 0,5): đường rẻ nhất có xác suất 1/2, đường rẻ thứ hai 1/4, ...; thứ hạng vượt danh sách thì lấy đường đắt nhất. Rút theo thứ hạng chứ không theo vị trí trong danh sách, vì với WIR-GA đường cũ được chèn ở cuối danh sách dù rẻ hay đắt (với B3 danh sách đã xếp từ rẻ đến đắt nên hai cách như nhau). Lý do: đường rẻ thường là đường đúng; rút đều thì cá thể rất tệ.
 
 ### 5.4 Vòng lặp tiến hóa
 
@@ -138,7 +138,7 @@ Mỗi thế hệ (code: `src/algorithms/ga_base.py`, tham số: `configs/ga.yaml
 4. **Đột biến:** mỗi gen đổi với xác suất `mutation_genes / K` (trung bình 2 gen mỗi con), giá trị mới rút thiên về đường rẻ như quần thể đầu, hoặc bỏ luồng với xác suất 0,02 (`mutation_drop_prob`).
 5. **Sửa rồi chấm điểm** các con chưa gặp (tối đa 48) qua `self.score` (mục 5.2); con đã gặp lấy điểm từ bộ nhớ đệm, con chưa kịp chấm khi hết giờ bị coi là tệ nhất. Quần thể mới = 2 tinh hoa + 48 con.
 
-**Điều kiện dừng:** chỉ một, là hết `time_limit` (trạng thái luôn là `time_limit`); GA luôn dùng hết ngân sách, như các thuật toán tìm kiếm khác (D37, `DECISION_LOG.md` mục 47). Không có điều kiện dừng khi trì trệ hay khi hết cá thể mới. Lần chạy bị cắt theo giờ nên số thế hệ phụ thuộc tốc độ máy: cùng seed chỉ cho cùng kết quả đến số thế hệ đã đạt. **Quy tắc ân hạn:** cá thể đầu tiên (cá thể greedy) luôn được dựng, sửa và chấm dù việc đó tốn hơn `time_limit`, để lúc nào cũng có một lời giải trả về (giống MILP luôn chạy greedy trước); hết giờ sau bước này thì không sinh thêm cá thể nào. Bước này chỉ mất vài chục ms, nhỏ so với ngân sách 30 s. Các con số trên lấy từ bản GA cũ của nhóm (`DECISION_LOG.md` mục 6); `pop_size` và `mutation_genes` đã chỉnh 2026-11-24 (100 và 2, `DECISION_LOG.md` mục 58), các số còn lại cố định (`HYPERPARAMETERS.md` mục 5).
+**Điều kiện dừng:** chỉ một, là hết `time_limit` (trạng thái luôn là `time_limit`); GA luôn dùng hết ngân sách, như các thuật toán tìm kiếm khác (`DECISION_LOG.md` mục 47). Không có điều kiện dừng khi trì trệ hay khi hết cá thể mới. Lần chạy bị cắt theo giờ nên số thế hệ phụ thuộc tốc độ máy: cùng seed chỉ cho cùng kết quả đến số thế hệ đã đạt. **Quy tắc ân hạn:** cá thể đầu tiên (cá thể greedy) luôn được dựng, sửa và chấm dù việc đó tốn hơn `time_limit`, để lúc nào cũng có một lời giải trả về (giống MILP luôn chạy greedy trước); hết giờ sau bước này thì không sinh thêm cá thể nào. Bước này chỉ mất vài chục ms, nhỏ so với ngân sách 30 s. Các con số trên lấy từ bản GA cũ của nhóm (`DECISION_LOG.md` mục 6); `pop_size` và `mutation_genes` đã chỉnh 2026-11-24 (100 và 2, `DECISION_LOG.md` mục 58), các số còn lại cố định (`HYPERPARAMETERS.md` mục 5).
 
 ### 5.5 Ngân sách và kết quả
 
@@ -150,7 +150,7 @@ Mỗi thế hệ (code: `src/algorithms/ga_base.py`, tham số: `configs/ga.yaml
 
 Mọi thuật toán xuất phát từ **cùng một lời giải ban đầu S₀** (MILP, tính một lần cho mỗi mạng, `DATA_LAYOUT.md` B.6). Từ sự kiện 1 trở đi, mỗi lần giải GA dựng quần thể mới: **B3 dựng lại từ đầu** (1 cá thể B1 + ngẫu nhiên, bỏ qua lời giải cũ), **WIR-GA dựng quanh lời giải cũ đã sửa** (kiểu B2).
 
-B3 và WIR-GA dùng **cùng** lớp `GeneticAlgorithm` (`src/algorithms/ga_base.py`): cùng mã hóa, bước sửa khả thi từng cá thể (D35), chọn lọc, lai, tham số và ngân sách (`time_limit`). WIR-GA khác B3 ở: (1) quần thể đầu (lời giải cũ đã sửa, bộ nhớ của sự kiện trước, các bản nhiễu của nó); (2) tập đường (D32): WIR-GA nhận thêm đường cũ còn hợp lệ, B3 chỉ có Yen thuần; (3) hai cơ chế cải tiến của WIR-GA: đột biến tập trung vào luồng bị sự kiện làm hỏng và hàng xóm của chúng (I), và bước sửa ưu tiên đuổi luồng vừa đổi gen. Cả ba đều bật/tắt riêng được, và tắt hết (kèm `anchor: none`, `warm_start: false`, `impact_weight: [1, 1]`, `revert_prob: 0`, `prefer_changed: false`) thì WIR-GA là B3. Vì vậy phần nào của WIR-GA có ích được đọc từ ablation (`WIR_GA.md` mục 8), không phải từ giả định rằng chỉ có quần thể đầu khác nhau.
+B3 và WIR-GA dùng **cùng** lớp `GeneticAlgorithm` (`src/algorithms/ga_base.py`): cùng mã hóa, bước sửa khả thi từng cá thể (D35), chọn lọc, lai, tham số và ngân sách (`time_limit`). WIR-GA khác B3 ở: (1) quần thể đầu (lời giải cũ đã sửa, bộ nhớ của sự kiện trước, các bản nhiễu của nó); (2) tập đường (D32): WIR-GA nhận thêm đường cũ còn hợp lệ, B3 chỉ có Yen ∪ LP; (3) hai cơ chế cải tiến của WIR-GA: đột biến tập trung vào luồng bị sự kiện làm hỏng và hàng xóm của chúng (I), và bước sửa ưu tiên đuổi luồng vừa đổi gen. Cả ba đều bật/tắt riêng được, và tắt hết (kèm `anchor: none`, `warm_start: false`, `impact_weight: [1, 1]`, `revert_prob: 0`, `prefer_changed: false`) thì WIR-GA là B3. Vì vậy phần nào của WIR-GA có ích được đọc từ ablation (`WIR_GA.md` mục 8), không phải từ giả định rằng chỉ có quần thể đầu khác nhau.
 
 Mô tả đầy đủ WIR-GA (neo B2, đột biến theo tầng, bộ nhớ, ablation): `docs/methods/WIR_GA.md`.
 
@@ -169,13 +169,13 @@ Mô tả đầy đủ WIR-GA (neo B2, đột biến theo tầng, bộ nhớ, abl
 **Ý tưởng.** Cho MILP "nhớ" lời giải cũ và tối ưu toàn cục có phạt đổi đường.
 
 - Giải MILP cho tất cả $K$ luồng, nhưng "thưởng" cho việc giữ đường cũ: nếu luồng $k$ chọn đúng đường cũ thì chi phí của lựa chọn đó giảm $\lambda$. Tương tự, luồng đã bị bỏ mà tiếp tục bị bỏ thì không tính là "đổi". Nhờ vậy mục tiêu của mô hình bằng đúng mục tiêu đánh giá, không cần thêm biến phụ.
-- Khi $\lambda = 0$ (Pha 1), B4 trùng hoàn toàn với MILP từ đầu ở mục 2; nó chỉ có ý nghĩa riêng ở Pha 2 ($\lambda > 0$).
+- Khi $\lambda = 0$ (Pha 1), mô hình tối ưu của B4 giống MILP từ đầu ở mục 2, nhưng B4 vẫn khác ở hai chỗ: tập đường có thêm đường cũ (D32), và lời giải dự phòng là B2 thay vì greedy (D33). B4 có ý nghĩa riêng chủ yếu ở Pha 2 ($\lambda > 0$).
 
-**Nghiệm xuất phát (MIP start).** Cần phân biệt: *lời giải cũ* (nghiệm của sự kiện trước, dùng để tính churn) và *nghiệm xuất phát* (một lời giải khả thi đưa cho bộ giải). `scipy.milp` không nạp được nghiệm xuất phát, nên làm cách khác: dựng trước nghiệm **B2**, chạy MILP, rồi chọn nghiệm tốt hơn theo luật Deb giữa MILP và B2. Do đó B4 **không bao giờ tệ hơn B2**, kể cả khi MILP hết giờ. Chọn B2 (không chọn B1 như MILP từ đầu) vì B5 và WIR-GA cũng xuất phát từ B2, và để B4 không bị yếu giả tạo khi hết giờ (D33).
+**Nghiệm xuất phát (MIP start).** Cần phân biệt: *lời giải cũ* (nghiệm của sự kiện trước, dùng để tính churn) và *nghiệm xuất phát* (một lời giải khả thi đưa cho bộ giải). Code chưa đưa nghiệm xuất phát cho HiGHS (`highspy`), nên làm cách khác: dựng trước nghiệm **B2**, chạy MILP, rồi chọn nghiệm tốt hơn theo luật Deb giữa MILP và B2. Do đó B4 **không bao giờ tệ hơn B2**, kể cả khi MILP hết giờ. Chọn B2 (không chọn B1 như MILP từ đầu) vì B5 và WIR-GA cũng xuất phát từ B2, và để B4 không bị yếu giả tạo khi hết giờ (D33).
 
-**Điểm mạnh.** Kỳ vọng cho mục tiêu (chi phí + churn) tốt nhất trong các baseline; kiểm soát churn tốt nhờ phạt $\lambda \cdot$ churn ngay trong mô hình. Chưa kiểm chứng bằng nhiều seed.
+**Điểm mạnh.** Kiểm soát churn tốt nhờ phạt $\lambda \cdot$ churn ngay trong mô hình: trong thí nghiệm chính churn thấp hơn hẳn MILP từ đầu (trung bình theo mạng 10,7% so với 15,4% số luồng), Gap gần bằng (24,5% so với 24,1%; trung vị 0,39% so với 0,01%).
 
-**Điểm yếu.** Chậm khi mạng suy yếu nặng (số đo thử tới khoảng 5 giây). Không có tính anytime.
+**Điểm yếu.** Có lúc chậm: trong thí nghiệm chính mỗi sự kiện mất trung bình 1,8 s (95% số sự kiện dưới 9,2 s), 677/33.815 sự kiện hết 30 s; ở mạng lớn `brain` ($K$ = 14.311) lời giải khả thi đầu tiên mất trung vị 5,2 s. Không có tính anytime.
 
 ---
 
@@ -197,7 +197,7 @@ Khác bản dự kiến: (1) bản dự kiến giữ thay đổi khi mục tiêu
 
 **Độ phức tạp.** Mỗi vòng thử $K$ luồng. Chọn đường cho một luồng tốn $O(n_k \cdot L)$ ($L$ là độ dài đường). Mỗi lần thử được chấm bằng `evaluate`, tốn $O(\sum_k |P_k|)$. Mỗi lần thử nhường chỗ (đuổi, xếp lại bằng greedy, chấm) tốn $O(K \log K + \sum_k n_k L)$, tối đa $n_k$ lần cho mỗi luồng đang bị bỏ. Một vòng tối đa $O(K \cdot \sum_k |P_k| + D \cdot n_{\max} (K \log K + \sum_k n_k L))$ với $D$ là số luồng đang bị bỏ. Số vòng bị chặn vì mục tiêu giảm hẳn sau mỗi bước giữ lại; thực tế chỉ vài vòng.
 
-**Số đo thử** (2026-11-23; một seed, mức nặng, `time_limit` 5 s; mỗi thuật toán đi theo chuỗi lời giải cũ của riêng nó; tổng qua 10 sự kiện):
+**Số đo thử** (lúc cài đặt, trước thí nghiệm chính; 2026-11-23; một seed, mức nặng, `time_limit` 5 s; mỗi thuật toán đi theo chuỗi lời giải cũ của riêng nó; tổng qua 10 sự kiện):
 
 | Mạng, $\lambda$ | B2: Gap TB, bỏ luồng | B5: Gap TB, bỏ luồng, thời gian max | B4: Gap TB, bỏ luồng |
 |---|---|---|---|
@@ -208,9 +208,9 @@ Khác bản dự kiến: (1) bản dự kiến giữ thay đổi khi mục tiêu
 
 Bản chỉ dời một luồng (tương đương `make_room: false`, lần chạy thử trước đó trên cùng kịch bản) gần như trùng B2 (germany50, $\lambda = 0$: Gap 91,6%, bỏ 398 luồng; geant: 27,9%, 106). Mọi lượt B5 dừng ở `local_optimum`. Trên abilene cả ba thuật toán trùng nhau.
 
-**Điểm mạnh.** Rẻ (chạy thử: dưới 3 s mỗi sự kiện, phần lớn vài mili-giây) và đơn giản; luôn khả thi; có tính anytime; không đổi đường của luồng khi việc đổi không có lợi; dùng đúng tập đường ứng viên và ngân sách như WIR-GA. Bớt được phần lớn số luồng bị bỏ của B2.
+**Điểm mạnh.** Rẻ (thí nghiệm chính: trung vị 0,004 s, trung bình 0,57 s mỗi sự kiện; chỉ 99/33.815 sự kiện hết 30 s) và đơn giản; luôn khả thi; có tính anytime; không đổi đường của luồng khi việc đổi không có lợi; dùng đúng tập đường ứng viên và ngân sách như WIR-GA. Bớt được nhiều luồng bị bỏ của B2 (thí nghiệm chính: tỉ lệ khối lượng bị bỏ 1,4% so với 2,6%).
 
-**Điểm yếu.** Vẫn kẹt ở cực trị địa phương: bước 2 chỉ dời một luồng, bước 4 chỉ xếp lại các luồng bị đuổi bằng greedy và chỉ được kích hoạt bởi luồng đang bị bỏ; vẫn còn xa B4 (chạy thử: germany50 vẫn bỏ 147–202 luồng, B4 bỏ 0). Với $\lambda = \bar c$, dời một luồng đang chạy hiếm khi bù được $\lambda$, nên phần cải thiện gần như chỉ đến từ bước 4. B5 dừng ở cực trị địa phương, không dùng hết 30 s như GA. Kết quả phụ thuộc thứ tự thử luồng.
+**Điểm yếu.** Vẫn kẹt ở cực trị địa phương: bước 2 chỉ dời một luồng, bước 4 chỉ xếp lại các luồng bị đuổi bằng greedy và chỉ được kích hoạt bởi luồng đang bị bỏ; vẫn còn xa B4 (thí nghiệm chính: Gap trung vị theo mạng 13,4% so với 0,39%). Với $\lambda = \bar c$, dời một luồng đang chạy hiếm khi bù được $\lambda$, nên phần cải thiện gần như chỉ đến từ bước 4. B5 thường dừng ở cực trị địa phương trước khi hết 30 s, nên không tận dụng hết ngân sách như GA. Kết quả phụ thuộc thứ tự thử luồng.
 
 ---
 
@@ -220,24 +220,44 @@ Bản chỉ dời một luồng (tương đương `make_room: false`, lần ch�
 |---|---|---|---|---|---|---|---|
 | Loại | Tối ưu nới lỏng (chia luồng) | Tối ưu chính xác | Heuristic | Heuristic sửa cục bộ | Tiến hóa | Tối ưu chính xác có nhớ | Heuristic cải thiện |
 | Là lời giải dùng được | Không | Có | Có | Có | Có | Có | Có |
-| Chất lượng mục tiêu | Sàn tuyệt đối | Rất cao | Thấp | Khá | Khá–Tốt | Kỳ vọng tốt nhất (chưa kiểm chứng) | Giữa B2 và B4 (chạy thử 1 seed) |
-| Tốc độ (số đo thử, 1 seed) | ~0,3 s | 1–30 s | ≤ 0,02 s | ≤ 0,04 s | 5–30 s | Đến vài giây | Vài ms đến ~3 s, dừng ở cực trị địa phương |
-| Churn | Không áp dụng | Rất cao | Cực cao | Thấp nhất | Rất cao | Thấp | Thấp |
+| Chất lượng mục tiêu | Sàn tuyệt đối | Rất cao | Thấp | Khá | Khá–Tốt | Rất cao (gần MILP) | Giữa B2 và B4 |
+| Tốc độ mỗi sự kiện (trung bình, thí nghiệm chính) | vài phần mười giây (số đo thử) | 2,0 s | 0,002 s | 0,003 s | 30 s (hết ngân sách) | 1,8 s | 0,57 s |
+| Churn | Không áp dụng | Cao | Cao | Thấp nhất | Cao | Thấp | Thấp |
 | Anytime | Không | Không | Không | Không | **Có** | Không | **Có** |
 | Dùng lời giải cũ | Không | Không | Không | Có (giữ đường sống) | Không | Có (giữ + phạt churn) | Có (xuất phát từ B2) |
 | Vai trò | Thước đo gap | Mốc trần tĩnh | Mốc tối thiểu, nền cho cái khác | Mốc bóc tách | Đối chứng tiến hóa từ đầu | Đối thủ mạnh nhất | Đối chứng "cải thiện không tiến hóa" |
 
 > **Bảng kết quả chính (D30, 2026-11-08):** B2, B3, MILP từ đầu, B4, B5, WIR-GA. **Phụ lục:** B1 greedy. Cận dưới LP chỉ dùng để tính Gap.
 
-> Các con số trong bảng lấy từ số đo thử một seed trên vài mạng SNDlib (`DECISION_LOG.md` mục 4, 9, 10), chưa phải kết quả 20–30 seed. Các chữ "kỳ vọng", "dự kiến" cần được kiểm chứng ở giai đoạn thí nghiệm chính thức.
+> Tốc độ, chất lượng và churn lấy từ thí nghiệm chính (mục dưới), trừ các ô ghi "số đo thử".
+
+## Kết quả thí nghiệm chính
+
+68 mạng test × 3 mức sự kiện × 20 seed, $\lambda = 1\times\bar c$, 30 s mỗi sự kiện (33.815 sự kiện mỗi thuật toán). Số tính từ mọi lượt chạy trong `results/main/` theo luật gộp của `configs/stats.yaml` (bản `milp`/`milp_old` chạy lại thay bản cũ, bỏ 8 CSV hỏng); tính lại bằng `uv run python scripts/analyze_results.py --experiment main`. Không thiếu kịch bản nào.
+
+| | B1 (phụ lục) | B2 | B5 | MILP từ đầu | B4 | B3 | WIR-GA |
+|---|---|---|---|---|---|---|---|
+| Gap, trung bình theo mạng (%) | 106,0 | 70,0 | 44,9 | 24,1 | 24,5 | 31,2 | 28,6 |
+| Gap, trung vị theo mạng (%) | 28,48 | 27,15 | 13,43 | 0,01 | 0,39 | 1,50 | 1,52 |
+| Churn, trung bình theo mạng (% số luồng) | 16,2 | 10,2 | 10,6 | 15,4 | 10,7 | 16,1 | 10,7 |
+| FFR, theo sự kiện (%) | 50,8 | 59,0 | 71,0 | 96,4 | 95,9 | 88,5 | 90,0 |
+| Thời gian chạy trung bình (s) | 0,002 | 0,003 | 0,57 | 1,97 | 1,82 | 30,0 | 30,0 |
+
+"Trung bình/trung vị theo mạng": mỗi mạng một số (trung bình sự kiện, rồi seed, rồi 3 mức), mạng nào cũng nặng bằng nhau. FFR tính trên mọi sự kiện gộp lại. B1 không nằm trong các kiểm định dưới đây.
+
+Kiểm định (Friedman rồi Wilcoxon ghép theo 68 mạng, hiệu chỉnh Holm, $\alpha = 0{,}05$), WIR-GA so với từng baseline:
+
+- **Gap:** WIR-GA thấp hơn B2 và B5; **cao hơn** MILP và B4; không khác B3 có ý nghĩa (p sau Holm 0,097).
+- **Churn:** WIR-GA thấp hơn B3 và MILP; cao hơn B2 một chút; không khác B4, B5 có ý nghĩa.
+- **$T_{\text{feas}}$:** WIR-GA nhanh hơn B2, B3, B5; không khác MILP, B4 có ý nghĩa. ($T_{\text{feas}}$ tính tới lời giải không bỏ luồng nào; không đạt thì tính bằng 30 s, nên B2, B5 bị tính nặng ở các sự kiện phải bỏ luồng.)
 
 ---
 
 ## Ghi chú: ablation (không phải baseline)
 
-Ablation là việc **tự tắt một bộ phận của thuật toán đề xuất (WIR-GA)** để xem bộ phận đó có ích không. Dự kiến gồm:
+Ablation là việc **tự tắt một bộ phận của thuật toán đề xuất (WIR-GA)** để xem bộ phận đó có ích không. Đã cài và đã chạy 8 biến thể (bảng và kết quả ở `WIR_GA.md` mục 8), ví dụ:
 
-- WIR-GA **bỏ bước sửa** (GA xuất phát từ lời giải cũ nhưng chưa vá chỗ hỏng) — kiểm tra bước sửa có ích không.
-- WIR-GA so với B3 (cùng GA nhưng không dùng lời giải cũ) — kiểm tra việc dùng lời giải cũ có ích không.
+- WIR-GA **bỏ neo** (`no_anchor`: lời giải đã sửa kiểu B2 không được đưa vào quần thể) — kiểm tra neo có ích không.
+- WIR-GA tắt hết (`b3_like`, tức B3 trong tập đường có đường cũ) — kiểm tra việc dùng lời giải cũ có ích không.
 
 Khác nhau cơ bản: *baseline* là đối thủ bên ngoài (B1–B5), còn *ablation* là các phiên bản "thiếu một phần" của chính WIR-GA.

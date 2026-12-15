@@ -1,6 +1,6 @@
 # Lưu ý cho thành viên khi chạy thí nghiệm
 
-Đọc trước khi chạy. Bảng phân việc và deadline nằm ở `docs/project/WORKS.md`.
+Đọc trước khi chạy. Bảng phân việc và deadline nằm ở `docs/project/WORKS.md` (file cục bộ, không có trên git). Các đợt chạy chính, độ nhạy, ablation, scalability và bảng tĩnh đã xong (2026-12); các lưu ý dưới đây dùng khi chạy lại.
 
 **1. Máy nào của ai** 
 
@@ -12,7 +12,7 @@
 | 4 | Nhẫn | 12–15 | 6–7 | 3 | — |
 | 5 | Định | 16–19 | 8–9 | 4 | Chạy thêm B1 cho mọi seed 0–19 (mục 22); LP không cần chạy riêng |
 
-**2. Luôn chạy bằng `--machine m`.** Chỉ chạy khi mục 15 của `WORKS.md` đã nhập `main`; trước đó không chạy chính. Dùng đúng số máy của mình (HuyA luôn là `--machine 2`), không tự gõ `--first-seed` / `--n-seeds` để chọn dải seed. Chạy nhầm số máy là chạy trùng seed của người khác và bỏ trống seed của mình. Ví dụ (cú pháp cuối cùng theo mục 15 khi xong): `uv run python scripts/run_experiment.py --dataset sndlib --split test --machine 2 --name main`. Làm đủ cho cả `sndlib` và `topology_zoo`.
+**2. Luôn chạy bằng `--machine m`.** Dùng đúng số máy của mình (HuyA luôn là `--machine 2`), không tự gõ `--first-seed` / `--n-seeds` để chọn dải seed. Chạy nhầm số máy là chạy trùng seed của người khác và bỏ trống seed của mình. Ví dụ: `uv run python scripts/run_experiment.py --dataset sndlib --split test --machine 2 --name main`. Làm đủ cho cả `sndlib` và `topology_zoo`.
 
 **2b. Độ nhạy:** chạy bằng `scripts/run_sensitivity.py --machine m --workers 7 --name sens` (seed 0–1, ..., 8–9, chọn theo `--machine` như trên). S₀ cho `k_paths` 5 và 20 đã tạo bằng `--prepare-initial` và đã commit (`data/initial/rho0.4_k5_lp/`, `rho0.4_k20_lp/`, `DECISION_LOG.md` mục 62); thiếu S₀ thì lệnh dừng. Bị ngắt thì chạy lại đúng lệnh đó kèm `--resume <RUN_DIR>`.
 
