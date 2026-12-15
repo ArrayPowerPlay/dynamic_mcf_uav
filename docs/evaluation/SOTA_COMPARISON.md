@@ -1,6 +1,6 @@
 # Đối chiếu SOTA và đánh giá độ mạnh của MILP / B4 (I29)
 
-Tài liệu này tổng hợp kết quả tìm hiểu **I29** (`docs/project/TASKS.md`): (1) vị trí của bài toán và phương pháp đề xuất so với các hướng *state-of-the-art* (SOTA) trong tài liệu; (2) đánh giá định lượng xem `milp` và B4 (`milp_old`) hiện tại mạnh đến đâu; và (3) quyết định không cài thêm baseline mới cho toàn bộ 68 mạng kèm các giới hạn cần nêu trong báo cáo.
+Tài liệu này tổng hợp kết quả tìm hiểu **I29** (việc này đã đóng, không còn trong `docs/project/TASKS.md`): (1) vị trí của bài toán và phương pháp đề xuất so với các hướng *state-of-the-art* (SOTA) trong tài liệu; (2) đánh giá định lượng xem `milp` và B4 (`milp_old`) hiện tại mạnh đến đâu; và (3) quyết định không cài thêm baseline mới cho toàn bộ 68 mạng kèm các giới hạn cần nêu trong báo cáo.
 
 ---
 
@@ -47,12 +47,15 @@ Tổng hợp từ kết quả của máy 5 sau bản sửa ép HiGHS 1 luồng (
   - `milp` (từ đầu): chứng minh **`optimal` ở 6.602 / 6.681 (98,82%)** sự kiện; chỉ 79 lượt chạm `time_limit` (tập trung ở vài mạng lớn như `Geant2001#4`, `BtNorthAmerica#3`, `Garr201007#1`). Trên 6.449 sự kiện không bỏ luồng (`n_dropped = 0`), Gap so với **cận dưới LP toàn đồ thị** đạt **trung vị `0,000%`** (trung bình `0,411%`, P90 `0,147%`).
   - `milp_old` (B4): chứng minh **`optimal` ở 6.570 / 6.681 (98,34%)** sự kiện; 111 lượt `time_limit`. Trên 6.407 sự kiện không bỏ luồng, Gap đạt **trung vị `0,028%`** (trung bình `0,812%`, P90 `1,590%`).
   - Các sự kiện có Gap cao (~26,5–27,0% khi gộp chung) xuất phát từ ~3,5–4,1% sự kiện có luồng bị bỏ (chịu phạt $M = 10$), không phải do bộ giải yếu.
+  - **Kiểm lại trên cả 5 máy (2026-12-15, mọi lượt trong `results/main/` theo luật gộp của `configs/stats.yaml`, 33.815 sự kiện):** `milp` `optimal` 33.313 (98,5%), B4 33.138 (98,0%); trên các sự kiện không bỏ luồng, Gap trung vị 0,000% / 0,051%, trung bình 0,42% / 0,85%, P90 0,17% / 1,70% (`milp` / B4). Kết luận không đổi.
 - **Độ nhạy `k_paths` (`results/sensitivity/sens_20261128_025053/`, $\rho=0{,}4$, $\lambda=1\cdot\bar c$, seed 8–9, 174 sự kiện/mức):**
   - B4 đạt **`optimal` 174/174 (100%)** và **0 sự kiện bỏ luồng** ở cả ba mức $k_{\text{paths}} \in \{5, 10, 20\}$; Gap trung bình không bỏ luồng ổn định quanh `0,434%` ($k=5$), `0,488%` ($k=10$), `0,513%` ($k=20$).
+  - Cả 5 máy (896 sự kiện mỗi mức): B4 vẫn `optimal` 896/896, không bỏ luồng; Gap trung bình `0,34%` / `0,36%` / `0,37%`.
 - **Scalability (`results/scalability/scal_20261128_014848/`, `brain@K1000..14311`, seed 4):**
   - Cả `milp` và `milp_old` đều đạt **`optimal` 10/10** ở mọi mức đến $K = 14.311$ (thời gian tối đa `23,86 s` và `9,65 s`).
+  - Cả 5 seed (250 lượt giải mỗi thuật toán): `milp` `optimal` 248/250 (2 lượt `time_limit`), `milp_old` 250/250; thời gian lớn nhất 30,2 s và 24,5 s.
 
-Vì **LP Lower Bound** được giải trên **toàn đồ thị** (không giới hạn bởi $\Pi^+$), việc B4 đạt tối ưu trong $\Pi^+$ ở 98,34% sự kiện với trung vị Gap chỉ **0,028%** chứng tỏ trên bộ dữ liệu chính, **dư địa để một thuật toán exact toàn đồ thị (như Branch-and-Price) hạ chi phí xuống thấp hơn nữa là cực nhỏ**.
+Vì **LP Lower Bound** được giải trên **toàn đồ thị** (không giới hạn bởi $\Pi^+$), việc B4 đạt tối ưu trong $\Pi^+$ ở khoảng 98% sự kiện với trung vị Gap chỉ khoảng **0,05%** chứng tỏ trên bộ dữ liệu chính, **dư địa để một thuật toán exact toàn đồ thị (như Branch-and-Price) hạ chi phí xuống thấp hơn nữa là cực nhỏ**.
 
 ### 2.3 Kiểm chứng bổ sung: Edge-based MILP toàn đồ thị vs MILP/B4 trên $\Pi^+$
 
@@ -71,7 +74,7 @@ Kết quả xác nhận hai điểm:
 
 ## 3. Quyết định cho I29
 
-1. **Không cài thêm baseline mới để chạy lại toàn bộ 68 mạng × 20 seed.** Dựa trên (i) tỉ lệ chứng minh tối ưu >98,3% của `milp` và `milp_old`, (ii) trung vị Gap không bỏ luồng 0,000%–0,028% so với sàn LP toàn đồ thị, và (iii) bằng chứng đối chiếu Edge-based MILP toàn đồ thị trên 5 mạng, B4 trên $\Pi^+$ đã đóng vai trò **mốc trần thực nghiệm đủ chặt** cho bài toán này.
+1. **Không cài thêm baseline mới để chạy lại toàn bộ 68 mạng × 20 seed.** Dựa trên (i) tỉ lệ chứng minh tối ưu khoảng 98% trở lên của `milp` và `milp_old`, (ii) trung vị Gap không bỏ luồng 0,000%–0,051% so với sàn LP toàn đồ thị, và (iii) bằng chứng đối chiếu Edge-based MILP toàn đồ thị trên 5 mạng, B4 trên $\Pi^+$ đã đóng vai trò **mốc trần thực nghiệm đủ chặt** cho bài toán này.
 2. **Cách trình bày trong báo cáo:**
    - Gọi B4 là **Exact Path-based MILP Baseline (churn-aware)**, không gọi là "SOTA từ paper".
    - Đặt phần phân tích Ni et al. (2026) và SOTA của UMCF / Dynamic TE (Column Generation / Branch-and-Price, LNS-MILP, DOTE/DRL) vào mục **Related Work**.

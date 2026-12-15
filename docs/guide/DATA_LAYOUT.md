@@ -36,7 +36,7 @@ Ví dụ đường dẫn đầy đủ:
 | `<mức>` | `light`, `medium`, `heavy` | Độ nặng của chuỗi sự kiện (nhẹ, vừa, nặng). |
 | `seed<k>` | `seed0` ... `seed19` | Chỉ số chuỗi sự kiện (20 chuỗi khác nhau cho mỗi mạng và mỗi mức). Cũng là seed của thuật toán khi chạy kịch bản đó. |
 
-Số file hiện có: `rho0.4` có 5460 file; `rho0.6` và `rho0.8` mỗi mức 660 file (11 mạng × 3 mức × 20 seed).
+Số file hiện có: `rho0.4` có 5485 file (91 mạng × 3 mức × 20 seed = 5460, cộng 25 file `brain@K*` của scalability); `rho0.6` và `rho0.8` mỗi mức 660 file (11 mạng × 3 mức × 20 seed).
 
 **Quy tắc:** file kịch bản được sinh **một lần**, không ghi đè, không sửa tay. Mọi thuật toán đọc đúng cùng một file nên gặp đúng cùng chuỗi sự kiện. Tạo bằng `scripts/make_scenarios.py` (xem `docs/events/EVENTS_GENERATION.md`).
 
@@ -98,7 +98,7 @@ Mỗi lần chạy `scripts/run_experiment.py` tạo **một thư mục mới** 
 
 ```
 results/
-  main/<name>_<timestamp>/                 # một lần chạy, ví dụ main/main_20261109_120000 (tuning, sensitivity: thêm tầng <biến thể>/)
+  main/<name>_<timestamp>/                 # một lần chạy, ví dụ main/main_20261109_120000 (tuning, sensitivity, ablation: thêm tầng <biến thể>/)
     run_meta.yaml                          # lệnh chạy, commit git, lam_mult, bản chụp mọi file configs/*.yaml
     <dataset>/
       <instance>/
@@ -118,7 +118,7 @@ Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 - Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ. Ngoại lệ duy nhất là `--resume` (mục B.1b): chạy tiếp trong thư mục cũ nhưng chỉ thêm file còn thiếu, không đụng file đã có. Gặp file đã có mà không dùng `--resume` thì dừng với lỗi trước khi chạy.
 - Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
 - Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
-- Cấu trúc đầy đủ cho main, tuning, sensitivity và scalability ở mục B.5 (đã cài 2026-11-15).
+- Cấu trúc đầy đủ cho các thí nghiệm ở mục B.5 (đã cài 2026-11-15).
 - Bảng tổng hợp (gap, FFR, kiểm định, ...) và hình sinh bằng `scripts/analyze_results.py` (mục B.8); hình nằm trong `figures/`.
 
 ### B.1b Chạy tiếp khi bị gián đoạn: `--resume` (2026-11-17, đã cài)
@@ -230,7 +230,7 @@ Khi tổng hợp, nhớ các điểm sau (chi tiết trong `docs/evaluation/EVAL
 
 ### B.5 Cấu trúc cho các thí nghiệm (chốt 2026-11-09; **đã cài 2026-11-15**, `--resume` cài 2026-11-17, `DECISION_LOG.md` mục 45, 49)
 
-Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và cờ `--experiment main|scalability` của `scripts/run_experiment.py`; tuning chạy bằng `scripts/tune_ga.py`. Tuning và sensitivity bắt buộc có biến thể kèm `variant_params`; tên biến thể phải là một tên thư mục (chữ, số, `. _ + -`), main và scalability không được có. Thêm biến thể vào một lần chạy có sẵn thì thí nghiệm phải trùng với `run_meta.yaml`. `k_paths` (nếu ghi đè) dùng chung cho S₀ và tập đường Yen của mọi sự kiện. **Sensitivity có runner riêng (I25, 2026-11-26):** `scripts/run_sensitivity.py` + `src/experiments/sensitivity.py` + `configs/sensitivity.yaml` (8 biến thể OFAT, 5 thuật toán, mức vừa, 10 seed). Tên biến thể, `variant_params` và tham số áp cho bộ chạy đều sinh từ một dict; `run_experiment` từ chối nếu nhãn khác tham số thực tế (`check_variant_matches_settings`). `run_experiment.py` vẫn không nhận biến thể. Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. `--resume` và ghi file qua tên tạm đã cài (B.1b); riêng sensitivity có `--resume` riêng (`check_resume`: so `run_meta.yaml`, bỏ qua kịch bản đã có CSV).
+Cài trong `src/experiments/run.py` (`run_experiment(..., experiment, variant, variant_params, run_dir)`, `new_run_dir`, `write_run_meta`) và cờ `--experiment main|scalability` của `scripts/run_experiment.py`; tuning chạy bằng `scripts/tune_ga.py`. Tuning, sensitivity và ablation bắt buộc có biến thể kèm `variant_params`; tên biến thể phải là một tên thư mục (chữ, số, `. _ + -`), main và scalability không được có. Thêm biến thể vào một lần chạy có sẵn thì thí nghiệm phải trùng với `run_meta.yaml`. `k_paths` (nếu ghi đè) dùng chung cho S₀ và tập đường Yen của mọi sự kiện. **Sensitivity có runner riêng (I25, 2026-11-26):** `scripts/run_sensitivity.py` + `src/experiments/sensitivity.py` + `configs/sensitivity.yaml` (8 biến thể OFAT, 5 thuật toán, mức vừa, 10 seed). Tên biến thể, `variant_params` và tham số áp cho bộ chạy đều sinh từ một dict; `run_experiment` từ chối nếu nhãn khác tham số thực tế (`check_variant_matches_settings`). `run_experiment.py` vẫn không nhận biến thể. Ghi đè tham số một thuật toán (dùng cho tuning): `algorithm_configs: {tên: {tham số: giá trị}}` trong overrides, gộp lên file config của thuật toán, tên tham số sai thì báo lỗi. `--resume` và ghi file qua tên tạm đã cài (B.1b); riêng sensitivity có `--resume` riêng (`check_resume`: so `run_meta.yaml`, bỏ qua kịch bản đã có CSV).
 
 ```
 results/
@@ -239,16 +239,17 @@ results/
   sensitivity/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv
   scalability/<run>/<dataset>/<mạng>@K<k>/<mức>_seed<n>.csv              # K nằm trong tên mạng
   static/<run>/<dataset>/<instance>.csv                                    # bảng tĩnh Pha 1 (I30): t = 0, một dòng mỗi (thuật toán, seed thuật toán)
+  ablation/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv        # ablation WIR-GA (I32)
 ```
 
 - **Static (I30, cài 2026-11-28, `DECISION_LOG.md` mục 67):** `scripts/run_static.py` + `src/experiments/static.py` + `configs/static.yaml`. Bài toán lúc t = 0 trên mỗi mạng test, giải từ đầu (không lời giải cũ, churn 0, λ = 0); cột ở `STATIC_FIELDS` (giống CSV chính nhưng bỏ `severity`, `t`, `event_kind`, `variant`, `cbar`, `lp_path_time`; `seed` là seed thuật toán; `lp_bound` = `lp_bounds[0]` của file kịch bản; `path_set_time` = thời gian dựng tập Yen ∪ LP trên G₀, ngoài `runtime`). Kèm `<instance>_trace.csv`. `--resume` bỏ qua mạng đã có CSV.
 
 - **`<run>`** là một lần bấm lệnh chạy, tên `<tiền tố từ --name>_<giờ bắt đầu>`. Ví dụ: `results/main/wir_ga_s0-9_20261123_090000/`, `results/sensitivity/sens_wirga_20261117_143000/`. Mỗi `<run>` có `run_meta.yaml` (lệnh chạy, commit git, bản chụp các config) và, sau khi phân tích, thư mục `summary/` chứa bảng tổng hợp. Hình nằm ở `figures/<thí nghiệm>/<run>/`.
-- **`<biến thể>`** chỉ có ở tuning và sensitivity; tên **liệt kê đủ giá trị mọi tham số đang được quét**, theo thứ tự cố định, để mở một file là biết cấu hình:
+- **`<biến thể>`** chỉ có ở tuning, sensitivity và ablation (tên ablation lấy từ `variants` của `configs/wir_ga.yaml`); với tuning và sensitivity, tên **liệt kê đủ giá trị mọi tham số đang được quét**, theo thứ tự cố định, để mở một file là biết cấu hình:
   - sensitivity (thứ tự `rho`, `lam`, `k`; `lam` tính theo bội của c̄): `rho0.4_lam1_k10` là base (mọi tham số ở mức chính, **cũng là một biến thể bình thường**), `rho0.6_lam1_k10`, `rho0.8_lam1_k10`, `rho0.4_lam0_k10`, `rho0.4_lam0.5_k10`, `rho0.4_lam2_k10`, `rho0.4_lam1_k5`, `rho0.4_lam1_k20`. Nếu quét thêm tham số GA thì nối tiếp vào tên, ví dụ `..._pop20_mut2`. Biến thể `rho0.6_...` đọc kịch bản từ `data/scenarios/rho0.6/`; các biến thể khác dùng `rho0.4/`. S₀ của mỗi biến thể lấy ở `data/initial/rho<ρ>[_k<k>]_lp/`, nên cần thêm S₀ `rho0.4_k5_lp`, `rho0.4_k20_lp` (11 mạng mỗi thư mục); tạo một lần bằng `run_sensitivity.py --prepare-initial` rồi chia sẻ qua git (chạy `--machine` mà thiếu S₀ thì báo lỗi, để mọi máy xuất phát từ cùng S₀).
   - tuning: `pop50_mut2_bias0.5` (tên tham số do người chỉnh đặt, liệt kê đủ tham số đang quét).
 - **Scalability:** các mức K sinh kịch bản khác nhau (sự kiện chọn theo tải LP, mà tải LP đổi theo số luồng), nên mỗi mức là một "mạng" riêng tên `brain@K1000`, `brain@K2000`, ... nằm trong `data/scenarios/rho0.4/excluded/sndlib/<mạng>@K<k>/` (mức vừa, seed 0–4, cấu hình `configs/scalability.yaml`; sinh bằng `make_scenarios.py --scalability`, S₀ bằng `make_initial_solutions.py --scalability`). Mỗi mức giữ K luồng là tiền tố của một lần xáo trộn có seed (nên các mức lồng nhau) lấy **trước** khi hiệu chỉnh theo ρ, nên mỗi mức có tải ρ = 0,4 riêng (lưu lượng mỗi luồng nhỏ đi khi K lớn). Không có tầng biến thể. Tên `<mạng>@K<k>` do `src/experiments/instances.py` (`build_named_instance`) hiểu; `list_instances` không liệt kê các mức này, và `split_of` xếp chúng cùng tập với mạng gốc (`brain@K1000` là `excluded`).
-- **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**; sensitivity: `{"rho": 0.6, "lam_mult": 1.0, "k_paths": 10}`, khóa trùng tên khóa của bộ chạy; `lam_mult` là hệ số nhân của c̄, không phải λ).
+- **Ba cột thêm vào mọi dòng CSV:** `experiment` (`main`, `tuning`, `sensitivity`, `scalability`, `ablation`); `variant` (tên biến thể, trùng tên thư mục; trống với main và scalability); `variant_params` (JSON **đủ mọi tham số được quét**; sensitivity: `{"rho": 0.6, "lam_mult": 1.0, "k_paths": 10}`, khóa trùng tên khóa của bộ chạy; `lam_mult` là hệ số nhân của c̄, không phải λ).
 - **Lời giải ban đầu S₀** lưu một lần cho mỗi (ρ, mạng) ở `data/initial/rho<ρ>[_k<k>][_lp]/<dataset>/<instance>.json` (từ D37 thí nghiệm chính dùng `rho<ρ>_lp/`, xem B.6) và mọi lần chạy đọc lại, để mọi thuật toán xuất phát từ cùng S₀ dù chạy ở các lần chạy hoặc máy khác nhau.
 - **Chạy tiếp được (đã cài 2026-11-17, xem B.1b):** `run_experiment --resume <thư mục run>` bỏ qua kịch bản đã có file CSV. Mỗi file được ghi ra tên tạm rồi đổi tên khi xong, nên file nào có mặt thì chắc chắn trọn vẹn.
 - Gộp kết quả nhiều lần chạy bằng cách đọc mọi CSV dưới `results/<thí nghiệm>/*/` và nhóm theo các cột `algorithm`, `variant`, `seed` (đã cài 2026-11-26: `src/experiments/aggregate.py`, mục B.8).
