@@ -196,7 +196,7 @@ Lệnh in ra `wrote <đường dẫn>`. Mỗi lần chạy tạo một thư mụ
 results/main/<name>_<timestamp>/<dataset>/<instance>/<mức>_seed<k>.csv
 ```
 
-Ví dụ: `results/main/thu_ten_thuat_toan_20261109_120000/sndlib/abilene/medium_seed0.csv` (cờ `--experiment` đổi tầng `main/`; tuning và sensitivity có thêm tầng biến thể, `DATA_LAYOUT.md` mục B.5). Bên cạnh còn có `medium_seed0_trace.csv` (log anytime, mục 5b). Mỗi dòng là một cặp (sự kiện, thuật toán). Các cột chính:
+Ví dụ: `results/main/thu_ten_thuat_toan_20261109_120000/sndlib/abilene/medium_seed0.csv` (cờ `--experiment` đổi tầng `main/`; tuning, sensitivity và ablation có thêm tầng biến thể, `DATA_LAYOUT.md` mục B.5). Bên cạnh còn có `medium_seed0_trace.csv` (log anytime, mục 5b). Mỗi dòng là một cặp (sự kiện, thuật toán). Các cột chính:
 
 | Cột | Ý nghĩa |
 |---|---|
@@ -235,7 +235,7 @@ Các docs (`docs/methods/BASELINE.md`, `HYPERPARAMETERS.md`, ...) **cố ý ch�
 
 - `docs/methods/BASELINE.md`: mô tả cụ thể thuật toán (các bước, toán tử, tham số đã dùng).
 - `docs/methods/HYPERPARAMETERS.md`: bảng tham số (giá trị, cố định hay chỉnh, lưới chỉnh nếu có).
-- `docs/project/TASKS.md`, `LIMITATIONS.md`, `WORKS.md`: lưới chỉnh, giờ máy, các lựa chọn tự đặt cần xác nhận.
+- `docs/project/TASKS.md`, `LIMITATIONS.md`: lưới chỉnh, giờ máy, các lựa chọn tự đặt cần xác nhận.
 - `docs/project/DECISION_LOG.md`: ghi quyết định kèm lý do.
 
 Đổi code hay số mà không sửa docs liên quan là chưa xong việc.

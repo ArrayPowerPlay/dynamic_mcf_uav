@@ -2,7 +2,7 @@
 
 Tài liệu này chỉ nói về **kiểm định thống kê**: dùng phương pháp nào, vì sao, và chạy theo quy trình nào. Cách đo Gap, FFR, churn, runtime xem [EVAL_METHODS.md](EVAL_METHODS.md). Thiết kế thí nghiệm (mạng, seed, ngân sách) xem [DECISION_LOG.md](../project/DECISION_LOG.md) (D13, D22–D24, D30, D31).
 
-Đây là kế hoạch, chưa phải kết quả. Mọi lựa chọn dưới đây phải được khóa trong cấu hình **trước khi** xem kết quả trên tập test.
+Đây là kế hoạch, không phải bản ghi kết quả. Mọi lựa chọn dưới đây phải được khóa trong cấu hình **trước khi** xem kết quả trên tập test. Thí nghiệm chính đã chạy xong; tóm tắt kết quả và kiểm định ở [BASELINE.md](../methods/BASELINE.md), mục "Kết quả thí nghiệm chính".
 
 **Cài đặt (2026-11-26):** `src/experiments/stat_tests.py` (các phép kiểm định), `src/experiments/aggregate.py` (gộp CSV, bảng $Y[b,a]$), `scripts/analyze_results.py` (chạy cả quy trình); các con số ở `configs/stats.yaml`. Cách dùng: `DATA_LAYOUT.md` mục B.8. Wilcoxon luôn dùng p hoán vị (liệt kê hết khi có tối đa 20 hiệu khác 0, nếu không thì 99.999 lần); khi không có hòa, p này trùng p chính xác của SciPy (có test).
 
@@ -203,7 +203,7 @@ Không dùng phần trăm cải thiện chia cho Gap baseline (có thể gần 0
 
 ## 5. Cách diễn giải và báo cáo
 
-Mỗi pha có **ba bảng so sánh cặp** (Gap, churn rate, `T_feas` chặn), cùng dạng như bảng dưới (đơn vị của median $d$ lần lượt là điểm % Gap, điểm % churn, giây). Bảng mô tả đi kèm: Mean Gap, churn rate, tỉ lệ đạt và median `T_feas` trên các lượt đạt cho từng thuật toán.
+Bảng kiểm định (Pha 2) gồm **ba bảng so sánh cặp** (Gap, churn rate, `T_feas` chặn), cùng dạng như bảng dưới (đơn vị của median $d$ lần lượt là điểm % Gap, điểm % churn, giây). Bảng mô tả đi kèm: Mean Gap, churn rate, tỉ lệ đạt và median `T_feas` trên các lượt đạt cho từng thuật toán.
 
 Bảng mẫu (cho một chỉ số):
 

@@ -4,7 +4,7 @@
 
 Ngày soạn: 2026-11-07.
 
-**Trạng thái:** tài liệu tổng hợp. Nó gom đề xuất so sánh của nhóm (tài liệu "Báo cáo tính toán tiến hóa", mục 1–7) và đối chiếu với các quyết định đã chốt của repo. Phần chi tiết không chép lại ở đây mà trỏ về file gốc. Cột "Trạng thái" ghi **Đã chốt** (nằm trong `DECISION_LOG.md`) hoặc **Đề xuất** (chờ bạn duyệt). Chưa có kết quả thực nghiệm nào trong tài liệu này; mọi con số chi phí tính toán đều là ước tính chưa đo.
+**Trạng thái:** tài liệu tổng hợp. Nó gom đề xuất so sánh của nhóm (tài liệu "Báo cáo tính toán tiến hóa", mục 1–7) và đối chiếu với các quyết định đã chốt của repo. Phần chi tiết không chép lại ở đây mà trỏ về file gốc. Cột "Trạng thái" ghi **Đã chốt** (nằm trong `DECISION_LOG.md`) hoặc **Đề xuất** (chờ bạn duyệt). Tài liệu này không chép kết quả thực nghiệm (tóm tắt thí nghiệm chính ở `BASELINE.md`, mục "Kết quả thí nghiệm chính"); các con số ở mục 7 là ước tính lập trước khi chạy, trừ chỗ ghi "đo được".
 
 ## 1. Câu hỏi được trả lời
 
@@ -71,7 +71,7 @@ Cột "Đề xuất của nhóm" ghi lại ý kiến ban đầu của nhóm; "C�
 - Mỗi lần gọi `solve` có giới hạn thời gian (hiện `time_limit: 30` s, `configs/experiments.yaml`), áp cho phần tìm lời giải; thời gian cập nhật tập đường tính riêng (D24).
 - **Ghi log theo thời gian (anytime):** mỗi lần lời giải tốt nhất thay đổi, ghi (thời gian, objective, khả thi). Vì đã ghi hết, từ một lần chạy đọc ra được kết quả ở **bất kỳ** mốc thời gian nào (ví dụ 1 s, 5 s, 30 s; chọn mốc lúc phân tích, không cần chốt trước) cùng $T_{\text{feas}}$ (thời gian đến lời giải khả thi đầy đủ đầu tiên) và thời gian đến gap $\le 1\%$, định nghĩa ở `EVAL_METHODS.md` mục 2. Trạng thái: **đã cài ở lớp `Algorithm`** (2026-11-14): `self.score` ghi `trace` mỗi khi lời giải tốt nhất cải thiện; runner lưu toàn bộ trace ra file kèm `<mức>_seed<k>_trace.csv` và tính `t_feas`, `t_1pct`. Thuật toán không gọi `self.score` trong vòng tìm kiếm (greedy, repair, MILP) chỉ có một điểm cuối. MILP muốn có trace thật thì cần callback của HiGHS (`highspy`) hoặc chạy riêng cho từng mốc; chưa làm.
 - Thuật toán xong sớm (greedy, repair, MILP chứng minh tối ưu) thì dừng và ghi giờ thật; GA chạy đến hết ngân sách thời gian.
-- Hết ngân sách mà chưa khả thi: lời giải dự phòng giữ đường cũ cho luồng còn đi được, bỏ luồng hỏng (chịu phạt $M$), ghi `NR`. `NR` vẫn nằm trong mẫu số tỉ lệ đạt và giữ nguyên là `NR` (trống) trong dữ liệu thô. Riêng chỉ số kiểm định thời gian là một metric định nghĩa riêng, "$T_{\text{feas}}$ chặn ở 30 s", trong đó lượt `NR` được gán 30 s (`STATISTICAL_TESTING_PLAN.md` mục 1).
+- Mỗi thuật toán luôn có lời giải để trả khi hết giờ: greedy (MILP từ đầu, B3) hoặc B2 (B4, B5, WIR-GA). Nếu không lúc nào đạt khả thi đầy đủ (không bỏ luồng) thì `t_feas` để trống, tức `NR`. `NR` vẫn nằm trong mẫu số tỉ lệ đạt và giữ nguyên là `NR` (trống) trong dữ liệu thô. Riêng chỉ số kiểm định thời gian là một metric định nghĩa riêng, "$T_{\text{feas}}$ chặn ở 30 s", trong đó lượt `NR` được gán 30 s (`STATISTICAL_TESTING_PLAN.md` mục 1).
 
 ## 6. Thống kê
 
@@ -89,17 +89,17 @@ Chi tiết đầy đủ ở `docs/evaluation/STATISTICAL_TESTING_PLAN.md`. Tóm 
 
 Báo cáo kèm: không kết luận "tương đương" khi $p$ lớn, chỉ nói chưa đủ bằng chứng.
 
-## 7. Chi phí tính toán (ước tính chưa đo)
+## 7. Chi phí tính toán (ước tính trước khi chạy)
 
 Trường hợp xấu nhất: mọi thuật toán dùng hết 30 s ở mọi sự kiện. Với 6 thuật toán của bảng chính (5 baseline và WIR-GA; B1 ở phụ lục chạy mili giây nên bỏ qua):
 
 $$68 \text{ mạng} \times 3 \text{ mức} \times 10 \text{ sự kiện} \times 30\ \text{s} = 61\,200\ \text{s} \approx 17\ \text{giờ CPU mỗi thuật toán mỗi seed}.$$
 
-$6 \times 17 = 102$ giờ CPU mỗi seed; với 20 seed khoảng 2040 giờ CPU, tức khoảng 291 giờ ($\approx 12$ ngày) khi chạy 7 tiến trình song song trên một máy. Ước tính thật sẽ thấp hơn nhiều (greedy và repair xong trong mili giây; MILP trên mạng nhỏ dừng sớm; kịch bản có thể dừng sớm), nhưng con số trên chưa tính lại theo số đo (V13 đã đo 2026-11-18, `DECISION_LOG.md` mục 55, 56). Con số này chưa gồm chỉnh GA (ước tính ở `WORKS.md` mục 7.3: khoảng 41 giờ cho lưới 9 cấu hình, chặn trên), độ nhạy, ablation và các lần chạy lại MILP theo mốc.
+$6 \times 17 = 102$ giờ CPU mỗi seed; với 20 seed khoảng 2040 giờ CPU, tức khoảng 291 giờ ($\approx 12$ ngày) khi chạy 7 tiến trình song song trên một máy. Ước tính thật sẽ thấp hơn nhiều (greedy và repair xong trong mili giây; MILP trên mạng nhỏ dừng sớm; kịch bản có thể dừng sớm), nhưng con số trên chưa tính lại theo số đo (V13 đã đo 2026-11-18, `DECISION_LOG.md` mục 55, 56). **Đo được** trên `results/main/` (các dòng được giữ sau luật gộp): tổng thời gian chạy của 6 thuật toán khoảng 605 giờ, chủ yếu do B3 và WIR-GA (mỗi cái khoảng 282 giờ; MILP 18, B4 17, B5 5, B2 dưới 0,1), không tính dựng tập đường. Con số ước tính này chưa gồm chỉnh GA (33,4 giờ CPU cho lưới 9 cấu hình, `HYPERPARAMETERS.md` mục 5.2), độ nhạy, ablation và các lần chạy lại MILP theo mốc.
 
-So với ước tính 154 giờ của nhóm (6 mạng): con số đó đúng với phạm vi 6 mạng SNDlib, nhưng phạm vi của repo là 68 mạng test nên cỡ thí nghiệm lớn gấp nhiều lần. Phải đo thật trước khi chạy full.
+So với ước tính 154 giờ của nhóm (6 mạng): con số đó đúng với phạm vi 6 mạng SNDlib, nhưng phạm vi của repo là 68 mạng test nên cỡ thí nghiệm lớn gấp nhiều lần.
 
-Cách cắt giảm, xếp theo mức ảnh hưởng đến kết luận từ ít đến nhiều (cần bạn duyệt trước khi áp dụng, chưa chọn cách nào). Ngân sách giữ cố định 30 s cho mọi mạng (chốt 2026-11-14), nên **không** cắt bằng cách giảm ngân sách:
+Cách cắt giảm đã nêu trước khi chạy, xếp theo mức ảnh hưởng đến kết luận từ ít đến nhiều (cuối cùng không cần dùng cách nào). Ngân sách giữ cố định 30 s cho mọi mạng (chốt 2026-11-14), nên **không** cắt bằng cách giảm ngân sách:
 
 1. Chỉ chạy một phần mức hoặc mạng lớn nhất ở một số seed.
 2. Giảm số seed của thí nghiệm chính từ 20 xuống 10 (độ tin cậy mỗi mạng giảm; số block giữ nguyên). Thấp hơn mức 20–30 của đề bài, phải nêu ở `LIMITATIONS.md`.
@@ -107,6 +107,6 @@ Cách cắt giảm, xếp theo mức ảnh hưởng đến kết luận từ ít
 
 ## 8. Việc còn mở
 
-- **Cỡ thí nghiệm:** V13 đã đo (`DECISION_LOG.md` mục 55, 56); thí nghiệm chính đang chạy đầy đủ 68 mạng × 3 mức × 20 seed (5 máy × 4 seed), không dùng cách cắt nào ở mục 7.
-- **Trần số cấu hình chỉnh:** nhóm đề xuất tối đa 20 cấu hình cho mỗi phương pháp; lưới GA do người cài đặt GA chọn (ví dụ 9 hoặc 27 cấu hình). Cần thống nhất con số chung để mọi thuật toán có công sức chỉnh tương đương.
+- **Cỡ thí nghiệm:** V13 đã đo (`DECISION_LOG.md` mục 55, 56); thí nghiệm chính đã chạy xong đủ 68 mạng × 3 mức × 20 seed (5 máy × 4 seed), không dùng cách cắt nào ở mục 7.
+- **Trần số cấu hình chỉnh:** nhóm đề xuất tối đa 20 cấu hình cho mỗi phương pháp; lưới GA do người cài đặt GA chọn (ví dụ 9 hoặc 27 cấu hình). Cần thống nhất con số chung để mọi thuật toán có công sức chỉnh tương đương. Thực tế đã chỉnh: GA chung 9 cấu hình, WIR-GA thêm 9, B5 2 (`HYPERPARAMETERS.md` mục 4).
 - **Log anytime cho MILP** (callback HiGHS): chưa làm; lớp `Algorithm`, runner và cột `t_feas`, `path_set_time` đã có.

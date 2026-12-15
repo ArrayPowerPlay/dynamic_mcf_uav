@@ -35,7 +35,7 @@ Cùng seed thì cùng kịch bản. Ngẫu nhiên đi qua `make_rng(seed, 3, ch�
 
 ## 3. LP tham chiếu (`src/core/lp.py`)
 
-LP là bài toán luồng chi phí nhỏ nhất nhiều mặt hàng **cho phép tách luồng**. Vì cho phép tách nên nghiệm của nó là cận dưới của bài toán không tách luồng. Viết theo từng cạnh (không dùng danh sách đường Yen), nên không phụ thuộc việc chưa chốt biểu diễn đường đi.
+LP là bài toán luồng chi phí nhỏ nhất nhiều mặt hàng **cho phép tách luồng**. Vì cho phép tách nên nghiệm của nó là cận dưới của bài toán không tách luồng. Viết theo từng cạnh (không dùng danh sách đường Yen), nên không phụ thuộc biểu diễn đường đi.
 
 - **Biến:** Lượng luồng của mỗi nguồn trên mỗi cạnh có hướng. Các luồng cùng nút nguồn được gộp thành một mặt hàng (đúng với luồng tách được vì chi phí tuyến tính và không có ràng buộc riêng cho từng luồng); với mạng REPETITA có ma trận mọi cặp nút, số mặt hàng giảm từ $n^2$ xuống $n$.
 - **Ràng buộc:** Bảo toàn luồng tại mỗi nút; tải trên mỗi cạnh (cộng hai chiều) không vượt dung lượng.
@@ -149,7 +149,7 @@ Cấu hình: `flow_top_frac` = `congestion_top_frac` = 0,5, `shutdown_top_frac` 
 Nhận xét:
 - Mức nhẹ đủ 10 sự kiện ở mọi mạng. Mức nặng trên mạng nhỏ (`abilene`, `polska`, `nobel-us`) vẫn chỉ được 3–5 sự kiện. **Chấp nhận** (2026-10-27): giữ kịch bản ngắn và báo cáo số sự kiện thực tế của từng mạng.
 - Nguyên nhân là cấu trúc đồ thị: không được đứt cạnh cầu, nên tổng số cạnh có thể đứt trong cả kịch bản không vượt $m - n + 1$ ($m$ cạnh, $n$ nút): `abilene` 4, `polska` 7, `nobel-us` 8, `brain` 6. Mức nặng kỳ vọng đứt khoảng 7–8 cạnh ($0{,}30 \times 10$ lượt $\times 2{,}5$ cạnh); ở mạng không có UAV trung chuyển (`abilene`, `polska`, `nobel-us`) `uav_shutdown` bị thay nên xác suất thực của `link_failure` là 0,46 (`EVENTS.md` mục 3), tức khoảng 11–12 cạnh. Đổi $\beta$ hay `*_top_frac` không gỡ được giới hạn này.
-- $z^\star_T$ vẫn thường trên 0,9 ở mức vừa và nặng: mạng sát bão hòa ở cuối kịch bản, nên bài toán không tách luồng có thể vô nghiệm ở đó (chưa đo).
+- $z^\star_T$ vẫn thường trên 0,9 ở mức vừa và nặng: mạng sát bão hòa ở cuối kịch bản, nên bài toán không tách luồng có thể vô nghiệm ở đó. Ở thí nghiệm chính, lời giải của MILP (trên tập đường chung) còn bỏ luồng ở 3,6% số sự kiện.
 - Nâng `shutdown_top_frac` từ 0,25 lên 0,5 cho kết quả giống hệt trên `sun`, `abilene`, `polska`, `nobel-us`, `geant`; chỉ `ta1`, `zib54` đổi chút ít. Nâng mọi `*_top_frac` lên 1,0 làm sự kiện gần như vô hại (mức phá lời giải cũ trung vị còn 0–3%) mà $z^\star_T$ vẫn 0,8–0,97.
 - Chưa đo `ta2` và `brain`.
 

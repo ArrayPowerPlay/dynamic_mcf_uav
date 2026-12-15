@@ -1,6 +1,6 @@
 # Thuật toán đề xuất: WIR-GA
 
-**Trạng thái:** Đề xuất viết ngày 2026-11-14 (yuh3705). **Đã cài** trên khung GA chung `ga_base.py` (2026-11-17, `DECISION_LOG.md` mục 50); chỉ mới chạy thử nhỏ, chưa chỉnh, chưa ablation. Code: `src/algorithms/wir_ga.py`, `configs/wir_ga.yaml`, test `tests/test_wir_ga.py`; vòng lặp, toán tử và tham số GA dùng chung với B3 nằm ở `src/algorithms/ga_base.py` và `configs/ga.yaml`. Các điểm ở mục 11 **đã chốt 2026-11-17** (D36, `DECISION_LOG.md` mục 51); mặc định đang cài đổi được bằng config.
+**Trạng thái:** Đề xuất viết ngày 2026-11-14 (yuh3705). **Đã cài** trên khung GA chung `ga_base.py` (2026-11-17, `DECISION_LOG.md` mục 50); đã chỉnh tham số riêng (2026-11-25, `DECISION_LOG.md` mục 59), đã chạy ablation (mục 8) và thí nghiệm chính (`BASELINE.md`, mục "Kết quả thí nghiệm chính"). Code: `src/algorithms/wir_ga.py`, `configs/wir_ga.yaml`, test `tests/test_wir_ga.py`; vòng lặp, toán tử và tham số GA dùng chung với B3 nằm ở `src/algorithms/ga_base.py` và `configs/ga.yaml`. Các điểm ở mục 11 **đã chốt 2026-11-17** (D36, `DECISION_LOG.md` mục 51); mặc định đang cài đổi được bằng config.
 
 **Tên gọi:** **WIR-GA = Warm-start, Impact-focused, Repair Genetic Algorithm.** Tên "WIR-GA" có từ đầu dự án nhưng chưa gắn nghĩa; cách đọc này đặt ngày 2026-11-14 để mỗi chữ cái ứng với một thành phần, mỗi thành phần tắt được riêng để làm ablation:
 
@@ -24,11 +24,19 @@ Tách thành các giả thuyết kiểm được (đo theo `docs/evaluation/EVAL
 |---|---|---|---|
 | H1 | Có lời giải khả thi **ngay** (bằng thời gian của B2) | B3, MILP | $T_{\text{feas}}$ |
 | H2 | Cùng ngân sách, gap nhỏ hơn GA từ đầu | B3 | Mean Gap |
-| H3 | Không bao giờ tệ hơn sửa cục bộ, và tốt hơn có ý nghĩa | B2 (và B5 nếu cài) | Mean Gap, objective |
+| H3 | Không bao giờ tệ hơn sửa cục bộ, và tốt hơn có ý nghĩa | B2 (và B5) | Mean Gap, objective |
 | H4 | Churn thấp hơn rõ so với các cách giải lại từ đầu, objective (có $\lambda$) tốt hơn | B1, B3, MILP | churn, objective |
 | H5 | Cạnh tranh với B4, và mở rộng tốt hơn khi $K$ lớn | B4 | Mean Gap, $T_{\text{feas}}$ theo $K$ |
 
 H3 phần "không tệ hơn" là **đảm bảo theo thiết kế** (mục 4, T1), không cần kiểm định; phần "tốt hơn" mới cần. H5 là giả thuyết khó nhất: ở mạng nhỏ B4 có thể thắng về chất lượng; điểm mạnh kỳ vọng của WIR-GA là tính anytime và mạng lớn.
+
+**Đối chiếu với kết quả** (thí nghiệm chính, số và cách tính ở `BASELINE.md`, mục "Kết quả thí nghiệm chính"; scalability ở `results/scalability/`, 5 seed trên `brain`):
+
+- H1: thời gian tới lời giải khả thi đầu tiên trung vị 0,018 s (B2: 0,001 s; MILP: 0,30 s; B3: 0,010 s), nên chưa "bằng B2"; theo kiểm định $T_{\text{feas}}$, WIR-GA nhanh hơn B3, không khác MILP có ý nghĩa.
+- H2: **chưa được ủng hộ**: Gap không khác B3 có ý nghĩa (p sau Holm 0,097).
+- H3: được ủng hộ: Gap thấp hơn B2 và B5 có ý nghĩa.
+- H4: churn thấp hơn B3 và MILP có ý nghĩa; so với B1 cũng thấp hơn (10,7% so với 16,2%; B1 không thuộc họ kiểm định chính). Objective (gồm $\lambda$) chưa được kiểm định riêng.
+- H5: **một phần**: Gap cao hơn B4 có ý nghĩa, churn không khác có ý nghĩa. Ở `brain` $K$ = 14.311, lời giải khả thi đầu tiên đến sau 0,22 s (B4: 5,2 s) nhưng Gap cuối cao hơn (0,79% so với 0,07%).
 
 ---
 
@@ -93,7 +101,7 @@ Nếu không có `old_solution` (sự kiện 0) thì $S_{\text{rep}} = $ B1 và 
 | $T_2$ | Luồng ngoài $T_1$ có đường trong $S_{\text{rep}}$ đi qua ít nhất một **cạnh nóng** | Luồng có thể cần dời để nhường chỗ cho $T_1$ |
 | $T_3$ | Còn lại | Ít khả năng cần đổi |
 
-**Cạnh nóng** $E_{\text{hot}}$ = các cạnh nằm trên ít nhất một đường ứng viên của một luồng $T_1$ **và** có hệ số sử dụng trong $S_{\text{rep}}$ $\ge \tau$ (`hot_util`, mặc định 0,8), cộng mọi cạnh vừa bị giảm dung lượng nếu nhận biết được (xem dưới). Nghĩa là: những cạnh mà luồng hỏng muốn dùng nhưng đang chật.
+**Cạnh nóng** $E_{\text{hot}}$ = các cạnh nằm trên ít nhất một đường ứng viên của một luồng $T_1$ **và** có hệ số sử dụng trong $S_{\text{rep}}$ $\ge \tau$ (`hot_util`, mặc định 0,8), cộng các cạnh trên đường cũ của luồng bị đuổi mà trước khi đuổi đã bị quá tải. Nghĩa là: những cạnh mà luồng hỏng muốn dùng nhưng đang chật.
 
 Ghi chú: `solve` không nhận thông tin sự kiện, nên mọi thứ suy ra từ `network`, `old_solution` và $\Pi$. Cạnh bị nghẽn được nhận ra gián tiếp qua $A_{\text{evict}}$ (luồng bị đuổi) và qua tiêu chí $\ge\tau$.
 
@@ -136,7 +144,7 @@ Quần thể đầu kích thước $P$ (`pop_size` của B3) gồm, theo thứ t
 | Neo | 1 | $S_{\text{rep}}$ |
 | Bộ nhớ | $\lfloor$`memory_frac`$\cdot P\rfloor$ (mặc định 0,6, chỉnh 2026-11-25) | Top cá thể của quần thể cuối ở sự kiện trước, **dịch** sang $\Pi$ mới (dưới đây), rồi sửa (R) |
 | Nhiễu quanh neo | phần lớn còn lại | $S_{\text{rep}}$ đột biến $j$ gen theo trọng số I, $j$ trải đều từ 1 tới `perturb_max` (mặc định 8), rồi sửa |
-| Greedy | 1 (nếu `seed_greedy`) | B1, như B3 |
+| Greedy | 1 | B1, như B3 |
 | Ngẫu nhiên | $\lfloor$`immigrant_frac`$\cdot P\rfloor$ (mặc định 0,1) | Như B3 (thiên rẻ), rồi sửa; giữ đa dạng |
 
 **Dịch cá thể bộ nhớ sang tập đường mới.** Bộ nhớ lưu dưới dạng **đường** (không phải chỉ số, vì chỉ số đổi khi $\Pi$ đổi). Với mỗi luồng: nếu đường đó có trong $\Pi_k$ mới thì lấy chỉ số của nó; nếu không (đường chết, hoặc còn sống nhưng không có trong $\Pi_k$) thì đặt bỏ luồng và để bước sửa đặt lại. Không bao giờ thêm đường ngoài $\Pi$ (luật D2). Tra bằng `dict[Path, int]` cho mỗi luồng.
@@ -184,16 +192,16 @@ Ký hiệu: $K$ số luồng, $L$ độ dài đường tối đa (số cạnh), 
 
 | Bước | Chi phí | Ghi chú |
 |---|---|---|
-| Sửa ban đầu (B2) | $O(KL + m + r\,k_p L)$ | Đã đo: $\le 0{,}04$ s (`BASELINE.md`) |
+| Sửa ban đầu (B2) | $O(KL + m + r\,k_p L)$ | B2 trong thí nghiệm chính: trung bình 0,003 s, lớn nhất 0,08 s |
 | Phân tầng $T_1,T_2$ | $O(|T_1|\,k_p L + KL)$ | Một lần mỗi sự kiện |
-| Dịch bộ nhớ | $O(|M|\,K)$ tra dict | $|M| \le 0{,}3P$ |
+| Dịch bộ nhớ | $O(|M|\,K)$ tra dict | $|M| \le 0{,}6P$ |
 | Đột biến một con | $O(K)$ | Như B3 (bốc ngẫu nhiên vector hóa) |
 | Sửa một con | $O(KL + m + r\,k_p L)$ | Cùng bậc với `evaluate` |
 | `evaluate` một con | $O(KL + m)$ | Như B3 |
-| **Tổng một sự kiện** | $O\big(G P (KL + m + \bar r\,k_p L)\big)$ | Gấp khoảng 2 lần B3 mỗi thế hệ (thêm sửa); $\bar r$ nhỏ vì chỉ vài gen đổi mỗi con |
+| **Tổng một sự kiện** | $O\big(G P (KL + m + \bar r\,k_p L)\big)$ | Cùng bậc với B3 mỗi thế hệ (B3 cũng sửa mọi cá thể, D35); $\bar r$ nhỏ vì chỉ vài gen đổi mỗi con |
 | Bộ nhớ | $O(PK)$ | Như B3, cộng $|M|$ lời giải |
 
-Cùng **thời gian**, WIR-GA chấm ít con hơn B3 (vì sửa tốn thời gian). Cùng **số lần fitness**, WIR-GA được "làm thêm" phần sửa miễn phí. Bảng chính so theo thời gian (`STATISTICAL_TESTING_PLAN.md`), nên cái giá của bước sửa được tính đủ.
+Cả B3 và WIR-GA đều tốn thời gian sửa (D35). Bảng chính so theo thời gian (`STATISTICAL_TESTING_PLAN.md`), nên cái giá của bước sửa được tính đủ. Số lần chấm trung bình mỗi sự kiện ở thí nghiệm chính: WIR-GA khoảng 26.500, B3 khoảng 35.200.
 
 **Tăng tốc tùy chọn (chưa đưa vào đề xuất chính):** đánh giá chênh lệch (delta evaluation) — con chỉ khác cha vài gen nên có thể tính lại objective trong $O(\Delta L)$ thay vì $O(KL)$. Việc này chạm vào quy tắc "một hàm evaluate chung" và sai số làm tròn (thứ tự cộng khác `evaluate`), nên nếu làm thì phải: (a) nằm trong `src/core/evaluate.py`, (b) chỉ dùng để sàng lọc, lời giải được nhận vẫn chấm bằng `evaluate`, (c) **cho cả B3 dùng** để phần thắng không đến từ hạ tầng (giống lý do của D21). Cần bạn chốt riêng.
 
@@ -235,7 +243,7 @@ Không sửa: `evaluate`, tập đường, bộ sinh sự kiện, các baseline 
 
 ## 8. Ablation
 
-Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`STATISTICAL_TESTING_PLAN.md` mục ablation), chạy trên tập độ nhạy (11 mạng, D31; thiết kế chạy ở `TASKS.md` I32):
+Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`STATISTICAL_TESTING_PLAN.md` mục ablation), chạy trên tập độ nhạy (11 mạng, D31; thiết kế chạy ở `DECISION_LOG.md` mục 72):
 
 | Biến thể | Tắt gì | Trả lời câu hỏi |
 |---|---|---|
@@ -248,15 +256,30 @@ Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`S
 | −revert | `revert_prob = 0` (chỉ ý nghĩa khi $\lambda>0$) | Toán tử quay về đường cũ có giảm churn không |
 | B3 | Tắt tất cả | Mốc dưới (trùng T5) |
 
-So sánh ngoài (baseline): B2 (phần tìm kiếm), B5 nếu cài (tìm kiếm tiến hóa so với leo đồi), B4 (so với tối ưu chính xác).
+So sánh ngoài (baseline): B2 (phần tìm kiếm), B5 (tìm kiếm tiến hóa so với leo đồi), B4 (so với tối ưu chính xác).
+
+**Kết quả ablation** (mức vừa, 11 mạng × 10 seed; gộp mọi lượt trong `results/ablation/`, không thiếu kịch bản; tính lại bằng `uv run python scripts/analyze_results.py --experiment ablation`). Gap và churn là trung bình trên 896 sự kiện:
+
+| Biến thể | Gap (%) | Churn (% số luồng) |
+|---|---|---|
+| đầy đủ | 2,26 | 11,18 |
+| −anchor | 2,31 | 11,18 |
+| −prefer | 3,11 | 11,20 |
+| −I | 2,55 | 11,18 |
+| −W_mem | 2,45 | 11,19 |
+| −W | 1,17 | 11,49 |
+| −revert | 2,69 | 11,18 |
+| như B3 | 2,57 | 16,13 |
+
+Friedman trên 8 biến thể có ý nghĩa ở mức 0,05 (Gap p = 0,022; churn p = 0,024), nhưng **không cặp nào** (đầy đủ so với từng biến thể) còn có ý nghĩa sau hiệu chỉnh Holm (nhỏ nhất 0,109: churn so với "như B3"). Vì vậy chưa thể khẳng định thành phần nào riêng lẻ có ích; đáng chú ý là −W có Gap trung bình thấp hơn bản đầy đủ.
 
 ---
 
 ## 9. Thí nghiệm kiểm chứng (thử nhỏ trước)
 
-1. **Chạy thử:** `abilene`, `germany50`, `ta2` (đều thuộc tập chỉnh), 1 seed, mức vừa, $\lambda \in \{0, 1\times\bar c\}$. Kiểm tra T1–T5 bằng số; đo thời gian một thế hệ so với B3; xem $|T_1|, |T_2|$ trung bình mỗi sự kiện (nếu $T_2$ gần bằng $K$ thì `hot_util` quá thấp).
+1. **Chạy thử:** `abilene`, `germany50` (tập độ nhạy), `ta2` (tập chỉnh), 1 seed, mức vừa, $\lambda \in \{0, 1\times\bar c\}$. Kiểm tra T1–T5 bằng số; đo thời gian một thế hệ so với B3; xem $|T_1|, |T_2|$ trung bình mỗi sự kiện (nếu $T_2$ gần bằng $K$ thì `hot_util` quá thấp).
 2. **Chỉnh** lưới 9 cấu hình (mục 6) sau khi B3 đã chỉnh xong (D9, D11).
-3. **Ablation** (mục 8) và độ nhạy trên tập chỉnh.
+3. **Ablation** (mục 8) và độ nhạy trên tập độ nhạy (D31).
 4. **Thí nghiệm chính** trên tập test: WIR-GA với B1, B2, B3, MILP, B4 (± B5), 20 seed, 3 mức sự kiện, theo `STATISTICAL_TESTING_PLAN.md`.
 
 Hình nên có trong báo cáo: đường cong anytime (objective theo thời gian) của WIR-GA, B3, B2, B4 trên một sự kiện điển hình; objective tích lũy qua 10 sự kiện; mặt cost–churn khi quét $\lambda$.
