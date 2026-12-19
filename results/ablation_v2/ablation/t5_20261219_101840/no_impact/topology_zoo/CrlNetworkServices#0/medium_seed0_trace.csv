@@ -1,0 +1,5 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,no_impact,topology_zoo,CrlNetworkServices#0,medium,0,1,wir_ga,0.036294299992732704,2359893.27749696,True,0
+ablation,no_impact,topology_zoo,CrlNetworkServices#0,medium,0,2,wir_ga,0.038042500003939494,2570876.8383014533,True,0
+ablation,no_impact,topology_zoo,CrlNetworkServices#0,medium,0,3,wir_ga,0.04031439998652786,8737294.63601504,True,0
+ablation,no_impact,topology_zoo,CrlNetworkServices#0,medium,0,4,wir_ga,0.035333999985596165,8523456.042673586,True,0
