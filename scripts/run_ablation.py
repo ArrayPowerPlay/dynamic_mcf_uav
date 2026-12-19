@@ -28,13 +28,10 @@ sys.path.insert(0, str(ROOT))
 
 from src.core.utils import load_config
 from src.events.store import load_scenario, scenario_path
-from src.experiments.ablation import ablation_variants, missing_initial, run_variant
-from src.experiments.instances import split_instance_names
+from src.experiments.ablation import ablation_instances, ablation_variants, missing_initial, run_variant
 from src.experiments.machines import machine_seeds
 from src.experiments.run import new_run_dir, write_run_meta
 from src.experiments.sensitivity import check_resume
-
-DATASETS = ("sndlib", "topology_zoo")
 
 
 def plan(instances: dict, variants: list, seeds: list[int], acfg: dict, time_limit: float, workers: int) -> None:
@@ -61,6 +58,7 @@ def job(run_dir: Path, dataset: str, instance: str, name: str, overrides: dict, 
 def main() -> None:
     """Parse arguments; plan, then run (or resume) the ablation grid."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--config", default="configs/ablation.yaml", help="ablation config (second run: configs/ablation_v2.yaml)")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, run nothing")
     ap.add_argument("--instances", nargs="*", help="restrict to these networks of the split (trial runs)")
     ap.add_argument("--variants", nargs="*", help="restrict to these variant names (trial runs)")
@@ -74,15 +72,15 @@ def main() -> None:
     ap.add_argument("--time-limit", type=float, help="override time_limit (trial runs)")
     args = ap.parse_args()
 
-    acfg = load_config("configs/ablation.yaml")
+    acfg = load_config(args.config)
     variants = ablation_variants(acfg)
     if args.variants:
         unknown = set(args.variants) - {n for n, _ in variants}
         if unknown:
             ap.error(f"unknown variant(s) {sorted(unknown)}; known: {', '.join(n for n, _ in variants)}")
         variants = [(n, o) for n, o in variants if n in args.variants]
-    instances = {ds: [n for n in split_instance_names(ds, acfg["split"]) if not args.instances or n in args.instances]
-                 for ds in DATASETS}
+    instances = {ds: [n for n in names if not args.instances or n in args.instances]
+                 for ds, names in ablation_instances(acfg).items()}
     instances = {ds: names for ds, names in instances.items() if names}
     if not instances:
         ap.error(f"no {acfg['split']} network matches --instances")
@@ -113,7 +111,7 @@ def main() -> None:
         run_dir = args.resume
         check_resume(run_dir, acfg, exp_cfg, experiment="ablation", config_key="ablation_config")
     else:
-        run_dir = new_run_dir("ablation", args.name, exp_cfg["results_dir"])
+        run_dir = new_run_dir("ablation", args.name, acfg.get("results_dir") or exp_cfg["results_dir"])
         write_run_meta(run_dir, "ablation", exp_cfg, {"ablation_config": acfg, "networks": instances,
                                                       "variants": [n for n, _ in variants], "seeds": seeds})
     jobs = [(run_dir, ds, inst, n, o, seeds, acfg, shared, bool(args.resume))
