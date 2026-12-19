@@ -1,0 +1,24 @@
+% Bảng ablation WIR-GA, sinh bởi scripts/analyze_results.py; không sửa tay (chạy lại để cập nhật).
+\begin{table}[t]
+\centering
+\caption{($5/5$ seed: $0$--$4$). Ablation WIR-GA, $42$ mạng. TB: trung bình theo mạng. $\tilde d$: trung vị theo mạng của (biến thể $-$ Đầy đủ) kèm CI bootstrap $95\%$ (dương là bỏ thành phần làm kém đi, vì Gap và churn càng nhỏ càng tốt); T/H/B: số mạng biến thể tốt hơn / hòa / kém hơn Đầy đủ; $p_{\mathrm{Holm}}$: Wilcoxon (hoán vị) hiệu chỉnh Holm trong từng chỉ số; $^{*}$: $p_{\mathrm{Holm}}<0{,}05$ và Friedman đạt. Friedman (p hoán vị): Gap $<10^{-4}$; Churn $<10^{-4}$.}
+\label{tab:ablation}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Chỉ số & Biến thể & TB & $\tilde d$ [CI $95\%$] & T/H/B & $p_{\mathrm{Holm}}$ \\
+\midrule
+Gap (điểm \%) & Đầy đủ & $42{,}72$ & -- & -- & -- \\
+ & $-$khởi tạo ấm & $45{,}85$ & $0{,}00$ [$-0{,}14$; $0{,}02$] & $20/5/17$ & $0{,}917$ \\
+ & $-$đột biến tập trung & $42{,}75$ & $+0{,}02$ [$0{,}00$; $0{,}13$] & $14/5/23$ & $0{,}402$ \\
+ & $-$ưu tiên & $46{,}31$ & $+0{,}10$ [$0{,}00$; $0{,}85$] & $10/5/27$ & $0{,}003$$^{*}$ \\
+ & như B3 & $56{,}48$ & $+0{,}53$ [$0{,}00$; $7{,}94$] & $11/5/26$ & $0{,}001$$^{*}$ \\
+\midrule
+Churn (điểm \%) & Đầy đủ & $11{,}15$ & -- & -- & -- \\
+ & $-$khởi tạo ấm & $13{,}31$ & $+0{,}77$ [$0{,}19$; $1{,}66$] & $5/5/32$ & $<10^{-4}$$^{*}$ \\
+ & $-$đột biến tập trung & $11{,}20$ & $0{,}00$ [$0{,}00$; $0{,}05$] & $14/7/21$ & $0{,}169$ \\
+ & $-$ưu tiên & $11{,}25$ & $0{,}00$ [$0{,}00$; $0{,}08$] & $15/6/21$ & $0{,}169$ \\
+ & như B3 & $25{,}85$ & $+8{,}38$ [$3{,}84$; $15{,}13$] & $0/5/37$ & $<10^{-4}$$^{*}$ \\
+\bottomrule
+\end{tabular}
+\end{table}

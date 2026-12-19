@@ -1,0 +1,15 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,1,wir_ga,0.029078699997626245,1242988.7397573595,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,2,wir_ga,0.0318334000185132,949661.4544594738,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,3,wir_ga,0.02677119997679256,1728808.6642928026,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,4,wir_ga,0.04135909999604337,2052336.02791991,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,5,wir_ga,0.027755899995099753,1729762.0338239947,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,6,wir_ga,0.033610999991651624,3679066.735663804,True,58
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,6,wir_ga,0.8407517999876291,3513584.714099086,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,6,wir_ga,1.665689499990549,3439377.483392302,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,6,wir_ga,3.191851699986728,2670867.42054249,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,6,wir_ga,3.9804783999861684,2667958.888955939,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,7,wir_ga,0.02735189997474663,2830587.017739774,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,8,wir_ga,0.025645799993071705,2475325.525575473,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,9,wir_ga,0.026456299994606525,2475325.525575473,True,0
+ablation,b3_like,topology_zoo,CrlNetworkServices#0,medium,1,10,wir_ga,0.025878199987346306,2475325.525575473,True,0

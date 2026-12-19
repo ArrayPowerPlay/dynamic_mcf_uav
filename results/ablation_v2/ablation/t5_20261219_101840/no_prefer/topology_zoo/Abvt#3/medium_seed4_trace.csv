@@ -1,0 +1,10 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,1,wir_ga,0.01922960000229068,25581210.44103956,True,0
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,2,wir_ga,0.02250709998770617,19973010.807586722,True,0
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,2,wir_ga,1.6112233999883756,19972467.83486189,True,0
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,2,wir_ga,2.376145099988207,19972139.902528394,True,0
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,3,wir_ga,0.018297200003871694,50094134.01425852,True,0
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,4,wir_ga,0.019610899995313957,50830396.24481663,True,0
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,5,wir_ga,0.018069400015519932,41900285.388057016,True,0
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,6,wir_ga,0.019194799999240786,50859283.99630073,True,0
+ablation,no_prefer,topology_zoo,Abvt#3,medium,4,7,wir_ga,0.018199099984485656,49137854.17322434,True,0
