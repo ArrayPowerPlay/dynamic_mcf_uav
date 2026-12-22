@@ -42,6 +42,8 @@ H3 phần "không tệ hơn" là **đảm bảo theo thiết kế** (mục 4, T1
 
 ## 2. Ý tưởng tổng thể
 
+Sơ đồ đầy đủ kèm giá trị tham số: `PIPELINES.md` mục 9.
+
 B3 (GA từ đầu) phí phần lớn ngân sách để **tìm lại** những gì lời giải cũ đã biết: sau một sự kiện thường chỉ vài phần trăm số luồng bị hỏng, phần còn lại của lời giải cũ vẫn gần tối ưu. B2 thì ngược lại: giữ hết, sửa tham lam, **không tìm kiếm**, nên kẹt khi cần dời một luồng đang ổn để nhường chỗ.
 
 WIR-GA nằm giữa: lấy lời giải B2 làm điểm tựa (có ngay lời giải khả thi), rồi dùng GA **tìm kiếm có trọng tâm** quanh vùng mạng bị sự kiện tác động, với mọi cá thể luôn được sửa về khả thi.
@@ -243,7 +245,7 @@ Không sửa: `evaluate`, tập đường, bộ sinh sự kiện, các baseline 
 
 ## 8. Ablation
 
-Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`STATISTICAL_TESTING_PLAN.md` mục ablation), chạy trên tập độ nhạy (11 mạng, D31; thiết kế chạy ở `DECISION_LOG.md` mục 72):
+Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (riêng "như B3" tắt tất cả). Có hai lần chạy: lần 1 đủ 8 biến thể trên tập độ nhạy (11 mạng, `DECISION_LOG.md` mục 72), lần 2 gồm 5 biến thể trên 42 mạng test.
 
 | Biến thể | Tắt gì | Trả lời câu hỏi |
 |---|---|---|
@@ -254,11 +256,11 @@ Mỗi biến thể chỉ khác bản đầy đủ đúng một thành phần (`S
 | −W_mem | `memory_frac = 0` | Bộ nhớ giữa các sự kiện có ích không |
 | −W (không khởi tạo ấm) | Quần thể đầu như B3, nhưng giữ $S_{\text{rep}}$ làm 1 cá thể | Phần lợi đến từ quần thể quanh neo hay chỉ từ việc có neo |
 | −revert | `revert_prob = 0` (chỉ ý nghĩa khi $\lambda>0$) | Toán tử quay về đường cũ có giảm churn không |
-| B3 | Tắt tất cả | Mốc dưới (trùng T5) |
+| như B3 (`b3_like`) | Tắt tất cả | Mốc dưới (trùng T5) |
 
 So sánh ngoài (baseline): B2 (phần tìm kiếm), B5 (tìm kiếm tiến hóa so với leo đồi), B4 (so với tối ưu chính xác).
 
-**Kết quả ablation** (mức vừa, 11 mạng × 10 seed; gộp mọi lượt trong `results/ablation/`, không thiếu kịch bản; tính lại bằng `uv run python scripts/analyze_results.py --experiment ablation`). Gap và churn là trung bình trên 896 sự kiện:
+**Kết quả lần 1** (mức vừa, 11 mạng × 10 seed, 30 s; bảng đầy đủ ở `results/ablation/analysis_20261223_000919/summary/`; tính lại bằng `uv run python scripts/analyze_results.py --experiment ablation`). Gap và churn là trung bình trên 896 sự kiện:
 
 | Biến thể | Gap (%) | Churn (% số luồng) |
 |---|---|---|
@@ -271,7 +273,27 @@ So sánh ngoài (baseline): B2 (phần tìm kiếm), B5 (tìm kiếm tiến hóa
 | −revert | 2,69 | 11,18 |
 | như B3 | 2,57 | 16,13 |
 
-Friedman trên 8 biến thể có ý nghĩa ở mức 0,05 (Gap p = 0,022; churn p = 0,024), nhưng **không cặp nào** (đầy đủ so với từng biến thể) còn có ý nghĩa sau hiệu chỉnh Holm (nhỏ nhất 0,109: churn so với "như B3"). Vì vậy chưa thể khẳng định thành phần nào riêng lẻ có ích; đáng chú ý là −W có Gap trung bình thấp hơn bản đầy đủ.
+Friedman trên 8 biến thể có ý nghĩa ở mức 0,05 (Gap p = 0,022; churn p = 0,024), nhưng **không cặp nào** (đầy đủ so với từng biến thể) còn có ý nghĩa sau hiệu chỉnh Holm (nhỏ nhất 0,109: churn so với "như B3"). Vì vậy lần 1 chưa khẳng định được thành phần nào riêng lẻ có ích; đáng chú ý là −W có Gap trung bình thấp hơn bản đầy đủ. Một lý do là thiết kế yếu: 3 trong 11 mạng cho kết quả hòa ở mọi biến thể, nên chỉ còn 8 mạng có thông tin; p nhỏ nhất có thể đạt là 2/2⁸ ≈ 0,0078, đã lớn hơn ngưỡng 0,05/7 ≈ 0,0071 của phép so chặt nhất trong 7 phép so.
+
+**Kết quả lần 2** (`configs/ablation_v2.yaml`, thiết kế cố định trước khi chạy: 42 mạng test có K ≥ 200, mức vừa, 5 seed, **5 s** mỗi sự kiện, 4 phép so). Bảng đầy đủ ở `results/ablation_v2/ablation/t5_20261219_101840/summary/`. Trung bình theo mạng; $\tilde d$ là trung vị của (biến thể − đầy đủ), dương nghĩa là bỏ thành phần đó thì kém đi; T/H/B là số mạng biến thể tốt hơn / hòa / kém hơn bản đầy đủ:
+
+| Biến thể | Gap (%) | $\tilde d$ Gap | T/H/B | p Holm | Churn (%) | $\tilde d$ churn | T/H/B | p Holm |
+|---|---|---|---|---|---|---|---|---|
+| đầy đủ | 42,72 | | | | 11,15 | | | |
+| −W | 45,85 | 0,00 | 20/5/17 | 0,917 | 13,31 | +0,77 | 5/5/32 | **< 0,001** |
+| −I | 42,75 | +0,02 | 14/5/23 | 0,402 | 11,20 | 0,00 | 14/7/21 | 0,169 |
+| −prefer | 46,31 | +0,10 | 10/5/27 | **0,003** | 11,25 | 0,00 | 15/6/21 | 0,169 |
+| như B3 | 56,48 | +0,53 | 11/5/26 | **0,001** | 25,85 | +8,38 | 0/5/37 | **< 0,001** |
+
+Đọc kết quả lần 2:
+
+- **Khởi tạo ấm (W)** làm giảm churn; chưa thấy tác dụng rõ lên Gap.
+- **Ưu tiên đuổi luồng vừa đổi (−prefer)** làm giảm Gap.
+- **Đột biến tập trung (I)** chưa cho thấy tác dụng rõ ở cả hai chỉ số.
+- Cả bộ cơ chế gộp lại (so với "như B3") tốt hơn ở cả Gap và churn.
+- Gap trung bình lớn vì vài mạng phải bỏ luồng (chịu phạt nặng); trung vị theo mạng của bản đầy đủ là 3,23%.
+
+Hai điều cần nhớ: (1) lần 2 dùng lại mạng của tập test, là ngoại lệ so với luật chia tập (`HYPERPARAMETERS.md` mục 5.1); kết quả chỉ để giải thích thuật toán, không dùng để đổi tham số hay bỏ thành phần. (2) Hai lần khác nhau cả về mạng, số seed và thời gian chạy, nên không thể nói khác biệt giữa chúng là do ngân sách 5 s.
 
 ---
 

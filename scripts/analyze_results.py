@@ -46,6 +46,7 @@ from src.experiments import latex_tables as lt
 from src.experiments import plots, report
 from src.experiments import scalability_report as scr
 from src.experiments import static_report as sr
+from src.experiments.ablation import ablation_instances
 from src.experiments.instances import split_instance_names
 from src.experiments.run import git_commit
 
@@ -55,6 +56,7 @@ BLOCKING = ("missing", "incomplete", "duplicate", "bad_gap", "bad_volume")
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--experiment", required=True, choices=["main", "sensitivity", "static", "ablation", "scalability"])
+    ap.add_argument("--config", default="configs/ablation.yaml", help="ablation only: config of the analysed runs")
     ap.add_argument("--runs", nargs="*", help="run folder names under results/<experiment>/ (default: all)")
     ap.add_argument("--seeds", nargs="*", type=int, help="expected seeds (default: 0..n_seeds-1 of configs/stats.yaml)")
     ap.add_argument("--severities", nargs="*", help="expected severities (default: configs/stats.yaml)")
@@ -92,7 +94,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     cfg = load_config("configs/stats.yaml")
     ecfg = cfg["experiments"][args.experiment]
-    exp_dir = ROOT / load_config("configs/experiments.yaml")["results_dir"] / args.experiment
+    results_dir = load_config("configs/experiments.yaml")["results_dir"]
+    if args.experiment == "ablation":
+        results_dir = load_config(args.config).get("results_dir") or results_dir
+    exp_dir = ROOT / results_dir / args.experiment
     stamp = time.strftime("%Y%m%d_%H%M%S")
     if not exp_dir.is_dir() or not ag.find_runs(exp_dir, args.runs):
         raise SystemExit(f"no run folder (with run_meta.yaml) under {exp_dir}")
@@ -191,7 +196,10 @@ def ablation_main(args: argparse.Namespace, cfg: dict, ecfg: dict, exp_dir: Path
     Only wir_ga rows count; each variant plays the role of an algorithm (report.ablation_rows). Tested metrics, the
     reference variant and the LaTeX labels come from configs/stats.yaml, the variant list from configs/ablation.yaml.
     """
-    acfg = load_config("configs/ablation.yaml")
+    acfg = load_config(args.config)
+    if "results_dir" in acfg:   # a later ablation: its own networks and seeds instead of those of stats.yaml
+        ecfg = {**ecfg, "split": acfg["split"], "n_seeds": acfg["n_seeds"], "severities": [acfg["severity"]],
+                "replaced": ()}
     variants = list(acfg["variants"])
     reference = ecfg["reference"]
     others = [v for v in variants if v != reference]
@@ -207,10 +215,12 @@ def ablation_main(args: argparse.Namespace, cfg: dict, ecfg: dict, exp_dir: Path
     in_scope = [r for r in rows if r["algorithm"] == "wir_ga"]
     problems = list(res.problems) + ag.bad_gaps(in_scope) + ag.bad_volumes(in_scope)
     expected = ag.expected_scenarios(ecfg["split"], float(ecfg["rho"]), severities, seeds, load_config("configs/events.yaml"))
+    networks = {(ds, n) for ds, names in ablation_instances(acfg).items() for n in names}
+    expected = {k: v for k, v in expected.items() if (k[0], k[1]) in networks}
     for v in variants:
         problems += ag.check_coverage(rows, expected, ["wir_ga"], v)
     problems += [{"problem": "extra", "algorithm": "wir_ga", "variant": v, "dataset": "", "instance": "", "severity": "",
-                  "seed": "", "detail": "variant not in configs/ablation.yaml"}
+                  "seed": "", "detail": f"variant not in {args.config}"}
                  for v in sorted({r["variant"] for r in in_scope} - set(variants))]
     counts = Counter((p["problem"], p["variant"]) for p in problems)
     print(f"{len(res.rows)} rows from {len(res.time_limit)} runs; variants {variants}")

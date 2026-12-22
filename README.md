@@ -1,8 +1,47 @@
-# Dynamic multi-commodity flow cho mạng relay UAV
+# Định tuyến lại nhanh cho mạng relay UAV sau thiên tai
 
-Sau thiên tai, một đội UAV làm trạm chuyển tiếp (relay) để chuyền dữ liệu đa chặng từ đội cứu hộ, camera, cảm biến về trung tâm chỉ huy. Mạng thay đổi theo thời gian (đứt link, nghẽn, UAV tự ngắt); cần tính lại đường đi nhanh và ít xáo trộn.
+[![tests](https://github.com/ArrayPowerPlay/dynamic_mcf_uav/actions/workflows/tests.yml/badge.svg)](https://github.com/ArrayPowerPlay/dynamic_mcf_uav/actions/workflows/tests.yml)
 
-## 1. Bài toán tĩnh: Unsplittable multi-commodity min-cost flow
+Sau thiên tai, một đội UAV làm trạm chuyển tiếp (relay) để chuyền dữ liệu qua nhiều chặng, từ đội cứu hộ, camera, cảm biến về trung tâm chỉ huy. Mạng này thay đổi liên tục: link đứt, link nghẽn, UAV tự ngắt. Mỗi lần như vậy phải tìm lại đường cho các luồng dữ liệu thật nhanh mà ít xáo trộn những luồng đang chạy tốt.
+
+Repo này so sánh hai hướng: **giải lại từ đầu** và **sửa từ lời giải cũ**. Thuật toán đề xuất là **WIR-GA** (*Warm-start, Impact-focused, Repair Genetic Algorithm*): sửa chỗ hỏng của lời giải cũ rồi dùng giải thuật di truyền cải thiện tiếp. Đây là project môn Tính toán tiến hóa.
+
+> **In English.** Dynamic unsplittable multi-commodity min-cost flow for UAV relay networks under link failures, congestion and UAV shutdowns. We propose WIR-GA, a genetic algorithm that starts from the repaired previous solution, and compare it with greedy, repair, local search, a from-scratch GA and two MILP baselines on 68 test networks from SNDlib and Topology Zoo. The code is commented in English; the documentation is in Vietnamese.
+
+![Ba loại sự kiện: đứt link, nghẽn, UAV tự ngắt](figures/slides/events_three_types.png)
+
+## 1. Kết quả chính
+
+68 mạng test × 3 mức sự kiện × 20 seed, 33.815 sự kiện cho mỗi thuật toán, tối đa 30 giây mỗi sự kiện:
+
+| Thuật toán | Dùng lời giải cũ? | Gap, trung vị (%) | Gap, trung bình (%) | Churn (%) | Khả thi đầy đủ (%) | Thời gian chạy TB (s) |
+|---|---|---:|---:|---:|---:|---:|
+| B2: chỉ sửa cục bộ | Có | 27,15 | 70,0 | **10,2** | 59,0 | 0,003 |
+| B5: sửa rồi leo đồi | Có | 13,43 | 44,9 | 10,6 | 71,0 | 0,57 |
+| MILP từ đầu | Không | **0,01** | **24,1** | 15,4 | **96,4** | 1,97 |
+| B4: MILP biết lời giải cũ | Có | 0,39 | 24,5 | 10,7 | 95,9 | 1,82 |
+| B3: GA từ đầu | Không | 1,50 | 31,2 | 16,1 | 88,5 | 30,0 |
+| **WIR-GA (đề xuất)** | Có | 1,52 | 28,6 | 10,7 | 90,0 | 30,0 |
+
+- **Gap**: chi phí (gồm phạt bỏ luồng) cao hơn cận dưới LP bao nhiêu phần trăm. **Churn**: phần trăm luồng bị đổi đường sau mỗi sự kiện. **Khả thi đầy đủ**: tỉ lệ sự kiện mà mọi luồng đều có đường và không link nào quá tải. Hai cột Gap và cột churn tính theo mạng, mạng nào cũng nặng bằng nhau.
+- Gap trung bình cao hơn trung vị nhiều vì vài mạng buộc phải bỏ luồng và bị phạt rất nặng; riêng một mạng có Gap khoảng 1500% ở mọi thuật toán.
+
+**Rút ra được gì** (Friedman, rồi Wilcoxon ghép theo mạng, hiệu chỉnh Holm):
+
+1. WIR-GA có Gap thấp hơn B2 và B5: tìm kiếm tiếp sau khi sửa là có ích.
+2. So với GA giải từ đầu (B3), WIR-GA đổi đường ít hơn hẳn; Gap chưa thấy khác biệt có ý nghĩa.
+3. **MILP mạnh hơn WIR-GA về Gap** ở cỡ mạng này. B4 vừa có Gap thấp hơn vừa có churn không khác WIR-GA, nên là lựa chọn tốt nhất khi dùng được bộ giải.
+4. Ablation: khởi tạo ấm giúp giảm churn; ưu tiên đuổi luồng vừa đổi giúp giảm Gap; đột biến tập trung chưa thấy tác dụng rõ.
+
+Chi tiết: [kết quả và kiểm định](docs/methods/BASELINE.md#kết-quả-thí-nghiệm-chính), [ablation](docs/methods/WIR_GA.md#8-ablation), [hạn chế](docs/project/LIMITATIONS.md).
+
+![Case study trên mạng nobel-eu: đường của hai luồng sau khi đứt hai link](figures/case_study/nobel-eu_medium_seed8_t8_map.png)
+
+*Ví dụ trên mạng `nobel-eu` sau khi hai link bị đứt (đỏ): B2 bỏ hai luồng, B5 bỏ một, còn B3, WIR-GA và B4 tìm được đường cho cả hai.*
+
+## 2. Bài toán
+
+### 2.1 Bài toán tĩnh: unsplittable multi-commodity min-cost flow
 
 **Input**
 
@@ -40,7 +79,7 @@ $$
 
 Bài toán là NP-hard. Bản cho phép tách luồng là một LP giải được trong thời gian đa thức, chỉ dùng làm cận dưới.
 
-## 2. Bài toán động
+### 2.2 Bài toán động
 
 Mạng $G_t=(V_t,E_t)$ đổi theo chuỗi $T$ sự kiện $\varepsilon_1,\dots,\varepsilon_T$, trong đó $G_t$ là $G_{t-1}$ sau khi áp dụng $\varepsilon_t$:
 
@@ -65,21 +104,9 @@ Trong đó:
 - $S_t$ **hợp lệ** (feasible) khi mọi $P_k$ là đường đơn chỉ đi qua cạnh còn dùng được và $\mathrm{overload}=0$.
 - Biểu thức trên chính là `objective` do hàm `evaluate` tính, **càng nhỏ càng tốt**. Các thuật toán di truyền (B3, WIR-GA) dùng nó làm fitness. Cận dưới LP cũng là cận dưới của giá trị này.
 
-## 3. Chuyển dataset thành mạng UAV
+## 3. Dữ liệu
 
-Hai dataset: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETITA** (260 mạng, 251 sau khi xóa 9 mạng không còn UAV nào). 
-
-Mô tả dữ liệu: `docs/datasets/sndlib.md`, `docs/datasets/topology_zoo.md`. 
-
-Cách chuyển dataset thành mô hình uav và các giả định: `docs/datasets/DATA_PREPARATION.md` (xử lý dữ liệu) và `docs/datasets/UAV_MODEL.md` (mô hình UAV); giả định và hạn chế: `docs/project/LIMITATIONS.md`. 
-
-Chi tiết siêu tham số: `docs/methods/HYPERPARAMETERS.md`.
-
-> **Baseline.** Mọi thuật toán kế thừa lớp `Algorithm` (`src/algorithms/base.py`) và chọn đường trong một tập đường chung (từ D37 là Yen ∪ đường LP, đã cài, `docs/methods/PATH_REPRESENTATION.md` mục 9) (nền Yen $K=10$ giống nhau; thuật toán dùng lời giải cũ nhận thêm đường cũ, thuật toán giải từ đầu thì không; quyết định D2, D32). Đã cài lại trên lớp này: greedy (B1), repair-only (B2) (2026-11-11), MILP từ đầu (2026-11-13) GA từ đầu (B3, 2026-11-15, trên khung GA chung `ga_base.py`) MILP biết lời giải cũ (B4, 2026-11-17), repair + leo đồi (B5, `repair_ls`, 2026-11-23) và thuật toán đề xuất WIR-GA (2026-11-17, `docs/methods/WIR_GA.md`). Chi tiết: `docs/project/PROJECT_ARCHITECTURE.md` mục 3, `docs/project/DECISION_LOG.md` mục 32, 34, 41, 42.
->
-> **Trạng thái.** Đã cài đủ các baseline, WIR-GA, bộ chạy và script thống kê; thí nghiệm chính, bảng tĩnh, độ nhạy, ablation và scalability đã chạy xong (số liệu chính: `docs/methods/BASELINE.md`, mục "Kết quả thí nghiệm chính"). Bộ đọc REPETITA (`src/core/loaders/repetita.py`) và script chọn mạng (`scripts/select_repetita.py`) đã cài; hiệu chuẩn $\rho$ dùng chung code với SNDlib. Số mạng REPETITA mỗi cỡ đã chốt (25 / 30 / 10, D20b) và `SELECTION.json` đã có 65 mạng. Bộ sinh sự kiện mới (chọn theo tải LP, an toàn liên thông, lưu file kịch bản) đã cài đặt và chạy trên SNDlib (`docs/events/`); bảng đối chiếu code với thiết kế ở `docs/project/PROJECT_ARCHITECTURE.md` mục 3 và 7.
-
-### Cách chuyển
+Hai nguồn: **SNDlib** (26 mạng) và **Topology Zoo** lấy qua bộ **REPETITA** (260 mạng, 251 dùng được, chọn 65). Mạng `brain` chỉ dùng cho thí nghiệm mở rộng quy mô; 90 mạng còn lại chia thành ba tập không trùng nhau: 11 để chỉnh tham số, 11 để phân tích độ nhạy, 68 để test.
 
 - **UAV và link.** Mỗi nút là một UAV; chi phí link tính từ khoảng cách haversine giữa hai nút (kinh độ, vĩ độ), thu sao cho hai nút xa nhất cách $10$ km. Mỗi link là một đường điểm–điểm, hai chiều dùng chung dung lượng.
 - **Chi phí.** $c_e = \kappa \cdot \mathrm{dist}(u,v)^2$, với $\mathrm{dist}$ tính bằng km và $\kappa$ là `cost_scale`. Dạng bình phương lấy từ suy hao không gian tự do (công suất cần tỉ lệ $d^2$); đây là suy luận của nhóm.
@@ -89,33 +116,77 @@ Chi tiết siêu tham số: `docs/methods/HYPERPARAMETERS.md`.
 - **Instance.** 1 instance mỗi mạng. REPETITA có 5 ma trận lưu lượng mỗi mạng, ta bốc ngẫu nhiên có seed 1 ma trận (D20). Kiểm định thống kê gom theo mạng.
 - **Pin.** Các dataset không có dữ liệu pin, nên không mô phỏng pin: "UAV hết pin" được mô hình hóa là sự kiện một UAV trung chuyển tự ngắt.
 
-## 4. Cấu trúc
+Chi tiết: [xử lý dữ liệu](docs/datasets/DATA_PREPARATION.md), [mô hình UAV](docs/datasets/UAV_MODEL.md), [cách sinh sự kiện](docs/events/EVENTS_GENERATION.md).
 
-```
-configs/        uav, events, candidates, experiments, machines, network_split, repetita; một file cho mỗi thuật toán
-                (greedy, repair, milp, milp_old, repair_ls, ga, wir_ga); một file cho mỗi thí nghiệm
-                (static, sensitivity, ablation, scalability, stats, tuning*, benchmark) (đuôi .yaml)
-scripts/        tải và mô tả dữ liệu, sinh kịch bản và S₀, chạy thí nghiệm (run_experiment, run_static, run_sensitivity,
-                run_ablation), chỉnh tham số (tune_ga), thống kê (analyze_results), case study, đo tốc độ, slide
-data/           raw/ (dataset gốc, MANIFEST.json có sha256), scenarios/, initial/, DATASETS.md
-docs/           project/, methods/, evaluation/, datasets/, events/, guide/, references/ (mục lục: docs/README.md)
-src/core/       network.py  loaders/  uav.py  paths.py  lp_paths.py  candidates.py  evaluate.py  lp.py  split.py  utils.py
-src/events/     generator.py (sinh và áp dụng sự kiện), store.py (file kịch bản)
-src/algorithms/ base.py  example_cheapest_fit.py  greedy.py  repair.py  milp.py  ga_base.py  ga_scratch.py  milp_old.py  repair_ls.py  wir_ga.py
-src/experiments/ bộ chạy (run.py, instances.py, initial.py, static.py, sensitivity.py, ablation.py, tuning.py),
-                thống kê, bảng, hình (aggregate.py, stat_tests.py, report.py, latex_tables.py, plots.py, ...)
-results/        kết quả thô (CSV) và bảng tóm tắt, theo thí nghiệm
-figures/        hình
-tests/          pytest
-```
+## 4. Thuật toán
+
+Mọi thuật toán kế thừa lớp `Algorithm` ([`src/algorithms/base.py`](src/algorithms/base.py)), được chấm bằng cùng một hàm `evaluate`, và chọn đường trong cùng một nền ứng viên: 10 đường rẻ nhất của mỗi luồng (thuật toán Yen) cộng các đường mà lời giải LP dùng. Thuật toán dùng lời giải cũ được thêm đường cũ của chính nó.
+
+| Tên trong code | Thuật toán | File |
+|---|---|---|
+| `greedy` | B1: xếp tham lam, luồng lớn trước (chỉ là mốc tham chiếu) | `greedy.py` |
+| `repair` | B2: giữ đường còn tốt, chỉ vá chỗ hỏng | `repair.py` |
+| `milp` | MILP giải từ đầu (HiGHS) | `milp.py` |
+| `ga_scratch` | B3: GA giải từ đầu | `ga_scratch.py`, `ga_base.py` |
+| `milp_old` | B4: MILP có phạt đổi đường | `milp_old.py` |
+| `repair_ls` | B5: B2 rồi leo đồi | `repair_ls.py` |
+| `wir_ga` | **WIR-GA (đề xuất)** | `wir_ga.py`, `ga_base.py` |
+
+Sơ đồ từng bước kèm toán tử và giá trị tham số: [PIPELINES.md](docs/methods/PIPELINES.md). Muốn thêm thuật toán của riêng bạn: [ALGORITHM_GUIDE.md](docs/guide/ALGORITHM_GUIDE.md).
 
 ## 5. Cách chạy
 
-```
+Cần Python 3.12 và [uv](https://docs.astral.sh/uv/). Repo chứa cả kết quả thô nên khá nặng (khoảng 0,6 GB sau khi tải); `--depth 1` bỏ lịch sử cho nhẹ bớt.
+
+```bash
+git clone --depth 1 https://github.com/ArrayPowerPlay/dynamic_mcf_uav.git
+cd dynamic_mcf_uav
 uv sync
-uv run python scripts/download_data.py      # tải dataset
-uv run python scripts/describe_data.py      # tạo data/DATASETS.md
-uv run pytest
+uv run pytest        # khoảng 2 phút
 ```
 
-Lệnh chạy thí nghiệm: `docs/guide/RUN_NOTES.md`; thống kê: `uv run python scripts/analyze_results.py --experiment <tên>`.
+Dữ liệu, kịch bản sự kiện và lời giải ban đầu đã có sẵn trong `data/`. **Chạy thử** (một mạng nhỏ, một kịch bản, 2 giây mỗi sự kiện, xong trong khoảng một phút):
+
+```bash
+uv run python scripts/run_experiment.py --dataset sndlib --instances abilene \
+    --severities medium --n-seeds 1 --time-limit 2 --name demo
+```
+
+Kết quả nằm ở `results/main/demo_<giờ>/`. Xem xong nên xóa thư mục này, vì script thống kê gộp mọi lần chạy trong `results/main/`.
+
+**Tính lại bảng, kiểm định và hình** từ kết quả thô có sẵn (mỗi lệnh dưới một phút):
+
+```bash
+uv run python scripts/analyze_results.py --experiment main
+uv run python scripts/analyze_results.py --experiment ablation --config configs/ablation_v2.yaml
+uv run python scripts/analyze_results.py --experiment scalability
+```
+
+Script này đọc lịch sử git để biết bản chạy nào mới hơn, nên cần bản clone đầy đủ (không có `--depth 1`). Chạy lại riêng thí nghiệm chính đã mất khoảng 600 giờ CPU; lệnh cho từng thí nghiệm ở [RUN_NOTES.md](docs/guide/RUN_NOTES.md), ý nghĩa từng cột CSV ở [DATA_LAYOUT.md](docs/guide/DATA_LAYOUT.md).
+
+## 6. Cấu trúc repo
+
+```
+configs/          mọi tham số (.yaml): mạng UAV, sự kiện, từng thuật toán, từng thí nghiệm
+data/             raw/ (dataset gốc), scenarios/ (kịch bản sự kiện), initial/ (lời giải ban đầu)
+src/core/         mô hình mạng, tập đường ứng viên, LP, hàm evaluate
+src/events/       sinh và áp dụng sự kiện
+src/algorithms/   các thuật toán
+src/experiments/  bộ chạy, gộp kết quả, kiểm định, bảng, hình
+scripts/          các lệnh chạy
+results/          kết quả thô (CSV) và bảng tổng hợp
+figures/          hình
+docs/             tài liệu
+tests/            pytest
+```
+
+Nên đọc theo thứ tự: [BASELINE.md](docs/methods/BASELINE.md) → [WIR_GA.md](docs/methods/WIR_GA.md) → [EVAL_METHODS.md](docs/evaluation/EVAL_METHODS.md). Mục lục đầy đủ: [docs/README.md](docs/README.md). Lý do của từng quyết định: [DECISION_LOG.md](docs/project/DECISION_LOG.md).
+
+## 7. Nguồn dữ liệu và trích dẫn
+
+- **SNDlib**: S. Orlowski, M. Pióro, A. Tomaszewski, R. Wessäly, *SNDlib 1.0—Survivable Network Design Library*, Networks 55(3), 2010.
+- **Topology Zoo** (CC BY 4.0): S. Knight, H. X. Nguyen, N. Falkner, R. Bowden, M. Roughan, *The Internet Topology Zoo*, IEEE JSAC 29(9), 2011.
+- **REPETITA**: S. Gay, P. Schaus, S. Vissicchio, *REPETITA: Repeatable Experiments for Performance Evaluation of Traffic-Engineering Algorithms*, arXiv:1710.08665, 2017.
+- **Bối cảnh ứng dụng**: Ni et al., *Optimizing emergency rescue operations: A computerized intelligent system for UAV communication relay planning*, Computers & Industrial Engineering 213, 111844, 2026, [doi:10.1016/j.cie.2026.111844](https://doi.org/10.1016/j.cie.2026.111844).
+
+Dữ liệu đã được chỉnh để thành bài toán UAV: bỏ nút không rõ vị trí, gộp cạnh hai chiều, co lưu lượng, đổi chi phí theo khoảng cách (mục 3).

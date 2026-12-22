@@ -1,6 +1,6 @@
 # Các thuật toán đối chuẩn (baseline)
 
-Tài liệu này giải thích, bằng ngôn ngữ đơn giản, từng thuật toán dùng làm mốc so sánh cho đề tài *định tuyến luồng dữ liệu trên mạng relay UAV khi mạng thay đổi*. Mỗi thuật toán là một mục; đầu mỗi mục là **lý do chọn**. Tài liệu chỉ nói về ý tưởng, không nói về code.
+Tài liệu này giải thích, bằng ngôn ngữ đơn giản, từng thuật toán dùng làm mốc so sánh cho đề tài *định tuyến luồng dữ liệu trên mạng relay UAV khi mạng thay đổi*. Mỗi thuật toán là một mục; đầu mỗi mục là **lý do chọn**. Tài liệu chỉ nói về ý tưởng, không nói về code. Sơ đồ từng bước và giá trị tham số: `PIPELINES.md`.
 
 **Bức tranh chung.** Mạng gồm các UAV (nút) nối với nhau bằng các link (cạnh). Có $K$ luồng dữ liệu; mỗi luồng cần đi từ một UAV nguồn đến một UAV đích, và **phải đi trọn vẹn trên một đường duy nhất** (không được chia nhỏ). Sau mỗi sự kiện (đứt link, link nghẽn, một UAV tắt), ta phải tìm lại đường cho các luồng thật nhanh.
 
@@ -14,7 +14,7 @@ Tài liệu này giải thích, bằng ngôn ngữ đơn giản, từng thuật 
 - **Tập đường ứng viên**: Để so sánh công bằng, mọi thuật toán chọn đường trong cùng một nền. Với mỗi luồng, nền gồm $K_{\text{path}}$ đường đi đơn rẻ nhất (hiện đặt 10, chỉnh trong `configs/candidates.yaml`), cộng các đường mà lời giải LP dùng (D37, `lp_paths`). Thuật toán dùng lời giải cũ (B2, B4, B5, WIR-GA) được cộng thêm đường cũ nếu nó vẫn còn dùng được; thuật toán giải từ đầu (B1, MILP từ đầu, B3) không nhận đường cũ, không thấy lời giải cũ (D32).
 
 Hai ghi chú chung: 
-1. Các con số có ghi "chạy thử" là số đo thử một seed lúc cài đặt (xem `DECISION_LOG.md`). Kết quả đầy đủ của thí nghiệm chính (68 mạng test × 3 mức × 20 seed, có kiểm định thống kê) tóm tắt ở mục "Kết quả thí nghiệm chính" gần cuối file
+1. Các con số có ghi "chạy thử" là số đo thử một seed lúc cài đặt (xem `DECISION_LOG.md`). Kết quả đầy đủ của thí nghiệm chính (68 mạng test × 3 mức × 20 seed, có kiểm định thống kê) tóm tắt ở mục "Kết quả thí nghiệm chính" gần cuối file.
 2. **Khả thi** nghĩa là mọi đường nối đúng nguồn-đích qua các link còn sống và không link nào quá tải.
 
 ---
@@ -136,7 +136,7 @@ Mỗi thế hệ (code: `src/algorithms/ga_base.py`, tham số: `configs/ga.yaml
 2. **Chọn cha mẹ (tournament):** với mỗi con, bốc ngẫu nhiên 3 cá thể, lấy cá thể tốt nhất làm cha; làm lại lần nữa để có mẹ (`tournament` = 3).
 3. **Lai đều (uniform crossover):** với xác suất 0,9, mỗi gen của con lấy ngẫu nhiên từ cha hoặc mẹ; ngược lại con chép cha (`crossover_prob` = 0,9). Lai đều hợp với bài này vì gen của các luồng gần như độc lập.
 4. **Đột biến:** mỗi gen đổi với xác suất `mutation_genes / K` (trung bình 2 gen mỗi con), giá trị mới rút thiên về đường rẻ như quần thể đầu, hoặc bỏ luồng với xác suất 0,02 (`mutation_drop_prob`).
-5. **Sửa rồi chấm điểm** các con chưa gặp (tối đa 48) qua `self.score` (mục 5.2); con đã gặp lấy điểm từ bộ nhớ đệm, con chưa kịp chấm khi hết giờ bị coi là tệ nhất. Quần thể mới = 2 tinh hoa + 48 con.
+5. **Sửa rồi chấm điểm** các con chưa gặp (tối đa 98) qua `self.score` (mục 5.2); con đã gặp lấy điểm từ bộ nhớ đệm, con chưa kịp chấm khi hết giờ bị coi là tệ nhất. Quần thể mới = 2 tinh hoa + 98 con.
 
 **Điều kiện dừng:** chỉ một, là hết `time_limit` (trạng thái luôn là `time_limit`); GA luôn dùng hết ngân sách, như các thuật toán tìm kiếm khác (`DECISION_LOG.md` mục 47). Không có điều kiện dừng khi trì trệ hay khi hết cá thể mới. Lần chạy bị cắt theo giờ nên số thế hệ phụ thuộc tốc độ máy: cùng seed chỉ cho cùng kết quả đến số thế hệ đã đạt. **Quy tắc ân hạn:** cá thể đầu tiên (cá thể greedy) luôn được dựng, sửa và chấm dù việc đó tốn hơn `time_limit`, để lúc nào cũng có một lời giải trả về (giống MILP luôn chạy greedy trước); hết giờ sau bước này thì không sinh thêm cá thể nào. Bước này chỉ mất vài chục ms, nhỏ so với ngân sách 30 s. Các con số trên lấy từ bản GA cũ của nhóm (`DECISION_LOG.md` mục 6); `pop_size` và `mutation_genes` đã chỉnh 2026-11-24 (100 và 2, `DECISION_LOG.md` mục 58), các số còn lại cố định (`HYPERPARAMETERS.md` mục 5).
 
@@ -233,7 +233,7 @@ Bản chỉ dời một luồng (tương đương `make_room: false`, lần ch�
 
 ## Kết quả thí nghiệm chính
 
-68 mạng test × 3 mức sự kiện × 20 seed, $\lambda = 1\times\bar c$, 30 s mỗi sự kiện (33.815 sự kiện mỗi thuật toán). Số tính từ mọi lượt chạy trong `results/main/` theo luật gộp của `configs/stats.yaml` (bản `milp`/`milp_old` chạy lại thay bản cũ, bỏ 8 CSV hỏng); tính lại bằng `uv run python scripts/analyze_results.py --experiment main`. Không thiếu kịch bản nào.
+68 mạng test × 3 mức sự kiện × 20 seed, $\lambda = 1\times\bar c$, 30 s mỗi sự kiện (33.815 sự kiện mỗi thuật toán). Số tính từ mọi lượt chạy trong `results/main/` theo luật gộp của `configs/stats.yaml` (bản `milp`/`milp_old` chạy lại thay bản cũ, bỏ 8 CSV hỏng); bảng đầy đủ ở `results/main/analysis_20261223_000920/summary/`; tính lại bằng `uv run python scripts/analyze_results.py --experiment main`. Không thiếu kịch bản nào.
 
 | | B1 (phụ lục) | B2 | B5 | MILP từ đầu | B4 | B3 | WIR-GA |
 |---|---|---|---|---|---|---|---|
@@ -255,7 +255,7 @@ Kiểm định (Friedman rồi Wilcoxon ghép theo 68 mạng, hiệu chỉnh Hol
 
 ## Ghi chú: ablation (không phải baseline)
 
-Ablation là việc **tự tắt một bộ phận của thuật toán đề xuất (WIR-GA)** để xem bộ phận đó có ích không. Đã cài và đã chạy 8 biến thể (bảng và kết quả ở `WIR_GA.md` mục 8), ví dụ:
+Ablation là việc **tự tắt một bộ phận của thuật toán đề xuất (WIR-GA)** để xem bộ phận đó có ích không. Đã chạy hai lần: 8 biến thể trên 11 mạng độ nhạy, rồi 5 biến thể trên 42 mạng test (bảng và kết quả ở `WIR_GA.md` mục 8). Ví dụ:
 
 - WIR-GA **bỏ neo** (`no_anchor`: lời giải đã sửa kiểu B2 không được đưa vào quần thể) — kiểm tra neo có ích không.
 - WIR-GA tắt hết (`b3_like`, tức B3 trong tập đường có đường cũ) — kiểm tra việc dùng lời giải cũ có ích không.

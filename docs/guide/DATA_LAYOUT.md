@@ -117,7 +117,7 @@ Ví dụ: `results/main/main_20261109_120000/sndlib/abilene/medium_seed0.csv`.
 **Quy tắc:**
 - Thư mục chạy luôn mới, không ghi đè và không xóa kết quả cũ. Ngoại lệ duy nhất là `--resume` (mục B.1b): chạy tiếp trong thư mục cũ nhưng chỉ thêm file còn thiếu, không đụng file đã có. Gặp file đã có mà không dùng `--resume` thì dừng với lỗi trước khi chạy.
 - Mỗi file được ghi xong ngay khi kịch bản chạy xong; nếu một kịch bản sau bị lỗi thì các file trước vẫn còn. File được ghi ra tên tạm `*.csv.tmp` rồi đổi tên khi xong (file trace trước, file chính sau cùng), nên **file chính có mặt thì kịch bản chắc chắn trọn vẹn**. File `*.tmp` còn sót là bản dở của lần bị ngắt, bỏ qua được (`glob("*.csv")` không bắt nó).
-- Không commit `results/` mà chưa hỏi người điều phối, vì có thể rất lớn.
+- `results/` nằm trong git (khoảng 0,5 GB). Trước khi commit thêm một lần chạy lớn thì hỏi người điều phối.
 - Cấu trúc đầy đủ cho các thí nghiệm ở mục B.5 (đã cài 2026-11-15).
 - Bảng tổng hợp (gap, FFR, kiểm định, ...) và hình sinh bằng `scripts/analyze_results.py` (mục B.8); hình nằm trong `figures/`.
 
@@ -239,7 +239,8 @@ results/
   sensitivity/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv
   scalability/<run>/<dataset>/<mạng>@K<k>/<mức>_seed<n>.csv              # K nằm trong tên mạng
   static/<run>/<dataset>/<instance>.csv                                    # bảng tĩnh Pha 1 (I30): t = 0, một dòng mỗi (thuật toán, seed thuật toán)
-  ablation/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv        # ablation WIR-GA (I32)
+  ablation/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv        # ablation WIR-GA (I32), lần 1
+  ablation_v2/ablation/<run>/<biến thể>/<dataset>/<instance>/<mức>_seed<k>.csv   # ablation lần 2 (configs/ablation_v2.yaml)
 ```
 
 - **Static (I30, cài 2026-11-28, `DECISION_LOG.md` mục 67):** `scripts/run_static.py` + `src/experiments/static.py` + `configs/static.yaml`. Bài toán lúc t = 0 trên mỗi mạng test, giải từ đầu (không lời giải cũ, churn 0, λ = 0); cột ở `STATIC_FIELDS` (giống CSV chính nhưng bỏ `severity`, `t`, `event_kind`, `variant`, `cbar`, `lp_path_time`; `seed` là seed thuật toán; `lp_bound` = `lp_bounds[0]` của file kịch bản; `path_set_time` = thời gian dựng tập Yen ∪ LP trên G₀, ngoài `runtime`). Kèm `<instance>_trace.csv`. `--resume` bỏ qua mạng đã có CSV.
@@ -282,7 +283,7 @@ data/initial/
 
 $$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số luồng S}_0 \text{ chở được}}, \qquad \lambda = m \times \bar c$$
 
-- **Cấu hình:** `configs/experiments.yaml` đổi `lam: 0.0` thành `lam_mult` ($m$; Pha 1 là 0, Pha 2 là 1; hiện đặt `1.0` theo phân công tuần 8; ghi đè bằng cờ `--lam-mult`). Bộ chạy báo lỗi nếu config còn khóa `lam` cũ. Tên khớp với `lam1` trong tên biến thể (mục B.5): đó là hệ số nhân, không phải λ thật.
+- **Cấu hình:** `configs/experiments.yaml` có khóa `lam_mult` ($m$; Pha 1 là 0, Pha 2 là 1; hiện đặt `1.0`; ghi đè bằng cờ `--lam-mult`). Bộ chạy báo lỗi nếu config còn khóa `lam` cũ. Tên khớp với `lam1` trong tên biến thể (mục B.5): đó là hệ số nhân, không phải λ thật.
 - **Một hàm duy nhất** tính $\bar c$ và λ (ví dụ `compute_lambda(s0, ..., mult)`). Chi phí lấy từ hàm `evaluate` chung, chỉ tính phần chi phí đường đi (không tính phạt). Mẫu số chỉ đếm luồng được chở nên luồng bị bỏ không kéo $\bar c$ xuống. Mọi thuật toán nhận λ qua `EvalParams`, không ai tự tính.
 - **Runner** gọi hàm này một lần cho mỗi kịch bản, sau khi đọc S₀. S₀ không cần λ (chưa có lời giải cũ nên churn bằng 0) nên không có vòng phụ thuộc.
 - **Ghi vết:** CSV kết quả thêm cột `lam` và `cbar`; `run_meta.yaml` ghi `lam_mult`. Đọc CSV là biết kịch bản dùng λ nào.
@@ -293,11 +294,14 @@ $$\bar c = \frac{\text{tổng chi phí đường đi của S}_0}{\text{số lu�
 ```
 python scripts/analyze_results.py --experiment main --coverage-only   # chỉ kiểm tra thiếu/trùng
 python scripts/analyze_results.py --experiment main                   # gộp mọi lần chạy, bảng + kiểm định + hình
-python scripts/analyze_results.py --experiment sensitivity            # ΔGap theo biến thể (EVAL_METHODS mục 6)
+python scripts/analyze_results.py --experiment sensitivity --algorithms repair ga_scratch milp_old repair_ls wir_ga   # ΔGap theo biến thể (EVAL_METHODS mục 6)
 python scripts/analyze_results.py --experiment static                 # bảng tĩnh Pha 1 (I30), CSV + LaTeX
 python scripts/analyze_results.py --experiment ablation               # biến thể WIR-GA so với full (I32), CSV + LaTeX
+python scripts/analyze_results.py --experiment ablation --config configs/ablation_v2.yaml   # ablation lần 2
 python scripts/analyze_results.py --experiment scalability            # T_feas, FFR, path_set_time theo K (I33), CSV + LaTeX + hình
 ```
+
+Độ nhạy phải kèm `--algorithms`: thí nghiệm này không chạy MILP từ đầu, mà danh sách mặc định có MILP nên script sẽ báo thiếu và dừng.
 
 - **Đọc:** mọi thư mục có `run_meta.yaml` dưới `results/<thí nghiệm>/` (hoặc `--runs`), bỏ file trace và thư mục `summary/`. Một đơn vị kết quả là (`algorithm`, `variant`, `dataset`, `instance`, `severity`, `seed`).
 - **Kiểm tra phủ** (luôn ghi `coverage_<giờ>.csv`), so với file kịch bản của tập (`split`, seed, mức trong `configs/stats.yaml`):
@@ -317,6 +321,7 @@ python scripts/analyze_results.py --experiment scalability            # T_feas, 
 - **Ghi ra** (mọi tên file có đuôi giờ phân tích, không ghi đè): `<run>/summary/` gồm `coverage`, `descriptive` (chung, theo mức, theo loại sự kiện), `friedman`, `pairwise` (Wilcoxon, Holm, sign test, rank-biserial, CI), `blocks` (bảng $Y[b,a]$), hoặc `sensitivity`; hình ở `figures/<thí nghiệm>/<run>/`. `<run>` là lần chạy được phân tích nếu `--runs` chỉ có một; nếu gộp nhiều lần chạy thì là thư mục mới `results/<thí nghiệm>/<name>_<giờ>/` chứa `analysis_meta.yaml` (danh sách lần chạy đã gộp) và `summary/`; thư mục này không có `run_meta.yaml` nên lần gộp sau bỏ qua nó.
 - **Bảng LaTeX cho bài** (`tables_<giờ>.tex` trong `summary/`, `src/experiments/latex_tables.py`, `DECISION_LOG.md` mục 71): thí nghiệm chính có bảng mô tả (`tab:main-desc`: Gap TB, P90, TB theo mức, FFR, churn, thời gian) và bảng kiểm định (`tab:stat-main`: trung vị $d_b$ kèm CI, T/H/B, $p_{\mathrm{Holm}}$, $r$, `*` khi có ý nghĩa và Friedman đạt, p Friedman trong chú thích); độ nhạy có bảng `tab:sens` (Gap gốc và ΔGap, `*` khi CI không chứa 0). Số lấy từ đúng các hàng ghi ra CSV, dấu phẩy thập phân; tên thuật toán theo `labels` của `configs/stats.yaml`. Chú thích ghi số seed thực có; ít hơn số seed dự kiến hoặc có `--partial` thì chú thích bắt đầu bằng **Bản tạm**. Khi đủ dữ liệu: chạy lại lệnh, dán file `.tex` mới vào báo cáo.
 - **Ablation WIR-GA** (`--experiment ablation`, I32, `DECISION_LOG.md` mục 73): đọc `results/ablation/*/<biến thể>/...`; chỉ dòng `wir_ga`, mỗi biến thể của `configs/ablation.yaml` đóng vai một thuật toán. Kiểm phủ từng biến thể (cùng các loại lỗi ở trên; biến thể lạ báo `extra`). Kiểm định theo `STATISTICAL_TESTING_PLAN.md`: Friedman trên các biến thể, rồi `full` so với từng biến thể còn lại bằng Wilcoxon ghép theo mạng, Holm trong từng chỉ số; chỉ số Gap và churn (`configs/stats.yaml`, mục `ablation`). `summary/` có `coverage`, `descriptive`, `friedman`, `pairwise` (`baseline` = biến thể, $d$ = `full` − biến thể, âm là `full` tốt hơn), `blocks`, `tables_<giờ>.tex` (`tab:ablation`, dấu đã đổi để $\tilde d$ dương là bỏ thành phần làm kém đi) và hình hộp theo mạng trong `figures/ablation/`.
+- **Ablation lần 2** (`--config configs/ablation_v2.yaml`): cùng cách phân tích, nhưng mạng, số seed và thư mục kết quả (`results_dir`) lấy từ file config đó: 42 mạng test có K ≥ 200, 5 seed, 5 biến thể. Chạy lại: `scripts/run_ablation.py --config configs/ablation_v2.yaml --time-limit 5 --workers 7 --name t5`. Kết quả: `WIR_GA.md` mục 8.
 - **Scalability** (`--experiment scalability`, I33, `DECISION_LOG.md` mục 74): đọc `results/scalability/*/`; mức, seed và thuật toán lấy từ `configs/scalability.yaml` (5 mức `brain@K*` × 6 thuật toán × 5 seed), kiểm phủ như thí nghiệm chính (`milp`/`milp_old` chạy trước bản sửa là `old_code`, không chặn). **Chỉ mô tả, không kiểm định** (một mạng, các mức lồng nhau, không phải khối độc lập). `summary/` có `coverage`, `scalability_levels_<giờ>.csv` (mỗi dòng một cặp thuật toán × mức: tỉ lệ đạt, FFR, trung vị $T_{\mathrm{feas}}$ trên các lượt đạt, Gap TB, runtime TB, tỉ lệ $K$, tỉ lệ $T$ so với mức trước và số mũ $b$ của $T \sim K^b$; tỉ lệ chỉ tính khi cả hai mức đạt ít nhất `min_reach` = 50% lượt), `scalability_path_set_<giờ>.csv` (theo mức và loại sự kiện: trung vị và lớn nhất của `path_set_time`, trung vị `lp_path_time`; mỗi sự kiện đếm một lần vì hai cột này chung mọi thuật toán), `tables_<giờ>.tex` (`tab:scal`, `tab:scal-path`) và ba hình trong `figures/scalability/` (`scal_t_feas`, `scal_ffr`, `scal_path_set`).
 - **Bảng tĩnh Pha 1** (`--experiment static`, I30 phần b, `src/experiments/static_report.py`, `DECISION_LOG.md` mục 70): đọc `results/static/*/<dataset>/<instance>.csv` (bỏ `*_trace.csv`); đơn vị (mạng, thuật toán, seed thuật toán), trùng thì giữ lần chạy sớm nhất (`duplicate`); so với tập test (`split` của mục `static` trong `configs/stats.yaml`) và số seed mỗi thuật toán của `configs/static.yaml` để báo `missing`/`extra`; `missing` hoặc `duplicate` thì dừng, trừ khi `--partial`. Gap = 100 × (`objective` / `lp_bound` − 1) (t = 0, không churn), FFR = 100 nếu không đường sai, không quá tải, không bỏ luồng. Mỗi mạng: trung bình qua seed (B3 thêm độ lệch chuẩn). Nhóm: bộ dữ liệu × cỡ theo K (nhỏ < 200, vừa < 1000, lớn còn lại, như `configs/network_split.yaml`), từng bộ dữ liệu và "tất cả"; mỗi mạng một phiếu, kèm trung vị Gap vì vài mạng bỏ luồng có Gap hàng trăm %. Ghi ra `static_networks_<giờ>.csv`, `static_groups_<giờ>.csv` và `static_tables_<giờ>.tex` (hai bảng booktabs, dấu phẩy thập phân: `tab:static-summary`, `tab:static-detail`). Chỉ mô tả, không kiểm định (mục 66).
 
