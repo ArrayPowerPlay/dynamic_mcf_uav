@@ -3,7 +3,7 @@ started: '2026-11-30 02:39:12'
 command: scripts/run_experiment.py --dataset topology_zoo --instances Istar#4 Litnet#3
   Renater2001#1 Rediris#0 Nordu1997#1 Sanet#1 HiberniaIreland#0 Cesnet1997#4 --machine
   4 --algorithms repair milp milp_old repair_ls ga_scratch wir_ga --name main_m4_w6_zoo
-git_commit: d6528fd6d0dfd49a841c678903952387b7df1485
+git_commit: e72690336653abbbb27973273203a470ab26fc11
 lam_mult: 1.0
 experiments_config:
   algorithms:
@@ -318,7 +318,7 @@ configs:
       algorithms:
       - milp
       - milp_old
-      fixed_in: 88d280493747bc5e71dc10e5673ac3887bf62daa
+      fixed_in: 15ffa085194524b0c51a5d68b48babfc27f18a6b
     experiments:
       main:
         split: test
@@ -437,4 +437,4 @@ resumed:
   command: scripts/run_experiment.py --dataset topology_zoo --instances Istar#4 Litnet#3
     Renater2001#1 Rediris#0 Nordu1997#1 Sanet#1 HiberniaIreland#0 Cesnet1997#4 --machine
     4 --algorithms repair milp milp_old repair_ls ga_scratch wir_ga --resume results/main/main_m4_w6_zoo_20261130_023912
-  git_commit: d6528fd6d0dfd49a841c678903952387b7df1485
+  git_commit: e72690336653abbbb27973273203a470ab26fc11

@@ -3,7 +3,7 @@ started: '2026-12-02 22:16:03'
 command: scripts/run_experiment.py --dataset topology_zoo --instances HiberniaCanada#2
   --severities light --first-seed 8 --n-seeds 1 --algorithms repair milp milp_old
   repair_ls ga_scratch wir_ga --name main_m3_rerun_1
-git_commit: dddb56922549019a664cba5a0649227613b267bc-dirty
+git_commit: 4509ced03104b7f0bffcdcea90218e2e23b798e4-dirty
 lam_mult: 1.0
 experiments_config:
   algorithms:
@@ -318,7 +318,7 @@ configs:
       algorithms:
       - milp
       - milp_old
-      fixed_in: 88d280493747bc5e71dc10e5673ac3887bf62daa
+      fixed_in: 15ffa085194524b0c51a5d68b48babfc27f18a6b
     experiments:
       main:
         split: test

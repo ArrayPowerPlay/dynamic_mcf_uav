@@ -2,7 +2,7 @@ experiment: main
 started: '2026-11-23 15:37:12'
 command: scripts/run_experiment.py --dataset topology_zoo --split test --first-seed
   0 --n-seeds 20 --algorithms greedy --name b1_all
-git_commit: 2d89b5667159ebae23fd572d121bf39477cedc8b-dirty
+git_commit: 789195a21fdb11138e031f364a6dc3c1763300f8-dirty
 lam_mult: 1.0
 experiments_config:
   algorithms:

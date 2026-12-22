@@ -2,7 +2,7 @@ experiment: main
 started: '2026-11-25 14:22:49'
 command: scripts/run_experiment.py --machine 5 --algorithms wir_ga --dataset sndlib
   --instances dfn-gwin nobel-germany --name main_m5_wirga_w3_snd
-git_commit: bc3969f494b3d4d1fdb3a50c1424e5c1a6a88971
+git_commit: ad8900bfe5159aebfb03dabecce64f65276352dc
 lam_mult: 1.0
 experiments_config:
   algorithms:

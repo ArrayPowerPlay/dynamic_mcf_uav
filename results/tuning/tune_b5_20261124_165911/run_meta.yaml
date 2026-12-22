@@ -2,7 +2,7 @@ experiment: tuning
 started: '2026-11-24 16:59:11'
 command: scripts/tune_ga.py --config configs/tuning_repair_ls.yaml --workers 7 --name
   tune_b5
-git_commit: 18c03bf2334ebaae6e87a734702c45d76b3e4b95-dirty
+git_commit: 3ad9b9b22f30f928a6218f1e2594f5672d5757a7-dirty
 lam_mult: 1.0
 experiments_config:
   algorithms:

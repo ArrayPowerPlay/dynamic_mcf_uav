@@ -3,7 +3,7 @@ started: '2026-11-28 04:33:49'
 command: scripts/run_experiment.py --machine 2 --algorithms milp milp_old repair ga_scratch
   wir_ga repair_ls --dataset topology_zoo --instances Xspedius#2 Litnet#3 Rediris#0
   Internode#4 Evolink#4 Airtel#1 Netrail#0 Nordu1989#4 --name main_m2_w3_zoo
-git_commit: fe92e48b1faae36ae8289528f8b7e719050608bd
+git_commit: 8119d4a5185aae98771a2b0d3d392505ad6048bb
 lam_mult: 1.0
 experiments_config:
   algorithms:

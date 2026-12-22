@@ -3,7 +3,7 @@ started: '2026-11-24 16:58:11'
 command: scripts/run_experiment.py --dataset topology_zoo --instances Bics#2 CrlNetworkServices#0
   Esnet#3 GtsSlovakia#3 Istar#4 Nextgen#2 Rediris#0 --machine 5 --algorithms ga_scratch
   --name main_m5_b3_w5_zoo
-git_commit: 18c03bf2334ebaae6e87a734702c45d76b3e4b95
+git_commit: 3ad9b9b22f30f928a6218f1e2594f5672d5757a7
 lam_mult: 1.0
 experiments_config:
   algorithms:
@@ -238,4 +238,4 @@ resumed:
   command: scripts/run_experiment.py --dataset topology_zoo --instances Bics#2 CrlNetworkServices#0
     Esnet#3 GtsSlovakia#3 Istar#4 Nextgen#2 Rediris#0 --machine 5 --algorithms ga_scratch
     --resume results/main/main_m5_b3_w5_zoo_20261124_165811
-  git_commit: 18c03bf2334ebaae6e87a734702c45d76b3e4b95
+  git_commit: 3ad9b9b22f30f928a6218f1e2594f5672d5757a7

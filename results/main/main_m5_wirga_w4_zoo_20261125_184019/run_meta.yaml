@@ -3,7 +3,7 @@ started: '2026-11-25 18:40:19'
 command: scripts/run_experiment.py --machine 5 --algorithms wir_ga --dataset topology_zoo
   --instances Belnet2008#1 Columbus#4 EliBackbone#0 Geant2001#4 Internode#4 Netrail#0
   PionierL1#3 --name main_m5_wirga_w4_zoo
-git_commit: 51c1840df6225e4f879a9b6710bd529be2d7fb02
+git_commit: b51caa63b759d2946f240a0f530145c6672e2c07
 lam_mult: 1.0
 experiments_config:
   algorithms:
@@ -291,4 +291,4 @@ resumed:
   command: scripts/run_experiment.py --machine 5 --algorithms wir_ga --dataset topology_zoo
     --instances Belnet2008#1 Columbus#4 EliBackbone#0 Geant2001#4 Internode#4 Netrail#0
     PionierL1#3 --resume results/main/main_m5_wirga_w4_zoo_20261125_184019
-  git_commit: 51c1840df6225e4f879a9b6710bd529be2d7fb02
+  git_commit: b51caa63b759d2946f240a0f530145c6672e2c07

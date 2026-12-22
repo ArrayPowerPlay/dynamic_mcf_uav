@@ -1,7 +1,7 @@
 experiment: benchmark
 started: '2026-11-18 22:21:11'
 command: scripts/benchmark_v13_v14.py --name alone2 --modes alone --skip-ram
-git_commit: 1a257c72780ce25ee6019f305cf391f211e2d6a2-dirty
+git_commit: 8d23a33ecb12bc2b2006ef68d43ae08f33068f29-dirty
 lam_mult: 1.0
 experiments_config:
   algorithms:

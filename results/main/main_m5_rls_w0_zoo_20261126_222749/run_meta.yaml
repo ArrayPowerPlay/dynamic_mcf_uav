@@ -3,7 +3,7 @@ started: '2026-11-26 22:27:49'
 command: scripts/run_experiment.py --machine 5 --algorithms repair_ls --dataset topology_zoo
   --instances Abvt#3 Cesnet1993#4 Dataxchange#1 Funet#1 HiberniaIreland#0 KentmanJan2011#2
   Nordu1989#4 Sanet#1 --name main_m5_rls_w0_zoo
-git_commit: 9f41736ae1341e563e35b8728c3b2cd5c9d64b7e-dirty
+git_commit: 0c21209818e63ac77d2f9ca729810f29aba2bc83-dirty
 lam_mult: 1.0
 experiments_config:
   algorithms:

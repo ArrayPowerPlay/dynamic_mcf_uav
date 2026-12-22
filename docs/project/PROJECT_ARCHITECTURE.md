@@ -76,8 +76,7 @@ dynamic_mcf_uav/
     ├── evaluation/               EVAL_METHODS.md (các độ đo), STATISTICAL_TESTING_PLAN.md (kế hoạch kiểm định), SOTA_COMPARISON.md (đối chiếu SOTA)
     ├── datasets/                 sndlib.md, topology_zoo.md, DATA_PREPARATION.md (xử lý dữ liệu), UAV_MODEL.md (mô hình UAV), PROJECTION.md (độ dài link haversine)
     ├── guide/                    ALGORITHM_GUIDE.md (hướng dẫn viết và chạy một thuật toán, cho người cài baseline), DATA_LAYOUT.md (file kịch bản và kết quả), RUN_NOTES.md (chạy thí nghiệm trên 5 máy)
-    ├── events/                   EVENTS.md (từng sự kiện, xác suất), EVENTS_GENERATION.md (cách sinh)
-    └── references/               paper tham khảo
+    └── events/                   EVENTS.md (từng sự kiện, xác suất), EVENTS_GENERATION.md (cách sinh)
 ```
 
 ## 3. Các module trong `src/core/`

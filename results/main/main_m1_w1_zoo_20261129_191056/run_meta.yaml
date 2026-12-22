@@ -3,7 +3,7 @@ started: '2026-11-29 19:10:56'
 command: scripts/run_experiment.py --machine 1 --algorithms milp milp_old repair ga_scratch
   wir_ga repair_ls --dataset topology_zoo --instances Nextgen#2 Gambia#3 Eenet#1 Easynet#0
   Funet#1 --name main_m1_w1_zoo
-git_commit: 7501aed510bc6ed0e5a3d4c4ccb6692cbcca8b08
+git_commit: e3b743a9bc043d6bd62a906425d16f09e1a172af
 lam_mult: 1.0
 experiments_config:
   algorithms:
@@ -302,7 +302,7 @@ configs:
       algorithms:
       - milp
       - milp_old
-      fixed_in: 88d280493747bc5e71dc10e5673ac3887bf62daa
+      fixed_in: 15ffa085194524b0c51a5d68b48babfc27f18a6b
     experiments:
       main:
         split: test

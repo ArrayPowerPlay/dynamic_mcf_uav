@@ -3,7 +3,7 @@ started: '2026-11-24 16:36:48'
 command: scripts/run_experiment.py --dataset topology_zoo --instances Belnet2008#1
   Columbus#4 EliBackbone#0 Geant2001#4 Internode#4 Netrail#0 PionierL1#3 --machine
   5 --algorithms ga_scratch --name main_m5_b3_w4_zoo
-git_commit: 18c03bf2334ebaae6e87a734702c45d76b3e4b95
+git_commit: 3ad9b9b22f30f928a6218f1e2594f5672d5757a7
 lam_mult: 1.0
 experiments_config:
   algorithms:
@@ -238,4 +238,4 @@ resumed:
   command: scripts/run_experiment.py --dataset topology_zoo --instances Belnet2008#1
     Columbus#4 EliBackbone#0 Geant2001#4 Internode#4 Netrail#0 PionierL1#3 --machine
     5 --algorithms ga_scratch --resume results/main/main_m5_b3_w4_zoo_20261124_163648
-  git_commit: 18c03bf2334ebaae6e87a734702c45d76b3e4b95
+  git_commit: 3ad9b9b22f30f928a6218f1e2594f5672d5757a7

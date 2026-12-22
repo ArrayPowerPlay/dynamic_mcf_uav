@@ -2,7 +2,7 @@ experiment: main
 started: '2026-11-26 22:04:37'
 command: scripts/run_experiment.py --machine 5 --algorithms repair_ls --dataset sndlib
   --instances india35 pdh --name main_m5_rls_w6_snd
-git_commit: 9f41736ae1341e563e35b8728c3b2cd5c9d64b7e
+git_commit: 0c21209818e63ac77d2f9ca729810f29aba2bc83
 lam_mult: 1.0
 experiments_config:
   algorithms:

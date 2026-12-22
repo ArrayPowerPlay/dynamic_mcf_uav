@@ -1,7 +1,7 @@
 experiment: tuning
 started: '2026-11-24 05:12:56'
 command: scripts/tune_ga.py --workers 7 --name tune_ga_w7
-git_commit: 26484637384d21db0505feebace989de677c1048
+git_commit: af6c1897bdb20c9bcb6fb0f10b5b14d4b71df26a
 lam_mult: 1.0
 experiments_config:
   algorithms:

@@ -87,7 +87,7 @@ def test_git_is_ancestor(tmp_path):
 def test_rerun_config():
     cfg = load_config("configs/stats.yaml")["rerun"]
     rr = ag.Rerun.from_config(cfg)
-    assert rr.algorithms == {"milp", "milp_old"} and rr.fixed_in.startswith("88d28049")
+    assert rr.algorithms == {"milp", "milp_old"} and rr.fixed_in.startswith("15ffa085")
     assert ag.Rerun.from_config(None) is None
 
 

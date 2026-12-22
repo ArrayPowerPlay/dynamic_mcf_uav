@@ -2,7 +2,7 @@ experiment: scalability
 started: '2026-12-01 05:47:16'
 command: scripts/run_experiment.py --machine 4 --dataset sndlib --experiment scalability
   --name scal_m4
-git_commit: e1916d7ad2503c9b42063413adeaabb58a678ff9
+git_commit: e67bd477041dab73291a617bff0217e7a8aaefdf
 lam_mult: 1.0
 experiments_config:
   algorithms:
@@ -317,7 +317,7 @@ configs:
       algorithms:
       - milp
       - milp_old
-      fixed_in: 88d280493747bc5e71dc10e5673ac3887bf62daa
+      fixed_in: 15ffa085194524b0c51a5d68b48babfc27f18a6b
     experiments:
       main:
         split: test

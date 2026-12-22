@@ -3,7 +3,7 @@ started: '2026-11-28 00:40:11'
 command: scripts/run_experiment.py --machine 5 --algorithms milp milp_old --dataset
   topology_zoo --instances Arn#3 Cesnet1999#2 Easynet#0 Garr200109#4 Highwinds#4 Marwan#1
   Nsfnet#2 --name main_m5_milp_w2_zoo
-git_commit: c40c980a373d3d369df623bc07051cc2ec852811
+git_commit: 2046540f7d98f731fe97467e91e2ff109fcdfa95
 lam_mult: 1.0
 experiments_config:
   algorithms:

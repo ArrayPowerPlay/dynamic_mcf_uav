@@ -4,7 +4,7 @@ command: scripts/run_experiment.py --machine 2 --algorithms milp milp_old repair
   wir_ga repair_ls --dataset topology_zoo --instances BtNorthAmerica#3 KentmanJan2011#2
   KentmanAug2005#2 Internetmci#0 Columbus#4 Nordu1997#1 HiberniaUk#4 Marwan#1 --name
   main_m2_w2_zoo
-git_commit: fe92e48b1faae36ae8289528f8b7e719050608bd
+git_commit: 8119d4a5185aae98771a2b0d3d392505ad6048bb
 lam_mult: 1.0
 experiments_config:
   algorithms:

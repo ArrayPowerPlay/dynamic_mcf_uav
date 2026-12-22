@@ -23,7 +23,7 @@ của lần chạy này.
 | thuật toán | repair, milp, ga_scratch |
 | số bản sao song song | 7 |
 | lượt khởi động (ngân sách, mạng) | 1.0 s, polska |
-| git commit | 1a257c72780ce25ee6019f305cf391f211e2d6a2-dirty |
+| git commit | 8d23a33ecb12bc2b2006ef68d43ae08f33068f29-dirty |
 | lệnh | scripts/benchmark_v13_v14.py |
 
 **Máy đo**

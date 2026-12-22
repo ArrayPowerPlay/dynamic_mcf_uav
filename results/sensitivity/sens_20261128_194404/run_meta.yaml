@@ -1,7 +1,7 @@
 experiment: sensitivity
 started: '2026-11-28 19:44:04'
 command: scripts/run_sensitivity.py --machine 2 --workers 7 --name sens
-git_commit: fe92e48b1faae36ae8289528f8b7e719050608bd
+git_commit: 8119d4a5185aae98771a2b0d3d392505ad6048bb
 lam_mult: 1.0
 experiments_config:
   algorithms: &id001

@@ -1,6 +1,6 @@
 # Lưu ý cho thành viên khi chạy thí nghiệm
 
-Đọc trước khi chạy. Bảng phân việc và deadline nằm ở `docs/project/WORKS.md` (file cục bộ, không có trên git). Các đợt chạy chính, độ nhạy, ablation, scalability và bảng tĩnh đã xong (2026-12); các lưu ý dưới đây dùng khi chạy lại.
+Đọc trước khi chạy. Các đợt chạy chính, độ nhạy, ablation, scalability và bảng tĩnh đã xong (2026-12); các lưu ý dưới đây dùng khi chạy lại.
 
 **1. Máy nào của ai** 
 

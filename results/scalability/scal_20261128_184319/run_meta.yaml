@@ -2,7 +2,7 @@ experiment: scalability
 started: '2026-11-28 18:43:19'
 command: scripts/run_experiment.py --dataset sndlib --experiment scalability --machine
   2 --name scal
-git_commit: fe92e48b1faae36ae8289528f8b7e719050608bd
+git_commit: 8119d4a5185aae98771a2b0d3d392505ad6048bb
 lam_mult: 1.0
 experiments_config:
   algorithms:

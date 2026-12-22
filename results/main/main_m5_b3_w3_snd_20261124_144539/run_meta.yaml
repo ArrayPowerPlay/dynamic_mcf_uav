@@ -2,7 +2,7 @@ experiment: main
 started: '2026-11-24 14:45:39'
 command: scripts/run_experiment.py --dataset sndlib --instances dfn-gwin nobel-germany
   --machine 5 --algorithms ga_scratch --name main_m5_b3_w3_snd
-git_commit: 18c03bf2334ebaae6e87a734702c45d76b3e4b95
+git_commit: 3ad9b9b22f30f928a6218f1e2594f5672d5757a7
 lam_mult: 1.0
 experiments_config:
   algorithms:

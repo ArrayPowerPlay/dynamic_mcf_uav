@@ -8,7 +8,7 @@ Tài liệu này tổng hợp kết quả tìm hiểu **I29** (việc này đã 
 
 ### 1.1 Bài báo tham khảo của đề: Ni et al. (2026)
 
-Bài báo [Ni et al. (2026)](../references/1-s2.0-S0360835226000458-main.pdf) (*"Optimizing emergency rescue operations: A computerized intelligent system for UAV communication relay planning"*, *Computers & Industrial Engineering* 213, 111844) giải một bài toán khác về bản chất:
+Bài báo [Ni et al. (2026)](https://doi.org/10.1016/j.cie.2026.111844) (*"Optimizing emergency rescue operations: A computerized intelligent system for UAV communication relay planning"*, *Computers & Industrial Engineering* 213, 111844) giải một bài toán khác về bản chất:
 
 | Khía cạnh | Ni et al. (2026) | Bài toán của dự án |
 |---|---|---|

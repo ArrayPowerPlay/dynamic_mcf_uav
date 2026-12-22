@@ -3,7 +3,7 @@ started: '2026-11-28 07:11:58'
 command: scripts/run_experiment.py --machine 2 --algorithms milp milp_old repair ga_scratch
   wir_ga repair_ls --dataset topology_zoo --instances GtsSlovakia#3 Garr200109#4 EliBackbone#0
   Esnet#3 Cwix#0 Napnet#2 Pern#2 --name main_m2_w4_zoo
-git_commit: fe92e48b1faae36ae8289528f8b7e719050608bd
+git_commit: 8119d4a5185aae98771a2b0d3d392505ad6048bb
 lam_mult: 1.0
 experiments_config:
   algorithms:
