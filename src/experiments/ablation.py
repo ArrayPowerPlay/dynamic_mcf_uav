@@ -13,6 +13,7 @@ CLI: scripts/run_ablation.py. Config: configs/ablation.yaml.
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from ..algorithms.wir_ga import variant_names, variant_overrides
 from ..core.candidates import lp_paths_enabled
 from ..core.utils import load_config
 from .initial import initial_path
+from .instances import split_instance_names
 from .run import run_experiment
 
 ALGORITHM = "wir_ga"
@@ -54,6 +56,27 @@ def missing_initial(instances: dict[str, list[str]], exp_cfg: dict) -> list[Path
     paths = [initial_path(ds, inst, rho, k_paths=k, initial_dir=exp_cfg.get("initial_dir"), lp_paths=use_lp)
              for ds, names in instances.items() for inst in names]
     return [p for p in paths if not p.exists()]
+
+
+def ablation_instances(acfg: dict, datasets: Iterable[str] = ("sndlib", "topology_zoo")) -> dict[str, list[str]]:
+    """{dataset: networks} of `acfg["split"]`, keeping those with at least `min_flows` demands (default: all).
+
+    K is read from the S_0 file of each network, so the choice does not depend on any ablation result.
+    """
+    names = {ds: split_instance_names(ds, acfg["split"]) for ds in datasets}
+    min_flows = int(acfg.get("min_flows", 0))
+    if min_flows:
+        rho = float(load_config("configs/uav.yaml")["rho"])
+        k = int(load_config("configs/candidates.yaml")["k_paths"])
+        use_lp = lp_paths_enabled(load_config("configs/experiments.yaml").get("lp_paths"))
+        names = {ds: [n for n in insts if n_flows(initial_path(ds, n, rho, k_paths=k, lp_paths=use_lp)) >= min_flows]
+                 for ds, insts in names.items()}
+    return {ds: insts for ds, insts in names.items() if insts}
+
+
+def n_flows(path: Path) -> int:
+    """Number of demands of the network whose S_0 file is `path`."""
+    return len(json.loads(path.read_text(encoding="utf-8"))["paths"])
 
 
 def run_variant(run_dir: Path, dataset: str, instance: str, name: str, overrides: dict[str, Any],

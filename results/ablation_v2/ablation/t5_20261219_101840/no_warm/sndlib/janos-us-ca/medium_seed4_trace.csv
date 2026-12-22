@@ -1,0 +1,17 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,no_warm,sndlib,janos-us-ca,medium,4,1,wir_ga,0.04380489999311976,21700.63685847283,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,2,wir_ga,0.04339780000736937,21131.8660666371,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,3,wir_ga,0.04157800000393763,25119.145284475686,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,4,wir_ga,0.04047320000245236,29466.376653518244,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,5,wir_ga,0.0432196999900043,22963.41675087875,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,6,wir_ga,0.042833899991819635,36314.565637066036,True,8
+ablation,no_warm,sndlib,janos-us-ca,medium,4,6,wir_ga,3.198760500003118,35928.33959403124,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,6,wir_ga,3.2112921999942046,35421.238933892906,True,6
+ablation,no_warm,sndlib,janos-us-ca,medium,4,6,wir_ga,3.4310215000004973,34299.23940100443,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,6,wir_ga,3.9155819000152405,33543.38979899076,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,6,wir_ga,4.078452199988533,33449.23883845691,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,6,wir_ga,4.433552000002237,33130.734298027455,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,7,wir_ga,0.04201580001972616,36622.386778193504,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,8,wir_ga,0.043134699983056635,31399.125812218004,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,9,wir_ga,0.03975710002123378,31399.125812218004,True,0
+ablation,no_warm,sndlib,janos-us-ca,medium,4,10,wir_ga,0.04232759997830726,31399.125812218004,True,0

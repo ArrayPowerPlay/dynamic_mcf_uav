@@ -1,0 +1,1267 @@
+5 variants: full, no_warm, no_impact, no_prefer, b3_like
+sndlib: 11 networks: atlanta, cost266, giul39, india35, janos-us-ca, janos-us, newyork, norway, pioro40, ta1, zib54
+topology_zoo: 31 networks: Abvt#3, Arn#3, Belnet2004#0, Belnet2008#1, Bics#2, BtNorthAmerica#3, Cesnet200304#1, CrlNetworkServices#0, Cwix#0, DeutscheTelekom#1, EliBackbone#0, Esnet#3, Evolink#4, Funet#1, Garr200109#4, Garr201007#1, Geant2001#4, GtsSlovakia#3, Highwinds#4, Internetmci#0, Internode#4, Istar#4, KentmanAug2005#2, KentmanJan2011#2, Litnet#3, Nextgen#2, Noel#4, Rediris#0, Renater2001#1, Sanet#1, Xspedius#2
+seeds 0-4 (5), severity medium, WIR-GA only, 2025 (network, seed, event) cases per variant, time limit 5 s
+time budget: 14.1 CPU hours = 2.0 h with 7 workers if perfectly balanced (the GA uses the whole limit). Not included: candidate paths (Yen + LP after every event), I/O
+run folder D:\dynamic_mcf_uav\results\ablation_v2\ablation\t5_20261219_101840: 210 jobs
+full atlanta medium seed0: 10 rows
+full newyork medium seed0: 10 rows
+full janos-us medium seed0: 10 rows
+full india35 medium seed0: 10 rows
+full cost266 medium seed0: 10 rows
+full janos-us-ca medium seed0: 10 rows
+full giul39 medium seed0: 10 rows
+full atlanta medium seed1: 10 rows
+full newyork medium seed1: 10 rows
+full janos-us medium seed1: 10 rows
+full india35 medium seed1: 10 rows
+full atlanta medium seed2: 8 rows
+full cost266 medium seed1: 10 rows
+full giul39 medium seed1: 10 rows
+full newyork medium seed2: 10 rows
+full janos-us-ca medium seed1: 10 rows
+full janos-us medium seed2: 10 rows
+full india35 medium seed2: 10 rows
+full atlanta medium seed3: 10 rows
+full newyork medium seed3: 10 rows
+full cost266 medium seed2: 10 rows
+full janos-us medium seed3: 10 rows
+full india35 medium seed3: 10 rows
+full giul39 medium seed2: 10 rows
+full janos-us-ca medium seed2: 10 rows
+full atlanta medium seed4: 10 rows
+[1/210] done full sndlib/atlanta: 5 of 5 seeds run
+full newyork medium seed4: 10 rows
+[2/210] done full sndlib/newyork: 5 of 5 seeds run
+full janos-us medium seed4: 10 rows
+[3/210] done full sndlib/janos-us: 5 of 5 seeds run
+full cost266 medium seed3: 10 rows
+full india35 medium seed4: 10 rows
+[4/210] done full sndlib/india35: 5 of 5 seeds run
+full norway medium seed0: 10 rows
+full giul39 medium seed3: 10 rows
+full janos-us-ca medium seed3: 10 rows
+full pioro40 medium seed0: 10 rows
+full ta1 medium seed0: 10 rows
+full cost266 medium seed4: 10 rows
+[5/210] done full sndlib/cost266: 5 of 5 seeds run
+full norway medium seed1: 10 rows
+full giul39 medium seed4: 10 rows
+[6/210] done full sndlib/giul39: 5 of 5 seeds run
+full janos-us-ca medium seed4: 10 rows
+[7/210] done full sndlib/janos-us-ca: 5 of 5 seeds run
+full pioro40 medium seed1: 10 rows
+full zib54 medium seed0: 10 rows
+full ta1 medium seed1: 10 rows
+full Abvt#3 medium seed0: 8 rows
+full norway medium seed2: 10 rows
+full Arn#3 medium seed0: 10 rows
+full Belnet2004#0 medium seed0: 10 rows
+full Abvt#3 medium seed1: 10 rows
+full ta1 medium seed2: 10 rows
+full pioro40 medium seed2: 10 rows
+full zib54 medium seed1: 10 rows
+full norway medium seed3: 10 rows
+full Arn#3 medium seed1: 10 rows
+full Belnet2004#0 medium seed1: 10 rows
+full Abvt#3 medium seed2: 10 rows
+full ta1 medium seed3: 10 rows
+full pioro40 medium seed3: 10 rows
+full Arn#3 medium seed2: 10 rows
+full Belnet2004#0 medium seed2: 10 rows
+full norway medium seed4: 10 rows
+[8/210] done full sndlib/norway: 5 of 5 seeds run
+full Abvt#3 medium seed3: 9 rows
+full ta1 medium seed4: 10 rows
+[9/210] done full sndlib/ta1: 5 of 5 seeds run
+full Belnet2008#1 medium seed0: 5 rows
+full zib54 medium seed2: 10 rows
+full Abvt#3 medium seed4: 7 rows
+[10/210] done full topology_zoo/Abvt#3: 5 of 5 seeds run
+full Arn#3 medium seed3: 10 rows
+full pioro40 medium seed4: 10 rows
+[11/210] done full sndlib/pioro40: 5 of 5 seeds run
+full Belnet2004#0 medium seed3: 10 rows
+full Belnet2008#1 medium seed1: 10 rows
+full Bics#2 medium seed0: 10 rows
+full Arn#3 medium seed4: 10 rows
+[12/210] done full topology_zoo/Arn#3: 5 of 5 seeds run
+full Cesnet200304#1 medium seed0: 10 rows
+full Belnet2004#0 medium seed4: 10 rows
+[13/210] done full topology_zoo/Belnet2004#0: 5 of 5 seeds run
+full BtNorthAmerica#3 medium seed0: 10 rows
+full zib54 medium seed3: 10 rows
+full CrlNetworkServices#0 medium seed0: 4 rows
+full Belnet2008#1 medium seed2: 9 rows
+full Bics#2 medium seed1: 10 rows
+full Cesnet200304#1 medium seed1: 10 rows
+full Cwix#0 medium seed0: 10 rows
+full BtNorthAmerica#3 medium seed1: 10 rows
+full Belnet2008#1 medium seed3: 10 rows
+full CrlNetworkServices#0 medium seed1: 10 rows
+full zib54 medium seed4: 10 rows
+[14/210] done full sndlib/zib54: 5 of 5 seeds run
+full Cesnet200304#1 medium seed2: 10 rows
+full Cwix#0 medium seed1: 10 rows
+full Bics#2 medium seed2: 10 rows
+full Belnet2008#1 medium seed4: 10 rows
+[15/210] done full topology_zoo/Belnet2008#1: 5 of 5 seeds run
+full CrlNetworkServices#0 medium seed2: 8 rows
+full BtNorthAmerica#3 medium seed2: 10 rows
+full DeutscheTelekom#1 medium seed0: 10 rows
+full Cesnet200304#1 medium seed3: 10 rows
+full Cwix#0 medium seed2: 10 rows
+full EliBackbone#0 medium seed0: 10 rows
+full Bics#2 medium seed3: 10 rows
+full CrlNetworkServices#0 medium seed3: 10 rows
+full Cesnet200304#1 medium seed4: 10 rows
+[16/210] done full topology_zoo/Cesnet200304#1: 5 of 5 seeds run
+full BtNorthAmerica#3 medium seed3: 10 rows
+full Cwix#0 medium seed3: 10 rows
+full CrlNetworkServices#0 medium seed4: 5 rows
+[17/210] done full topology_zoo/CrlNetworkServices#0: 5 of 5 seeds run
+full DeutscheTelekom#1 medium seed1: 10 rows
+full EliBackbone#0 medium seed1: 10 rows
+full Esnet#3 medium seed0: 7 rows
+full Bics#2 medium seed4: 10 rows
+[18/210] done full topology_zoo/Bics#2: 5 of 5 seeds run
+full Cwix#0 medium seed4: 10 rows
+[19/210] done full topology_zoo/Cwix#0: 5 of 5 seeds run
+full Evolink#4 medium seed0: 10 rows
+full BtNorthAmerica#3 medium seed4: 10 rows
+[20/210] done full topology_zoo/BtNorthAmerica#3: 5 of 5 seeds run
+full Funet#1 medium seed0: 6 rows
+full DeutscheTelekom#1 medium seed2: 10 rows
+full EliBackbone#0 medium seed2: 10 rows
+full Esnet#3 medium seed1: 10 rows
+full Garr200109#4 medium seed0: 10 rows
+full Esnet#3 medium seed2: 5 rows
+full Evolink#4 medium seed1: 10 rows
+full Funet#1 medium seed1: 9 rows
+full EliBackbone#0 medium seed3: 10 rows
+full Esnet#3 medium seed3: 4 rows
+full DeutscheTelekom#1 medium seed3: 10 rows
+full Garr201007#1 medium seed0: 10 rows
+full Garr200109#4 medium seed1: 10 rows
+full Evolink#4 medium seed2: 10 rows
+full Funet#1 medium seed2: 10 rows
+full EliBackbone#0 medium seed4: 10 rows
+[21/210] done full topology_zoo/EliBackbone#0: 5 of 5 seeds run
+full Esnet#3 medium seed4: 10 rows
+[22/210] done full topology_zoo/Esnet#3: 5 of 5 seeds run
+full DeutscheTelekom#1 medium seed4: 10 rows
+[23/210] done full topology_zoo/DeutscheTelekom#1: 5 of 5 seeds run
+full Funet#1 medium seed3: 6 rows
+full Garr200109#4 medium seed2: 10 rows
+full Garr201007#1 medium seed1: 10 rows
+full Evolink#4 medium seed3: 10 rows
+full GtsSlovakia#3 medium seed0: 10 rows
+full Funet#1 medium seed4: 7 rows
+[24/210] done full topology_zoo/Funet#1: 5 of 5 seeds run
+full Geant2001#4 medium seed0: 10 rows
+full Highwinds#4 medium seed0: 10 rows
+full Evolink#4 medium seed4: 6 rows
+[25/210] done full topology_zoo/Evolink#4: 5 of 5 seeds run
+full Garr200109#4 medium seed3: 10 rows
+full GtsSlovakia#3 medium seed1: 10 rows
+full Internetmci#0 medium seed0: 10 rows
+full Garr200109#4 medium seed4: 6 rows
+[26/210] done full topology_zoo/Garr200109#4: 5 of 5 seeds run
+full Geant2001#4 medium seed1: 10 rows
+full Highwinds#4 medium seed1: 10 rows
+full Garr201007#1 medium seed2: 10 rows
+full Internode#4 medium seed0: 10 rows
+full GtsSlovakia#3 medium seed2: 10 rows
+full Istar#4 medium seed0: 10 rows
+full Internetmci#0 medium seed1: 10 rows
+full Highwinds#4 medium seed2: 10 rows
+full Geant2001#4 medium seed2: 10 rows
+full Internode#4 medium seed1: 10 rows
+full Garr201007#1 medium seed3: 10 rows
+full GtsSlovakia#3 medium seed3: 10 rows
+full Istar#4 medium seed1: 10 rows
+full Internetmci#0 medium seed2: 9 rows
+full Highwinds#4 medium seed3: 10 rows
+full Geant2001#4 medium seed3: 10 rows
+full Internode#4 medium seed2: 10 rows
+full GtsSlovakia#3 medium seed4: 10 rows
+[27/210] done full topology_zoo/GtsSlovakia#3: 5 of 5 seeds run
+full Istar#4 medium seed2: 10 rows
+full Internetmci#0 medium seed3: 10 rows
+full Garr201007#1 medium seed4: 10 rows
+[28/210] done full topology_zoo/Garr201007#1: 5 of 5 seeds run
+full Highwinds#4 medium seed4: 10 rows
+[29/210] done full topology_zoo/Highwinds#4: 5 of 5 seeds run
+full Geant2001#4 medium seed4: 10 rows
+[30/210] done full topology_zoo/Geant2001#4: 5 of 5 seeds run
+full Internode#4 medium seed3: 10 rows
+full KentmanAug2005#2 medium seed0: 10 rows
+full Istar#4 medium seed3: 10 rows
+full Internetmci#0 medium seed4: 10 rows
+[31/210] done full topology_zoo/Internetmci#0: 5 of 5 seeds run
+full KentmanJan2011#2 medium seed0: 10 rows
+full Litnet#3 medium seed0: 10 rows
+full Nextgen#2 medium seed0: 10 rows
+full Internode#4 medium seed4: 10 rows
+[32/210] done full topology_zoo/Internode#4: 5 of 5 seeds run
+full KentmanAug2005#2 medium seed1: 10 rows
+full Istar#4 medium seed4: 10 rows
+[33/210] done full topology_zoo/Istar#4: 5 of 5 seeds run
+full Noel#4 medium seed0: 10 rows
+full KentmanJan2011#2 medium seed1: 10 rows
+full Litnet#3 medium seed1: 10 rows
+full Nextgen#2 medium seed1: 10 rows
+full Rediris#0 medium seed0: 10 rows
+full KentmanAug2005#2 medium seed2: 10 rows
+full Renater2001#1 medium seed0: 10 rows
+full Noel#4 medium seed1: 10 rows
+full KentmanJan2011#2 medium seed2: 10 rows
+full Litnet#3 medium seed2: 10 rows
+full Nextgen#2 medium seed2: 10 rows
+full Rediris#0 medium seed1: 10 rows
+full KentmanAug2005#2 medium seed3: 10 rows
+full Renater2001#1 medium seed1: 10 rows
+full Noel#4 medium seed2: 10 rows
+full KentmanJan2011#2 medium seed3: 10 rows
+full Litnet#3 medium seed3: 10 rows
+full Nextgen#2 medium seed3: 10 rows
+full Rediris#0 medium seed2: 10 rows
+full KentmanAug2005#2 medium seed4: 10 rows
+[34/210] done full topology_zoo/KentmanAug2005#2: 5 of 5 seeds run
+full Renater2001#1 medium seed2: 10 rows
+full Noel#4 medium seed3: 10 rows
+full Sanet#1 medium seed0: 2 rows
+full KentmanJan2011#2 medium seed4: 10 rows
+[35/210] done full topology_zoo/KentmanJan2011#2: 5 of 5 seeds run
+full Litnet#3 medium seed4: 10 rows
+[36/210] done full topology_zoo/Litnet#3: 5 of 5 seeds run
+full Nextgen#2 medium seed4: 10 rows
+[37/210] done full topology_zoo/Nextgen#2: 5 of 5 seeds run
+full Rediris#0 medium seed3: 10 rows
+full Renater2001#1 medium seed3: 10 rows
+full Noel#4 medium seed4: 10 rows
+[38/210] done full topology_zoo/Noel#4: 5 of 5 seeds run
+full Sanet#1 medium seed1: 10 rows
+no_warm atlanta medium seed0: 10 rows
+full Xspedius#2 medium seed0: 10 rows
+full Rediris#0 medium seed4: 10 rows
+[39/210] done full topology_zoo/Rediris#0: 5 of 5 seeds run
+no_warm cost266 medium seed0: 10 rows
+full Renater2001#1 medium seed4: 10 rows
+[40/210] done full topology_zoo/Renater2001#1: 5 of 5 seeds run
+full Sanet#1 medium seed2: 10 rows
+no_warm atlanta medium seed1: 10 rows
+full Xspedius#2 medium seed1: 10 rows
+no_warm giul39 medium seed0: 10 rows
+full Sanet#1 medium seed3: 5 rows
+no_warm india35 medium seed0: 10 rows
+no_warm atlanta medium seed2: 8 rows
+no_warm cost266 medium seed1: 10 rows
+no_warm janos-us-ca medium seed0: 10 rows
+full Sanet#1 medium seed4: 10 rows
+[41/210] done full topology_zoo/Sanet#1: 5 of 5 seeds run
+no_warm india35 medium seed1: 10 rows
+full Xspedius#2 medium seed2: 10 rows
+no_warm atlanta medium seed3: 10 rows
+no_warm giul39 medium seed1: 10 rows
+no_warm cost266 medium seed2: 10 rows
+no_warm janos-us medium seed0: 10 rows
+no_warm janos-us-ca medium seed1: 10 rows
+no_warm atlanta medium seed4: 10 rows
+[42/210] done no_warm sndlib/atlanta: 5 of 5 seeds run
+no_warm india35 medium seed2: 10 rows
+full Xspedius#2 medium seed3: 10 rows
+no_warm giul39 medium seed2: 10 rows
+no_warm cost266 medium seed3: 10 rows
+no_warm janos-us medium seed1: 10 rows
+no_warm newyork medium seed0: 10 rows
+no_warm india35 medium seed3: 10 rows
+no_warm janos-us-ca medium seed2: 10 rows
+full Xspedius#2 medium seed4: 10 rows
+[43/210] done full topology_zoo/Xspedius#2: 5 of 5 seeds run
+no_warm newyork medium seed1: 10 rows
+no_warm janos-us medium seed2: 10 rows
+no_warm cost266 medium seed4: 10 rows
+[44/210] done no_warm sndlib/cost266: 5 of 5 seeds run
+no_warm giul39 medium seed3: 10 rows
+no_warm india35 medium seed4: 10 rows
+[45/210] done no_warm sndlib/india35: 5 of 5 seeds run
+no_warm norway medium seed0: 10 rows
+no_warm janos-us-ca medium seed3: 10 rows
+no_warm newyork medium seed2: 10 rows
+no_warm janos-us medium seed3: 10 rows
+no_warm pioro40 medium seed0: 10 rows
+no_warm ta1 medium seed0: 10 rows
+no_warm giul39 medium seed4: 10 rows
+[46/210] done no_warm sndlib/giul39: 5 of 5 seeds run
+no_warm norway medium seed1: 10 rows
+no_warm newyork medium seed3: 10 rows
+no_warm janos-us medium seed4: 10 rows
+[47/210] done no_warm sndlib/janos-us: 5 of 5 seeds run
+no_warm janos-us-ca medium seed4: 10 rows
+[48/210] done no_warm sndlib/janos-us-ca: 5 of 5 seeds run
+no_warm ta1 medium seed1: 10 rows
+no_warm pioro40 medium seed1: 10 rows
+no_warm newyork medium seed4: 10 rows
+[49/210] done no_warm sndlib/newyork: 5 of 5 seeds run
+no_warm Abvt#3 medium seed0: 8 rows
+no_warm norway medium seed2: 10 rows
+no_warm Arn#3 medium seed0: 10 rows
+no_warm zib54 medium seed0: 10 rows
+no_warm ta1 medium seed2: 10 rows
+no_warm pioro40 medium seed2: 10 rows
+no_warm Belnet2004#0 medium seed0: 10 rows
+no_warm Abvt#3 medium seed1: 10 rows
+no_warm norway medium seed3: 10 rows
+no_warm Arn#3 medium seed1: 10 rows
+no_warm ta1 medium seed3: 10 rows
+no_warm Belnet2004#0 medium seed1: 10 rows
+no_warm Abvt#3 medium seed2: 10 rows
+no_warm zib54 medium seed1: 10 rows
+no_warm pioro40 medium seed3: 10 rows
+no_warm Arn#3 medium seed2: 10 rows
+no_warm norway medium seed4: 10 rows
+[50/210] done no_warm sndlib/norway: 5 of 5 seeds run
+no_warm ta1 medium seed4: 10 rows
+[51/210] done no_warm sndlib/ta1: 5 of 5 seeds run
+no_warm Belnet2008#1 medium seed0: 5 rows
+no_warm Abvt#3 medium seed3: 9 rows
+no_warm Belnet2004#0 medium seed2: 10 rows
+no_warm Arn#3 medium seed3: 10 rows
+no_warm pioro40 medium seed4: 10 rows
+[52/210] done no_warm sndlib/pioro40: 5 of 5 seeds run
+no_warm Abvt#3 medium seed4: 7 rows
+[53/210] done no_warm topology_zoo/Abvt#3: 5 of 5 seeds run
+no_warm Bics#2 medium seed0: 10 rows
+no_warm Belnet2008#1 medium seed1: 10 rows
+no_warm zib54 medium seed2: 10 rows
+no_warm Belnet2004#0 medium seed3: 10 rows
+no_warm Arn#3 medium seed4: 10 rows
+[54/210] done no_warm topology_zoo/Arn#3: 5 of 5 seeds run
+no_warm Cesnet200304#1 medium seed0: 10 rows
+no_warm CrlNetworkServices#0 medium seed0: 4 rows
+no_warm BtNorthAmerica#3 medium seed0: 10 rows
+no_warm Belnet2008#1 medium seed2: 9 rows
+no_warm Belnet2004#0 medium seed4: 10 rows
+[55/210] done no_warm topology_zoo/Belnet2004#0: 5 of 5 seeds run
+no_warm Bics#2 medium seed1: 10 rows
+no_warm zib54 medium seed3: 10 rows
+no_warm Cesnet200304#1 medium seed1: 10 rows
+no_warm Belnet2008#1 medium seed3: 10 rows
+no_warm CrlNetworkServices#0 medium seed1: 10 rows
+no_warm BtNorthAmerica#3 medium seed1: 10 rows
+no_warm Cwix#0 medium seed0: 10 rows
+no_warm Bics#2 medium seed2: 10 rows
+no_warm Cesnet200304#1 medium seed2: 10 rows
+no_warm CrlNetworkServices#0 medium seed2: 8 rows
+no_warm Belnet2008#1 medium seed4: 10 rows
+[56/210] done no_warm topology_zoo/Belnet2008#1: 5 of 5 seeds run
+no_warm zib54 medium seed4: 10 rows
+[57/210] done no_warm sndlib/zib54: 5 of 5 seeds run
+no_warm Cwix#0 medium seed1: 10 rows
+no_warm BtNorthAmerica#3 medium seed2: 10 rows
+no_warm Bics#2 medium seed3: 10 rows
+no_warm Cesnet200304#1 medium seed3: 10 rows
+no_warm CrlNetworkServices#0 medium seed3: 10 rows
+no_warm DeutscheTelekom#1 medium seed0: 10 rows
+no_warm EliBackbone#0 medium seed0: 10 rows
+no_warm Cwix#0 medium seed2: 10 rows
+no_warm CrlNetworkServices#0 medium seed4: 5 rows
+[58/210] done no_warm topology_zoo/CrlNetworkServices#0: 5 of 5 seeds run
+no_warm BtNorthAmerica#3 medium seed3: 10 rows
+no_warm Cesnet200304#1 medium seed4: 10 rows
+[59/210] done no_warm topology_zoo/Cesnet200304#1: 5 of 5 seeds run
+no_warm Bics#2 medium seed4: 10 rows
+[60/210] done no_warm topology_zoo/Bics#2: 5 of 5 seeds run
+no_warm EliBackbone#0 medium seed1: 10 rows
+no_warm Cwix#0 medium seed3: 10 rows
+no_warm Esnet#3 medium seed0: 7 rows
+no_warm DeutscheTelekom#1 medium seed1: 10 rows
+no_warm Funet#1 medium seed0: 6 rows
+no_warm Evolink#4 medium seed0: 10 rows
+no_warm BtNorthAmerica#3 medium seed4: 10 rows
+[61/210] done no_warm topology_zoo/BtNorthAmerica#3: 5 of 5 seeds run
+no_warm EliBackbone#0 medium seed2: 10 rows
+no_warm Esnet#3 medium seed1: 10 rows
+no_warm Cwix#0 medium seed4: 10 rows
+[62/210] done no_warm topology_zoo/Cwix#0: 5 of 5 seeds run
+no_warm DeutscheTelekom#1 medium seed2: 10 rows
+no_warm Funet#1 medium seed1: 9 rows
+no_warm Esnet#3 medium seed2: 5 rows
+no_warm Evolink#4 medium seed1: 10 rows
+no_warm Garr200109#4 medium seed0: 10 rows
+no_warm Esnet#3 medium seed3: 4 rows
+no_warm EliBackbone#0 medium seed3: 10 rows
+no_warm Funet#1 medium seed2: 10 rows
+no_warm DeutscheTelekom#1 medium seed3: 10 rows
+no_warm Garr201007#1 medium seed0: 10 rows
+no_warm Evolink#4 medium seed2: 10 rows
+no_warm Garr200109#4 medium seed1: 10 rows
+no_warm Esnet#3 medium seed4: 10 rows
+[63/210] done no_warm topology_zoo/Esnet#3: 5 of 5 seeds run
+no_warm Funet#1 medium seed3: 6 rows
+no_warm EliBackbone#0 medium seed4: 10 rows
+[64/210] done no_warm topology_zoo/EliBackbone#0: 5 of 5 seeds run
+no_warm DeutscheTelekom#1 medium seed4: 10 rows
+[65/210] done no_warm topology_zoo/DeutscheTelekom#1: 5 of 5 seeds run
+no_warm Funet#1 medium seed4: 7 rows
+[66/210] done no_warm topology_zoo/Funet#1: 5 of 5 seeds run
+no_warm Garr200109#4 medium seed2: 10 rows
+no_warm Evolink#4 medium seed3: 10 rows
+no_warm Garr201007#1 medium seed1: 10 rows
+no_warm Geant2001#4 medium seed0: 10 rows
+no_warm GtsSlovakia#3 medium seed0: 10 rows
+no_warm Evolink#4 medium seed4: 6 rows
+[67/210] done no_warm topology_zoo/Evolink#4: 5 of 5 seeds run
+no_warm Highwinds#4 medium seed0: 10 rows
+no_warm Garr200109#4 medium seed3: 10 rows
+no_warm Internetmci#0 medium seed0: 10 rows
+no_warm GtsSlovakia#3 medium seed1: 10 rows
+no_warm Geant2001#4 medium seed1: 10 rows
+no_warm Garr200109#4 medium seed4: 6 rows
+[68/210] done no_warm topology_zoo/Garr200109#4: 5 of 5 seeds run
+no_warm Internode#4 medium seed0: 10 rows
+no_warm Garr201007#1 medium seed2: 10 rows
+no_warm Highwinds#4 medium seed1: 10 rows
+no_warm Internetmci#0 medium seed1: 10 rows
+no_warm GtsSlovakia#3 medium seed2: 10 rows
+no_warm Geant2001#4 medium seed2: 10 rows
+no_warm Istar#4 medium seed0: 10 rows
+no_warm Internode#4 medium seed1: 10 rows
+no_warm Highwinds#4 medium seed2: 10 rows
+no_warm Internetmci#0 medium seed2: 9 rows
+no_warm GtsSlovakia#3 medium seed3: 10 rows
+no_warm Garr201007#1 medium seed3: 10 rows
+no_warm Geant2001#4 medium seed3: 10 rows
+no_warm Istar#4 medium seed1: 10 rows
+no_warm Internode#4 medium seed2: 10 rows
+no_warm Highwinds#4 medium seed3: 10 rows
+no_warm Internetmci#0 medium seed3: 10 rows
+no_warm GtsSlovakia#3 medium seed4: 10 rows
+[69/210] done no_warm topology_zoo/GtsSlovakia#3: 5 of 5 seeds run
+no_warm Istar#4 medium seed2: 10 rows
+no_warm Geant2001#4 medium seed4: 10 rows
+[70/210] done no_warm topology_zoo/Geant2001#4: 5 of 5 seeds run
+no_warm Garr201007#1 medium seed4: 10 rows
+[71/210] done no_warm topology_zoo/Garr201007#1: 5 of 5 seeds run
+no_warm Internode#4 medium seed3: 10 rows
+no_warm Highwinds#4 medium seed4: 10 rows
+[72/210] done no_warm topology_zoo/Highwinds#4: 5 of 5 seeds run
+no_warm Internetmci#0 medium seed4: 10 rows
+[73/210] done no_warm topology_zoo/Internetmci#0: 5 of 5 seeds run
+no_warm KentmanAug2005#2 medium seed0: 10 rows
+no_warm Istar#4 medium seed3: 10 rows
+no_warm KentmanJan2011#2 medium seed0: 10 rows
+no_warm Litnet#3 medium seed0: 10 rows
+no_warm Internode#4 medium seed4: 10 rows
+[74/210] done no_warm topology_zoo/Internode#4: 5 of 5 seeds run
+no_warm Nextgen#2 medium seed0: 10 rows
+no_warm Noel#4 medium seed0: 10 rows
+no_warm KentmanAug2005#2 medium seed1: 10 rows
+no_warm Istar#4 medium seed4: 10 rows
+[75/210] done no_warm topology_zoo/Istar#4: 5 of 5 seeds run
+no_warm KentmanJan2011#2 medium seed1: 10 rows
+no_warm Litnet#3 medium seed1: 10 rows
+no_warm Rediris#0 medium seed0: 10 rows
+no_warm Nextgen#2 medium seed1: 10 rows
+no_warm Noel#4 medium seed1: 10 rows
+no_warm KentmanAug2005#2 medium seed2: 10 rows
+no_warm Renater2001#1 medium seed0: 10 rows
+no_warm KentmanJan2011#2 medium seed2: 10 rows
+no_warm Litnet#3 medium seed2: 10 rows
+no_warm Nextgen#2 medium seed2: 10 rows
+no_warm Rediris#0 medium seed1: 10 rows
+no_warm Noel#4 medium seed2: 10 rows
+no_warm KentmanAug2005#2 medium seed3: 10 rows
+no_warm Renater2001#1 medium seed1: 10 rows
+no_warm KentmanJan2011#2 medium seed3: 10 rows
+no_warm Litnet#3 medium seed3: 10 rows
+no_warm Nextgen#2 medium seed3: 10 rows
+no_warm Rediris#0 medium seed2: 10 rows
+no_warm Noel#4 medium seed3: 10 rows
+no_warm KentmanAug2005#2 medium seed4: 10 rows
+[76/210] done no_warm topology_zoo/KentmanAug2005#2: 5 of 5 seeds run
+no_warm Renater2001#1 medium seed2: 10 rows
+no_warm Sanet#1 medium seed0: 2 rows
+no_warm KentmanJan2011#2 medium seed4: 10 rows
+[77/210] done no_warm topology_zoo/KentmanJan2011#2: 5 of 5 seeds run
+no_warm Litnet#3 medium seed4: 10 rows
+[78/210] done no_warm topology_zoo/Litnet#3: 5 of 5 seeds run
+no_warm Nextgen#2 medium seed4: 10 rows
+[79/210] done no_warm topology_zoo/Nextgen#2: 5 of 5 seeds run
+no_warm Rediris#0 medium seed3: 10 rows
+no_warm Noel#4 medium seed4: 10 rows
+[80/210] done no_warm topology_zoo/Noel#4: 5 of 5 seeds run
+no_warm Renater2001#1 medium seed3: 10 rows
+no_warm Sanet#1 medium seed1: 10 rows
+no_warm Xspedius#2 medium seed0: 10 rows
+no_impact atlanta medium seed0: 10 rows
+no_warm Rediris#0 medium seed4: 10 rows
+[81/210] done no_warm topology_zoo/Rediris#0: 5 of 5 seeds run
+no_impact cost266 medium seed0: 10 rows
+no_warm Renater2001#1 medium seed4: 10 rows
+[82/210] done no_warm topology_zoo/Renater2001#1: 5 of 5 seeds run
+no_warm Sanet#1 medium seed2: 10 rows
+no_impact giul39 medium seed0: 10 rows
+no_impact atlanta medium seed1: 10 rows
+no_warm Xspedius#2 medium seed1: 10 rows
+no_warm Sanet#1 medium seed3: 5 rows
+no_impact india35 medium seed0: 10 rows
+no_impact atlanta medium seed2: 8 rows
+no_impact cost266 medium seed1: 10 rows
+no_impact janos-us-ca medium seed0: 10 rows
+no_impact giul39 medium seed1: 10 rows
+no_warm Sanet#1 medium seed4: 10 rows
+[83/210] done no_warm topology_zoo/Sanet#1: 5 of 5 seeds run
+no_impact india35 medium seed1: 10 rows
+no_warm Xspedius#2 medium seed2: 10 rows
+no_impact atlanta medium seed3: 10 rows
+no_impact cost266 medium seed2: 10 rows
+no_impact janos-us medium seed0: 10 rows
+no_impact india35 medium seed2: 10 rows
+no_impact janos-us-ca medium seed1: 10 rows
+no_impact atlanta medium seed4: 10 rows
+[84/210] done no_impact sndlib/atlanta: 5 of 5 seeds run
+no_impact giul39 medium seed2: 10 rows
+no_warm Xspedius#2 medium seed3: 10 rows
+no_impact janos-us medium seed1: 10 rows
+no_impact cost266 medium seed3: 10 rows
+no_impact newyork medium seed0: 10 rows
+no_impact india35 medium seed3: 10 rows
+no_impact janos-us-ca medium seed2: 10 rows
+no_warm Xspedius#2 medium seed4: 10 rows
+[85/210] done no_warm topology_zoo/Xspedius#2: 5 of 5 seeds run
+no_impact giul39 medium seed3: 10 rows
+no_impact janos-us medium seed2: 10 rows
+no_impact newyork medium seed1: 10 rows
+no_impact india35 medium seed4: 10 rows
+[86/210] done no_impact sndlib/india35: 5 of 5 seeds run
+no_impact cost266 medium seed4: 10 rows
+[87/210] done no_impact sndlib/cost266: 5 of 5 seeds run
+no_impact norway medium seed0: 10 rows
+no_impact janos-us medium seed3: 10 rows
+no_impact janos-us-ca medium seed3: 10 rows
+no_impact giul39 medium seed4: 10 rows
+[88/210] done no_impact sndlib/giul39: 5 of 5 seeds run
+no_impact newyork medium seed2: 10 rows
+no_impact ta1 medium seed0: 10 rows
+no_impact pioro40 medium seed0: 10 rows
+no_impact norway medium seed1: 10 rows
+no_impact janos-us medium seed4: 10 rows
+[89/210] done no_impact sndlib/janos-us: 5 of 5 seeds run
+no_impact newyork medium seed3: 10 rows
+no_impact ta1 medium seed1: 10 rows
+no_impact janos-us-ca medium seed4: 10 rows
+[90/210] done no_impact sndlib/janos-us-ca: 5 of 5 seeds run
+no_impact pioro40 medium seed1: 10 rows
+no_impact Abvt#3 medium seed0: 8 rows
+no_impact zib54 medium seed0: 10 rows
+no_impact norway medium seed2: 10 rows
+no_impact newyork medium seed4: 10 rows
+[91/210] done no_impact sndlib/newyork: 5 of 5 seeds run
+no_impact Arn#3 medium seed0: 10 rows
+no_impact ta1 medium seed2: 10 rows
+no_impact Abvt#3 medium seed1: 10 rows
+no_impact pioro40 medium seed2: 10 rows
+no_impact Belnet2004#0 medium seed0: 10 rows
+no_impact norway medium seed3: 10 rows
+no_impact Arn#3 medium seed1: 10 rows
+no_impact ta1 medium seed3: 10 rows
+no_impact zib54 medium seed1: 10 rows
+no_impact Abvt#3 medium seed2: 10 rows
+no_impact Belnet2004#0 medium seed1: 10 rows
+no_impact pioro40 medium seed3: 10 rows
+no_impact norway medium seed4: 10 rows
+[92/210] done no_impact sndlib/norway: 5 of 5 seeds run
+no_impact Arn#3 medium seed2: 10 rows
+no_impact ta1 medium seed4: 10 rows
+[93/210] done no_impact sndlib/ta1: 5 of 5 seeds run
+no_impact Belnet2008#1 medium seed0: 5 rows
+no_impact Abvt#3 medium seed3: 9 rows
+no_impact Belnet2004#0 medium seed2: 10 rows
+no_impact Arn#3 medium seed3: 10 rows
+no_impact zib54 medium seed2: 10 rows
+no_impact Abvt#3 medium seed4: 7 rows
+[94/210] done no_impact topology_zoo/Abvt#3: 5 of 5 seeds run
+no_impact pioro40 medium seed4: 10 rows
+[95/210] done no_impact sndlib/pioro40: 5 of 5 seeds run
+no_impact Bics#2 medium seed0: 10 rows
+no_impact Belnet2008#1 medium seed1: 10 rows
+no_impact Belnet2004#0 medium seed3: 10 rows
+no_impact Arn#3 medium seed4: 10 rows
+[96/210] done no_impact topology_zoo/Arn#3: 5 of 5 seeds run
+no_impact Cesnet200304#1 medium seed0: 10 rows
+no_impact Belnet2008#1 medium seed2: 9 rows
+no_impact CrlNetworkServices#0 medium seed0: 4 rows
+no_impact BtNorthAmerica#3 medium seed0: 10 rows
+no_impact Bics#2 medium seed1: 10 rows
+no_impact zib54 medium seed3: 10 rows
+no_impact Belnet2004#0 medium seed4: 10 rows
+[97/210] done no_impact topology_zoo/Belnet2004#0: 5 of 5 seeds run
+no_impact Cesnet200304#1 medium seed1: 10 rows
+no_impact Belnet2008#1 medium seed3: 10 rows
+no_impact CrlNetworkServices#0 medium seed1: 10 rows
+no_impact BtNorthAmerica#3 medium seed1: 10 rows
+no_impact Cwix#0 medium seed0: 10 rows
+no_impact Bics#2 medium seed2: 10 rows
+no_impact zib54 medium seed4: 10 rows
+[98/210] done no_impact sndlib/zib54: 5 of 5 seeds run
+no_impact Cesnet200304#1 medium seed2: 10 rows
+no_impact Belnet2008#1 medium seed4: 10 rows
+[99/210] done no_impact topology_zoo/Belnet2008#1: 5 of 5 seeds run
+no_impact CrlNetworkServices#0 medium seed2: 8 rows
+no_impact Cwix#0 medium seed1: 10 rows
+no_impact BtNorthAmerica#3 medium seed2: 10 rows
+no_impact Cesnet200304#1 medium seed3: 10 rows
+no_impact Bics#2 medium seed3: 10 rows
+no_impact EliBackbone#0 medium seed0: 10 rows
+no_impact DeutscheTelekom#1 medium seed0: 10 rows
+no_impact CrlNetworkServices#0 medium seed3: 10 rows
+no_impact Cwix#0 medium seed2: 10 rows
+no_impact CrlNetworkServices#0 medium seed4: 5 rows
+[100/210] done no_impact topology_zoo/CrlNetworkServices#0: 5 of 5 seeds run
+no_impact Cesnet200304#1 medium seed4: 10 rows
+[101/210] done no_impact topology_zoo/Cesnet200304#1: 5 of 5 seeds run
+no_impact EliBackbone#0 medium seed1: 10 rows
+no_impact BtNorthAmerica#3 medium seed3: 10 rows
+no_impact Bics#2 medium seed4: 10 rows
+[102/210] done no_impact topology_zoo/Bics#2: 5 of 5 seeds run
+no_impact DeutscheTelekom#1 medium seed1: 10 rows
+no_impact Cwix#0 medium seed3: 10 rows
+no_impact Esnet#3 medium seed0: 7 rows
+no_impact Funet#1 medium seed0: 6 rows
+no_impact Evolink#4 medium seed0: 10 rows
+no_impact EliBackbone#0 medium seed2: 10 rows
+no_impact BtNorthAmerica#3 medium seed4: 10 rows
+[103/210] done no_impact topology_zoo/BtNorthAmerica#3: 5 of 5 seeds run
+no_impact DeutscheTelekom#1 medium seed2: 10 rows
+no_impact Esnet#3 medium seed1: 10 rows
+no_impact Cwix#0 medium seed4: 10 rows
+[104/210] done no_impact topology_zoo/Cwix#0: 5 of 5 seeds run
+no_impact Funet#1 medium seed1: 9 rows
+no_impact Evolink#4 medium seed1: 10 rows
+no_impact Esnet#3 medium seed2: 5 rows
+no_impact EliBackbone#0 medium seed3: 10 rows
+no_impact Garr200109#4 medium seed0: 10 rows
+no_impact Esnet#3 medium seed3: 4 rows
+no_impact DeutscheTelekom#1 medium seed3: 10 rows
+no_impact Funet#1 medium seed2: 10 rows
+no_impact Evolink#4 medium seed2: 10 rows
+no_impact Garr201007#1 medium seed0: 10 rows
+no_impact EliBackbone#0 medium seed4: 10 rows
+[105/210] done no_impact topology_zoo/EliBackbone#0: 5 of 5 seeds run
+no_impact Garr200109#4 medium seed1: 10 rows
+no_impact Funet#1 medium seed3: 6 rows
+no_impact Esnet#3 medium seed4: 10 rows
+[106/210] done no_impact topology_zoo/Esnet#3: 5 of 5 seeds run
+no_impact DeutscheTelekom#1 medium seed4: 10 rows
+[107/210] done no_impact topology_zoo/DeutscheTelekom#1: 5 of 5 seeds run
+no_impact Funet#1 medium seed4: 7 rows
+[108/210] done no_impact topology_zoo/Funet#1: 5 of 5 seeds run
+no_impact Evolink#4 medium seed3: 10 rows
+no_impact Geant2001#4 medium seed0: 10 rows
+no_impact Garr200109#4 medium seed2: 10 rows
+no_impact GtsSlovakia#3 medium seed0: 10 rows
+no_impact Garr201007#1 medium seed1: 10 rows
+no_impact Evolink#4 medium seed4: 6 rows
+[109/210] done no_impact topology_zoo/Evolink#4: 5 of 5 seeds run
+no_impact Highwinds#4 medium seed0: 10 rows
+no_impact Internetmci#0 medium seed0: 10 rows
+no_impact Garr200109#4 medium seed3: 10 rows
+no_impact Geant2001#4 medium seed1: 10 rows
+no_impact GtsSlovakia#3 medium seed1: 10 rows
+no_impact Garr200109#4 medium seed4: 6 rows
+[110/210] done no_impact topology_zoo/Garr200109#4: 5 of 5 seeds run
+no_impact Internode#4 medium seed0: 10 rows
+no_impact Highwinds#4 medium seed1: 10 rows
+no_impact Garr201007#1 medium seed2: 10 rows
+no_impact Internetmci#0 medium seed1: 10 rows
+no_impact GtsSlovakia#3 medium seed2: 10 rows
+no_impact Geant2001#4 medium seed2: 10 rows
+no_impact Istar#4 medium seed0: 10 rows
+no_impact Internode#4 medium seed1: 10 rows
+no_impact Highwinds#4 medium seed2: 10 rows
+no_impact Internetmci#0 medium seed2: 9 rows
+no_impact GtsSlovakia#3 medium seed3: 10 rows
+no_impact Geant2001#4 medium seed3: 10 rows
+no_impact Garr201007#1 medium seed3: 10 rows
+no_impact Istar#4 medium seed1: 10 rows
+no_impact Internode#4 medium seed2: 10 rows
+no_impact Highwinds#4 medium seed3: 10 rows
+no_impact Internetmci#0 medium seed3: 10 rows
+no_impact GtsSlovakia#3 medium seed4: 10 rows
+[111/210] done no_impact topology_zoo/GtsSlovakia#3: 5 of 5 seeds run
+no_impact Geant2001#4 medium seed4: 10 rows
+[112/210] done no_impact topology_zoo/Geant2001#4: 5 of 5 seeds run
+no_impact Istar#4 medium seed2: 10 rows
+no_impact Highwinds#4 medium seed4: 10 rows
+[113/210] done no_impact topology_zoo/Highwinds#4: 5 of 5 seeds run
+no_impact Internode#4 medium seed3: 10 rows
+no_impact Garr201007#1 medium seed4: 10 rows
+[114/210] done no_impact topology_zoo/Garr201007#1: 5 of 5 seeds run
+no_impact Internetmci#0 medium seed4: 10 rows
+[115/210] done no_impact topology_zoo/Internetmci#0: 5 of 5 seeds run
+no_impact KentmanAug2005#2 medium seed0: 10 rows
+no_impact KentmanJan2011#2 medium seed0: 10 rows
+no_impact Istar#4 medium seed3: 10 rows
+no_impact Litnet#3 medium seed0: 10 rows
+no_impact Nextgen#2 medium seed0: 10 rows
+no_impact Internode#4 medium seed4: 10 rows
+[116/210] done no_impact topology_zoo/Internode#4: 5 of 5 seeds run
+no_impact Noel#4 medium seed0: 10 rows
+no_impact KentmanAug2005#2 medium seed1: 10 rows
+no_impact KentmanJan2011#2 medium seed1: 10 rows
+no_impact Istar#4 medium seed4: 10 rows
+[117/210] done no_impact topology_zoo/Istar#4: 5 of 5 seeds run
+no_impact Nextgen#2 medium seed1: 10 rows
+no_impact Litnet#3 medium seed1: 10 rows
+no_impact Rediris#0 medium seed0: 10 rows
+no_impact Noel#4 medium seed1: 10 rows
+no_impact KentmanAug2005#2 medium seed2: 10 rows
+no_impact KentmanJan2011#2 medium seed2: 10 rows
+no_impact Renater2001#1 medium seed0: 10 rows
+no_impact Nextgen#2 medium seed2: 10 rows
+no_impact Litnet#3 medium seed2: 10 rows
+no_impact Rediris#0 medium seed1: 10 rows
+no_impact Noel#4 medium seed2: 10 rows
+no_impact KentmanAug2005#2 medium seed3: 10 rows
+no_impact KentmanJan2011#2 medium seed3: 10 rows
+no_impact Renater2001#1 medium seed1: 10 rows
+no_impact Nextgen#2 medium seed3: 10 rows
+no_impact Litnet#3 medium seed3: 10 rows
+no_impact Rediris#0 medium seed2: 10 rows
+no_impact Noel#4 medium seed3: 10 rows
+no_impact KentmanAug2005#2 medium seed4: 10 rows
+[118/210] done no_impact topology_zoo/KentmanAug2005#2: 5 of 5 seeds run
+no_impact KentmanJan2011#2 medium seed4: 10 rows
+[119/210] done no_impact topology_zoo/KentmanJan2011#2: 5 of 5 seeds run
+no_impact Sanet#1 medium seed0: 2 rows
+no_impact Renater2001#1 medium seed2: 10 rows
+no_impact Nextgen#2 medium seed4: 10 rows
+[120/210] done no_impact topology_zoo/Nextgen#2: 5 of 5 seeds run
+no_impact Litnet#3 medium seed4: 10 rows
+[121/210] done no_impact topology_zoo/Litnet#3: 5 of 5 seeds run
+no_impact Rediris#0 medium seed3: 10 rows
+no_impact Noel#4 medium seed4: 10 rows
+[122/210] done no_impact topology_zoo/Noel#4: 5 of 5 seeds run
+no_impact Sanet#1 medium seed1: 10 rows
+no_impact Renater2001#1 medium seed3: 10 rows
+no_impact Xspedius#2 medium seed0: 10 rows
+no_prefer atlanta medium seed0: 10 rows
+no_impact Rediris#0 medium seed4: 10 rows
+[123/210] done no_impact topology_zoo/Rediris#0: 5 of 5 seeds run
+no_prefer cost266 medium seed0: 10 rows
+no_impact Sanet#1 medium seed2: 10 rows
+no_impact Renater2001#1 medium seed4: 10 rows
+[124/210] done no_impact topology_zoo/Renater2001#1: 5 of 5 seeds run
+no_prefer giul39 medium seed0: 10 rows
+no_prefer atlanta medium seed1: 10 rows
+no_impact Xspedius#2 medium seed1: 10 rows
+no_impact Sanet#1 medium seed3: 5 rows
+no_prefer india35 medium seed0: 10 rows
+no_prefer atlanta medium seed2: 8 rows
+no_prefer cost266 medium seed1: 10 rows
+no_prefer giul39 medium seed1: 10 rows
+no_impact Sanet#1 medium seed4: 10 rows
+[125/210] done no_impact topology_zoo/Sanet#1: 5 of 5 seeds run
+no_prefer janos-us-ca medium seed0: 10 rows
+no_impact Xspedius#2 medium seed2: 10 rows
+no_prefer india35 medium seed1: 10 rows
+no_prefer atlanta medium seed3: 10 rows
+no_prefer cost266 medium seed2: 10 rows
+no_prefer janos-us medium seed0: 10 rows
+no_prefer india35 medium seed2: 10 rows
+no_prefer atlanta medium seed4: 10 rows
+[126/210] done no_prefer sndlib/atlanta: 5 of 5 seeds run
+no_impact Xspedius#2 medium seed3: 10 rows
+no_prefer janos-us-ca medium seed1: 10 rows
+no_prefer giul39 medium seed2: 10 rows
+no_prefer janos-us medium seed1: 10 rows
+no_prefer cost266 medium seed3: 10 rows
+no_prefer newyork medium seed0: 10 rows
+no_prefer india35 medium seed3: 10 rows
+no_impact Xspedius#2 medium seed4: 10 rows
+[127/210] done no_impact topology_zoo/Xspedius#2: 5 of 5 seeds run
+no_prefer giul39 medium seed3: 10 rows
+no_prefer janos-us-ca medium seed2: 10 rows
+no_prefer janos-us medium seed2: 10 rows
+no_prefer newyork medium seed1: 10 rows
+no_prefer india35 medium seed4: 10 rows
+[128/210] done no_prefer sndlib/india35: 5 of 5 seeds run
+no_prefer cost266 medium seed4: 10 rows
+[129/210] done no_prefer sndlib/cost266: 5 of 5 seeds run
+no_prefer norway medium seed0: 10 rows
+no_prefer giul39 medium seed4: 10 rows
+[130/210] done no_prefer sndlib/giul39: 5 of 5 seeds run
+no_prefer janos-us medium seed3: 10 rows
+no_prefer newyork medium seed2: 10 rows
+no_prefer janos-us-ca medium seed3: 10 rows
+no_prefer ta1 medium seed0: 10 rows
+no_prefer pioro40 medium seed0: 10 rows
+no_prefer norway medium seed1: 10 rows
+no_prefer newyork medium seed3: 10 rows
+no_prefer janos-us medium seed4: 10 rows
+[131/210] done no_prefer sndlib/janos-us: 5 of 5 seeds run
+no_prefer ta1 medium seed1: 10 rows
+no_prefer janos-us-ca medium seed4: 10 rows
+[132/210] done no_prefer sndlib/janos-us-ca: 5 of 5 seeds run
+no_prefer pioro40 medium seed1: 10 rows
+no_prefer zib54 medium seed0: 10 rows
+no_prefer norway medium seed2: 10 rows
+no_prefer Abvt#3 medium seed0: 8 rows
+no_prefer newyork medium seed4: 10 rows
+[133/210] done no_prefer sndlib/newyork: 5 of 5 seeds run
+no_prefer ta1 medium seed2: 10 rows
+no_prefer Arn#3 medium seed0: 10 rows
+no_prefer Abvt#3 medium seed1: 10 rows
+no_prefer norway medium seed3: 10 rows
+no_prefer pioro40 medium seed2: 10 rows
+no_prefer Belnet2004#0 medium seed0: 10 rows
+no_prefer ta1 medium seed3: 10 rows
+no_prefer Arn#3 medium seed1: 10 rows
+no_prefer zib54 medium seed1: 10 rows
+no_prefer Abvt#3 medium seed2: 10 rows
+no_prefer Belnet2004#0 medium seed1: 10 rows
+no_prefer norway medium seed4: 10 rows
+[134/210] done no_prefer sndlib/norway: 5 of 5 seeds run
+no_prefer pioro40 medium seed3: 10 rows
+no_prefer ta1 medium seed4: 10 rows
+[135/210] done no_prefer sndlib/ta1: 5 of 5 seeds run
+no_prefer Arn#3 medium seed2: 10 rows
+no_prefer Belnet2008#1 medium seed0: 5 rows
+no_prefer Abvt#3 medium seed3: 9 rows
+no_prefer Belnet2004#0 medium seed2: 10 rows
+no_prefer zib54 medium seed2: 10 rows
+no_prefer Arn#3 medium seed3: 10 rows
+no_prefer pioro40 medium seed4: 10 rows
+[136/210] done no_prefer sndlib/pioro40: 5 of 5 seeds run
+no_prefer Abvt#3 medium seed4: 7 rows
+[137/210] done no_prefer topology_zoo/Abvt#3: 5 of 5 seeds run
+no_prefer Belnet2008#1 medium seed1: 10 rows
+no_prefer Bics#2 medium seed0: 10 rows
+no_prefer Belnet2004#0 medium seed3: 10 rows
+no_prefer Arn#3 medium seed4: 10 rows
+[138/210] done no_prefer topology_zoo/Arn#3: 5 of 5 seeds run
+no_prefer Belnet2008#1 medium seed2: 9 rows
+no_prefer Cesnet200304#1 medium seed0: 10 rows
+no_prefer BtNorthAmerica#3 medium seed0: 10 rows
+no_prefer CrlNetworkServices#0 medium seed0: 4 rows
+no_prefer zib54 medium seed3: 10 rows
+no_prefer Bics#2 medium seed1: 10 rows
+no_prefer Belnet2004#0 medium seed4: 10 rows
+[139/210] done no_prefer topology_zoo/Belnet2004#0: 5 of 5 seeds run
+no_prefer Belnet2008#1 medium seed3: 10 rows
+no_prefer Cesnet200304#1 medium seed1: 10 rows
+no_prefer BtNorthAmerica#3 medium seed1: 10 rows
+no_prefer CrlNetworkServices#0 medium seed1: 10 rows
+no_prefer Cwix#0 medium seed0: 10 rows
+no_prefer Bics#2 medium seed2: 10 rows
+no_prefer zib54 medium seed4: 10 rows
+[140/210] done no_prefer sndlib/zib54: 5 of 5 seeds run
+no_prefer Belnet2008#1 medium seed4: 10 rows
+[141/210] done no_prefer topology_zoo/Belnet2008#1: 5 of 5 seeds run
+no_prefer Cesnet200304#1 medium seed2: 10 rows
+no_prefer CrlNetworkServices#0 medium seed2: 8 rows
+no_prefer Cwix#0 medium seed1: 10 rows
+no_prefer BtNorthAmerica#3 medium seed2: 10 rows
+no_prefer Bics#2 medium seed3: 10 rows
+no_prefer EliBackbone#0 medium seed0: 10 rows
+no_prefer Cesnet200304#1 medium seed3: 10 rows
+no_prefer DeutscheTelekom#1 medium seed0: 10 rows
+no_prefer CrlNetworkServices#0 medium seed3: 10 rows
+no_prefer Cwix#0 medium seed2: 10 rows
+no_prefer Cesnet200304#1 medium seed4: 10 rows
+[142/210] done no_prefer topology_zoo/Cesnet200304#1: 5 of 5 seeds run
+no_prefer EliBackbone#0 medium seed1: 10 rows
+no_prefer CrlNetworkServices#0 medium seed4: 5 rows
+[143/210] done no_prefer topology_zoo/CrlNetworkServices#0: 5 of 5 seeds run
+no_prefer BtNorthAmerica#3 medium seed3: 10 rows
+no_prefer Bics#2 medium seed4: 10 rows
+[144/210] done no_prefer topology_zoo/Bics#2: 5 of 5 seeds run
+no_prefer DeutscheTelekom#1 medium seed1: 10 rows
+no_prefer Cwix#0 medium seed3: 10 rows
+no_prefer Esnet#3 medium seed0: 7 rows
+no_prefer Funet#1 medium seed0: 6 rows
+no_prefer EliBackbone#0 medium seed2: 10 rows
+no_prefer Evolink#4 medium seed0: 10 rows
+no_prefer BtNorthAmerica#3 medium seed4: 10 rows
+[145/210] done no_prefer topology_zoo/BtNorthAmerica#3: 5 of 5 seeds run
+no_prefer DeutscheTelekom#1 medium seed2: 10 rows
+no_prefer Cwix#0 medium seed4: 10 rows
+[146/210] done no_prefer topology_zoo/Cwix#0: 5 of 5 seeds run
+no_prefer Esnet#3 medium seed1: 10 rows
+no_prefer Funet#1 medium seed1: 9 rows
+no_prefer EliBackbone#0 medium seed3: 10 rows
+no_prefer Evolink#4 medium seed1: 10 rows
+no_prefer Esnet#3 medium seed2: 5 rows
+no_prefer Garr200109#4 medium seed0: 10 rows
+no_prefer Esnet#3 medium seed3: 4 rows
+no_prefer DeutscheTelekom#1 medium seed3: 10 rows
+no_prefer Funet#1 medium seed2: 10 rows
+no_prefer EliBackbone#0 medium seed4: 10 rows
+[147/210] done no_prefer topology_zoo/EliBackbone#0: 5 of 5 seeds run
+no_prefer Garr201007#1 medium seed0: 10 rows
+no_prefer Evolink#4 medium seed2: 10 rows
+no_prefer Funet#1 medium seed3: 6 rows
+no_prefer Garr200109#4 medium seed1: 10 rows
+no_prefer Esnet#3 medium seed4: 10 rows
+[148/210] done no_prefer topology_zoo/Esnet#3: 5 of 5 seeds run
+no_prefer DeutscheTelekom#1 medium seed4: 10 rows
+[149/210] done no_prefer topology_zoo/DeutscheTelekom#1: 5 of 5 seeds run
+no_prefer Funet#1 medium seed4: 7 rows
+[150/210] done no_prefer topology_zoo/Funet#1: 5 of 5 seeds run
+no_prefer Geant2001#4 medium seed0: 10 rows
+no_prefer Evolink#4 medium seed3: 10 rows
+no_prefer Garr200109#4 medium seed2: 10 rows
+no_prefer Garr201007#1 medium seed1: 10 rows
+no_prefer GtsSlovakia#3 medium seed0: 10 rows
+no_prefer Highwinds#4 medium seed0: 10 rows
+no_prefer Evolink#4 medium seed4: 6 rows
+[151/210] done no_prefer topology_zoo/Evolink#4: 5 of 5 seeds run
+no_prefer Internetmci#0 medium seed0: 10 rows
+no_prefer Geant2001#4 medium seed1: 10 rows
+no_prefer Garr200109#4 medium seed3: 10 rows
+no_prefer GtsSlovakia#3 medium seed1: 10 rows
+no_prefer Highwinds#4 medium seed1: 10 rows
+no_prefer Garr200109#4 medium seed4: 6 rows
+[152/210] done no_prefer topology_zoo/Garr200109#4: 5 of 5 seeds run
+no_prefer Internode#4 medium seed0: 10 rows
+no_prefer Internetmci#0 medium seed1: 10 rows
+no_prefer Garr201007#1 medium seed2: 10 rows
+no_prefer Geant2001#4 medium seed2: 10 rows
+no_prefer GtsSlovakia#3 medium seed2: 10 rows
+no_prefer Highwinds#4 medium seed2: 10 rows
+no_prefer Istar#4 medium seed0: 10 rows
+no_prefer Internode#4 medium seed1: 10 rows
+no_prefer Internetmci#0 medium seed2: 9 rows
+no_prefer Geant2001#4 medium seed3: 10 rows
+no_prefer GtsSlovakia#3 medium seed3: 10 rows
+no_prefer Garr201007#1 medium seed3: 10 rows
+no_prefer Istar#4 medium seed1: 10 rows
+no_prefer Highwinds#4 medium seed3: 10 rows
+no_prefer Internode#4 medium seed2: 10 rows
+no_prefer Internetmci#0 medium seed3: 10 rows
+no_prefer GtsSlovakia#3 medium seed4: 10 rows
+[153/210] done no_prefer topology_zoo/GtsSlovakia#3: 5 of 5 seeds run
+no_prefer Geant2001#4 medium seed4: 10 rows
+[154/210] done no_prefer topology_zoo/Geant2001#4: 5 of 5 seeds run
+no_prefer Istar#4 medium seed2: 10 rows
+no_prefer Highwinds#4 medium seed4: 10 rows
+[155/210] done no_prefer topology_zoo/Highwinds#4: 5 of 5 seeds run
+no_prefer Internode#4 medium seed3: 10 rows
+no_prefer Garr201007#1 medium seed4: 10 rows
+[156/210] done no_prefer topology_zoo/Garr201007#1: 5 of 5 seeds run
+no_prefer Internetmci#0 medium seed4: 10 rows
+[157/210] done no_prefer topology_zoo/Internetmci#0: 5 of 5 seeds run
+no_prefer KentmanAug2005#2 medium seed0: 10 rows
+no_prefer KentmanJan2011#2 medium seed0: 10 rows
+no_prefer Istar#4 medium seed3: 10 rows
+no_prefer Litnet#3 medium seed0: 10 rows
+no_prefer Nextgen#2 medium seed0: 10 rows
+no_prefer Internode#4 medium seed4: 10 rows
+[158/210] done no_prefer topology_zoo/Internode#4: 5 of 5 seeds run
+no_prefer Noel#4 medium seed0: 10 rows
+no_prefer KentmanAug2005#2 medium seed1: 10 rows
+no_prefer KentmanJan2011#2 medium seed1: 10 rows
+no_prefer Istar#4 medium seed4: 10 rows
+[159/210] done no_prefer topology_zoo/Istar#4: 5 of 5 seeds run
+no_prefer Litnet#3 medium seed1: 10 rows
+no_prefer Nextgen#2 medium seed1: 10 rows
+no_prefer Rediris#0 medium seed0: 10 rows
+no_prefer Noel#4 medium seed1: 10 rows
+no_prefer KentmanJan2011#2 medium seed2: 10 rows
+no_prefer KentmanAug2005#2 medium seed2: 10 rows
+no_prefer Renater2001#1 medium seed0: 10 rows
+no_prefer Litnet#3 medium seed2: 10 rows
+no_prefer Nextgen#2 medium seed2: 10 rows
+no_prefer Rediris#0 medium seed1: 10 rows
+no_prefer Noel#4 medium seed2: 10 rows
+no_prefer KentmanJan2011#2 medium seed3: 10 rows
+no_prefer KentmanAug2005#2 medium seed3: 10 rows
+no_prefer Renater2001#1 medium seed1: 10 rows
+no_prefer Litnet#3 medium seed3: 10 rows
+no_prefer Nextgen#2 medium seed3: 10 rows
+no_prefer Noel#4 medium seed3: 10 rows
+no_prefer Rediris#0 medium seed2: 10 rows
+no_prefer KentmanJan2011#2 medium seed4: 10 rows
+[160/210] done no_prefer topology_zoo/KentmanJan2011#2: 5 of 5 seeds run
+no_prefer KentmanAug2005#2 medium seed4: 10 rows
+[161/210] done no_prefer topology_zoo/KentmanAug2005#2: 5 of 5 seeds run
+no_prefer Sanet#1 medium seed0: 2 rows
+no_prefer Renater2001#1 medium seed2: 10 rows
+no_prefer Litnet#3 medium seed4: 10 rows
+[162/210] done no_prefer topology_zoo/Litnet#3: 5 of 5 seeds run
+no_prefer Nextgen#2 medium seed4: 10 rows
+[163/210] done no_prefer topology_zoo/Nextgen#2: 5 of 5 seeds run
+no_prefer Noel#4 medium seed4: 10 rows
+[164/210] done no_prefer topology_zoo/Noel#4: 5 of 5 seeds run
+no_prefer Rediris#0 medium seed3: 10 rows
+no_prefer Xspedius#2 medium seed0: 10 rows
+no_prefer Sanet#1 medium seed1: 10 rows
+no_prefer Renater2001#1 medium seed3: 10 rows
+b3_like atlanta medium seed0: 10 rows
+no_prefer Rediris#0 medium seed4: 10 rows
+[165/210] done no_prefer topology_zoo/Rediris#0: 5 of 5 seeds run
+b3_like cost266 medium seed0: 10 rows
+no_prefer Sanet#1 medium seed2: 10 rows
+no_prefer Renater2001#1 medium seed4: 10 rows
+[166/210] done no_prefer topology_zoo/Renater2001#1: 5 of 5 seeds run
+b3_like giul39 medium seed0: 10 rows
+b3_like atlanta medium seed1: 10 rows
+no_prefer Xspedius#2 medium seed1: 10 rows
+no_prefer Sanet#1 medium seed3: 5 rows
+b3_like india35 medium seed0: 10 rows
+b3_like atlanta medium seed2: 8 rows
+b3_like cost266 medium seed1: 10 rows
+b3_like giul39 medium seed1: 10 rows
+b3_like janos-us-ca medium seed0: 10 rows
+no_prefer Sanet#1 medium seed4: 10 rows
+[167/210] done no_prefer topology_zoo/Sanet#1: 5 of 5 seeds run
+no_prefer Xspedius#2 medium seed2: 10 rows
+b3_like india35 medium seed1: 10 rows
+b3_like atlanta medium seed3: 10 rows
+b3_like cost266 medium seed2: 10 rows
+b3_like janos-us medium seed0: 10 rows
+no_prefer Xspedius#2 medium seed3: 10 rows
+b3_like india35 medium seed2: 10 rows
+b3_like atlanta medium seed4: 10 rows
+[168/210] done b3_like sndlib/atlanta: 5 of 5 seeds run
+b3_like giul39 medium seed2: 10 rows
+b3_like janos-us-ca medium seed1: 10 rows
+b3_like cost266 medium seed3: 10 rows
+b3_like janos-us medium seed1: 10 rows
+b3_like newyork medium seed0: 10 rows
+b3_like india35 medium seed3: 10 rows
+no_prefer Xspedius#2 medium seed4: 10 rows
+[169/210] done no_prefer topology_zoo/Xspedius#2: 5 of 5 seeds run
+b3_like giul39 medium seed3: 10 rows
+b3_like janos-us-ca medium seed2: 10 rows
+b3_like janos-us medium seed2: 10 rows
+b3_like newyork medium seed1: 10 rows
+b3_like cost266 medium seed4: 10 rows
+[170/210] done b3_like sndlib/cost266: 5 of 5 seeds run
+b3_like india35 medium seed4: 10 rows
+[171/210] done b3_like sndlib/india35: 5 of 5 seeds run
+b3_like norway medium seed0: 10 rows
+b3_like giul39 medium seed4: 10 rows
+[172/210] done b3_like sndlib/giul39: 5 of 5 seeds run
+b3_like newyork medium seed2: 10 rows
+b3_like janos-us medium seed3: 10 rows
+b3_like janos-us-ca medium seed3: 10 rows
+b3_like ta1 medium seed0: 10 rows
+b3_like pioro40 medium seed0: 10 rows
+b3_like norway medium seed1: 10 rows
+b3_like newyork medium seed3: 10 rows
+b3_like janos-us medium seed4: 10 rows
+[173/210] done b3_like sndlib/janos-us: 5 of 5 seeds run
+b3_like ta1 medium seed1: 10 rows
+b3_like janos-us-ca medium seed4: 10 rows
+[174/210] done b3_like sndlib/janos-us-ca: 5 of 5 seeds run
+b3_like pioro40 medium seed1: 10 rows
+b3_like norway medium seed2: 10 rows
+b3_like zib54 medium seed0: 10 rows
+b3_like Abvt#3 medium seed0: 8 rows
+b3_like newyork medium seed4: 10 rows
+[175/210] done b3_like sndlib/newyork: 5 of 5 seeds run
+b3_like ta1 medium seed2: 10 rows
+b3_like Arn#3 medium seed0: 10 rows
+b3_like norway medium seed3: 10 rows
+b3_like pioro40 medium seed2: 10 rows
+b3_like Abvt#3 medium seed1: 10 rows
+b3_like Belnet2004#0 medium seed0: 10 rows
+b3_like ta1 medium seed3: 10 rows
+b3_like Arn#3 medium seed1: 10 rows
+b3_like zib54 medium seed1: 10 rows
+b3_like Abvt#3 medium seed2: 10 rows
+b3_like norway medium seed4: 10 rows
+[176/210] done b3_like sndlib/norway: 5 of 5 seeds run
+b3_like Belnet2004#0 medium seed1: 10 rows
+b3_like pioro40 medium seed3: 10 rows
+b3_like ta1 medium seed4: 10 rows
+[177/210] done b3_like sndlib/ta1: 5 of 5 seeds run
+b3_like Arn#3 medium seed2: 10 rows
+b3_like Belnet2008#1 medium seed0: 5 rows
+b3_like Abvt#3 medium seed3: 9 rows
+b3_like Belnet2004#0 medium seed2: 10 rows
+b3_like zib54 medium seed2: 10 rows
+b3_like Arn#3 medium seed3: 10 rows
+b3_like pioro40 medium seed4: 10 rows
+[178/210] done b3_like sndlib/pioro40: 5 of 5 seeds run
+b3_like Belnet2008#1 medium seed1: 10 rows
+b3_like Abvt#3 medium seed4: 7 rows
+[179/210] done b3_like topology_zoo/Abvt#3: 5 of 5 seeds run
+b3_like Bics#2 medium seed0: 10 rows
+b3_like Belnet2004#0 medium seed3: 10 rows
+b3_like Arn#3 medium seed4: 10 rows
+[180/210] done b3_like topology_zoo/Arn#3: 5 of 5 seeds run
+b3_like Belnet2008#1 medium seed2: 9 rows
+b3_like Cesnet200304#1 medium seed0: 10 rows
+b3_like BtNorthAmerica#3 medium seed0: 10 rows
+b3_like zib54 medium seed3: 10 rows
+b3_like CrlNetworkServices#0 medium seed0: 4 rows
+b3_like Bics#2 medium seed1: 10 rows
+b3_like Belnet2004#0 medium seed4: 10 rows
+[181/210] done b3_like topology_zoo/Belnet2004#0: 5 of 5 seeds run
+b3_like Belnet2008#1 medium seed3: 10 rows
+b3_like Cesnet200304#1 medium seed1: 10 rows
+b3_like BtNorthAmerica#3 medium seed1: 10 rows
+b3_like CrlNetworkServices#0 medium seed1: 10 rows
+b3_like Cwix#0 medium seed0: 10 rows
+b3_like Bics#2 medium seed2: 10 rows
+b3_like zib54 medium seed4: 10 rows
+[182/210] done b3_like sndlib/zib54: 5 of 5 seeds run
+b3_like Belnet2008#1 medium seed4: 10 rows
+[183/210] done b3_like topology_zoo/Belnet2008#1: 5 of 5 seeds run
+b3_like Cesnet200304#1 medium seed2: 10 rows
+b3_like CrlNetworkServices#0 medium seed2: 8 rows
+b3_like Cwix#0 medium seed1: 10 rows
+b3_like BtNorthAmerica#3 medium seed2: 10 rows
+b3_like EliBackbone#0 medium seed0: 10 rows
+b3_like Bics#2 medium seed3: 10 rows
+b3_like DeutscheTelekom#1 medium seed0: 10 rows
+b3_like Cesnet200304#1 medium seed3: 10 rows
+b3_like CrlNetworkServices#0 medium seed3: 10 rows
+b3_like Cwix#0 medium seed2: 10 rows
+b3_like EliBackbone#0 medium seed1: 10 rows
+b3_like Cesnet200304#1 medium seed4: 10 rows
+[184/210] done b3_like topology_zoo/Cesnet200304#1: 5 of 5 seeds run
+b3_like CrlNetworkServices#0 medium seed4: 5 rows
+[185/210] done b3_like topology_zoo/CrlNetworkServices#0: 5 of 5 seeds run
+b3_like BtNorthAmerica#3 medium seed3: 10 rows
+b3_like DeutscheTelekom#1 medium seed1: 10 rows
+b3_like Bics#2 medium seed4: 10 rows
+[186/210] done b3_like topology_zoo/Bics#2: 5 of 5 seeds run
+b3_like Cwix#0 medium seed3: 10 rows
+b3_like Esnet#3 medium seed0: 7 rows
+b3_like Funet#1 medium seed0: 6 rows
+b3_like EliBackbone#0 medium seed2: 10 rows
+b3_like Evolink#4 medium seed0: 10 rows
+b3_like BtNorthAmerica#3 medium seed4: 10 rows
+[187/210] done b3_like topology_zoo/BtNorthAmerica#3: 5 of 5 seeds run
+b3_like DeutscheTelekom#1 medium seed2: 10 rows
+b3_like Cwix#0 medium seed4: 10 rows
+[188/210] done b3_like topology_zoo/Cwix#0: 5 of 5 seeds run
+b3_like Esnet#3 medium seed1: 10 rows
+b3_like Funet#1 medium seed1: 9 rows
+b3_like EliBackbone#0 medium seed3: 10 rows
+b3_like Evolink#4 medium seed1: 10 rows
+b3_like Esnet#3 medium seed2: 5 rows
+b3_like Garr200109#4 medium seed0: 10 rows
+b3_like DeutscheTelekom#1 medium seed3: 10 rows
+b3_like Esnet#3 medium seed3: 4 rows
+b3_like Funet#1 medium seed2: 10 rows
+b3_like EliBackbone#0 medium seed4: 10 rows
+[189/210] done b3_like topology_zoo/EliBackbone#0: 5 of 5 seeds run
+b3_like Garr201007#1 medium seed0: 10 rows
+b3_like Evolink#4 medium seed2: 10 rows
+b3_like Garr200109#4 medium seed1: 10 rows
+b3_like Funet#1 medium seed3: 6 rows
+b3_like Esnet#3 medium seed4: 10 rows
+[190/210] done b3_like topology_zoo/Esnet#3: 5 of 5 seeds run
+b3_like DeutscheTelekom#1 medium seed4: 10 rows
+[191/210] done b3_like topology_zoo/DeutscheTelekom#1: 5 of 5 seeds run
+b3_like Geant2001#4 medium seed0: 10 rows
+b3_like Funet#1 medium seed4: 7 rows
+[192/210] done b3_like topology_zoo/Funet#1: 5 of 5 seeds run
+b3_like Garr200109#4 medium seed2: 10 rows
+b3_like Evolink#4 medium seed3: 10 rows
+b3_like Garr201007#1 medium seed1: 10 rows
+b3_like GtsSlovakia#3 medium seed0: 10 rows
+b3_like Highwinds#4 medium seed0: 10 rows
+b3_like Evolink#4 medium seed4: 6 rows
+[193/210] done b3_like topology_zoo/Evolink#4: 5 of 5 seeds run
+b3_like Internetmci#0 medium seed0: 10 rows
+b3_like Geant2001#4 medium seed1: 10 rows
+b3_like Garr200109#4 medium seed3: 10 rows
+b3_like GtsSlovakia#3 medium seed1: 10 rows
+b3_like Highwinds#4 medium seed1: 10 rows
+b3_like Garr200109#4 medium seed4: 6 rows
+[194/210] done b3_like topology_zoo/Garr200109#4: 5 of 5 seeds run
+b3_like Internode#4 medium seed0: 10 rows
+b3_like Garr201007#1 medium seed2: 10 rows
+b3_like Internetmci#0 medium seed1: 10 rows
+b3_like Geant2001#4 medium seed2: 10 rows
+b3_like GtsSlovakia#3 medium seed2: 10 rows
+b3_like Istar#4 medium seed0: 10 rows
+b3_like Highwinds#4 medium seed2: 10 rows
+b3_like Internode#4 medium seed1: 10 rows
+b3_like Internetmci#0 medium seed2: 9 rows
+b3_like Geant2001#4 medium seed3: 10 rows
+b3_like GtsSlovakia#3 medium seed3: 10 rows
+b3_like Garr201007#1 medium seed3: 10 rows
+b3_like Istar#4 medium seed1: 10 rows
+b3_like Highwinds#4 medium seed3: 10 rows
+b3_like Internode#4 medium seed2: 10 rows
+b3_like Internetmci#0 medium seed3: 10 rows
+b3_like Geant2001#4 medium seed4: 10 rows
+[195/210] done b3_like topology_zoo/Geant2001#4: 5 of 5 seeds run
+b3_like GtsSlovakia#3 medium seed4: 10 rows
+[196/210] done b3_like topology_zoo/GtsSlovakia#3: 5 of 5 seeds run
+b3_like Istar#4 medium seed2: 10 rows
+b3_like Highwinds#4 medium seed4: 10 rows
+[197/210] done b3_like topology_zoo/Highwinds#4: 5 of 5 seeds run
+b3_like Garr201007#1 medium seed4: 10 rows
+[198/210] done b3_like topology_zoo/Garr201007#1: 5 of 5 seeds run
+b3_like Internode#4 medium seed3: 10 rows
+b3_like Internetmci#0 medium seed4: 10 rows
+[199/210] done b3_like topology_zoo/Internetmci#0: 5 of 5 seeds run
+b3_like KentmanAug2005#2 medium seed0: 10 rows
+b3_like KentmanJan2011#2 medium seed0: 10 rows
+b3_like Istar#4 medium seed3: 10 rows
+b3_like Litnet#3 medium seed0: 10 rows
+b3_like Nextgen#2 medium seed0: 10 rows
+b3_like Internode#4 medium seed4: 10 rows
+[200/210] done b3_like topology_zoo/Internode#4: 5 of 5 seeds run
+b3_like Noel#4 medium seed0: 10 rows
+b3_like KentmanAug2005#2 medium seed1: 10 rows
+b3_like KentmanJan2011#2 medium seed1: 10 rows
+b3_like Istar#4 medium seed4: 10 rows
+[201/210] done b3_like topology_zoo/Istar#4: 5 of 5 seeds run
+b3_like Litnet#3 medium seed1: 10 rows
+b3_like Nextgen#2 medium seed1: 10 rows
+b3_like Rediris#0 medium seed0: 10 rows
+b3_like Noel#4 medium seed1: 10 rows
+b3_like KentmanAug2005#2 medium seed2: 10 rows
+b3_like KentmanJan2011#2 medium seed2: 10 rows
+b3_like Renater2001#1 medium seed0: 10 rows
+b3_like Litnet#3 medium seed2: 10 rows
+b3_like Nextgen#2 medium seed2: 10 rows
+b3_like Rediris#0 medium seed1: 10 rows
+b3_like Noel#4 medium seed2: 10 rows
+b3_like KentmanAug2005#2 medium seed3: 10 rows
+b3_like KentmanJan2011#2 medium seed3: 10 rows
+b3_like Renater2001#1 medium seed1: 10 rows
+b3_like Litnet#3 medium seed3: 10 rows
+b3_like Nextgen#2 medium seed3: 10 rows
+b3_like Noel#4 medium seed3: 10 rows
+b3_like Rediris#0 medium seed2: 10 rows
+b3_like KentmanAug2005#2 medium seed4: 10 rows
+[202/210] done b3_like topology_zoo/KentmanAug2005#2: 5 of 5 seeds run
+b3_like KentmanJan2011#2 medium seed4: 10 rows
+[203/210] done b3_like topology_zoo/KentmanJan2011#2: 5 of 5 seeds run
+b3_like Sanet#1 medium seed0: 2 rows
+b3_like Renater2001#1 medium seed2: 10 rows
+b3_like Litnet#3 medium seed4: 10 rows
+[204/210] done b3_like topology_zoo/Litnet#3: 5 of 5 seeds run
+b3_like Nextgen#2 medium seed4: 10 rows
+[205/210] done b3_like topology_zoo/Nextgen#2: 5 of 5 seeds run
+b3_like Noel#4 medium seed4: 10 rows
+[206/210] done b3_like topology_zoo/Noel#4: 5 of 5 seeds run
+b3_like Rediris#0 medium seed3: 10 rows
+b3_like Sanet#1 medium seed1: 10 rows
+b3_like Renater2001#1 medium seed3: 10 rows
+b3_like Xspedius#2 medium seed0: 10 rows
+b3_like Rediris#0 medium seed4: 10 rows
+[207/210] done b3_like topology_zoo/Rediris#0: 5 of 5 seeds run
+b3_like Sanet#1 medium seed2: 10 rows
+b3_like Renater2001#1 medium seed4: 10 rows
+[208/210] done b3_like topology_zoo/Renater2001#1: 5 of 5 seeds run
+b3_like Xspedius#2 medium seed1: 10 rows
+b3_like Sanet#1 medium seed3: 5 rows
+b3_like Sanet#1 medium seed4: 10 rows
+[209/210] done b3_like topology_zoo/Sanet#1: 5 of 5 seeds run
+b3_like Xspedius#2 medium seed2: 10 rows
+b3_like Xspedius#2 medium seed3: 10 rows
+b3_like Xspedius#2 medium seed4: 10 rows
+[210/210] done b3_like topology_zoo/Xspedius#2: 5 of 5 seeds run
+wrote D:\dynamic_mcf_uav\results\ablation_v2\ablation\t5_20261219_101840
