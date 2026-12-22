@@ -14,7 +14,7 @@ Tài liệu này giải thích, bằng ngôn ngữ đơn giản, từng thuật 
 - **Tập đường ứng viên**: Để so sánh công bằng, mọi thuật toán chọn đường trong cùng một nền. Với mỗi luồng, nền gồm $K_{\text{path}}$ đường đi đơn rẻ nhất (hiện đặt 10, chỉnh trong `configs/candidates.yaml`), cộng các đường mà lời giải LP dùng (D37, `lp_paths`). Thuật toán dùng lời giải cũ (B2, B4, B5, WIR-GA) được cộng thêm đường cũ nếu nó vẫn còn dùng được; thuật toán giải từ đầu (B1, MILP từ đầu, B3) không nhận đường cũ, không thấy lời giải cũ (D32).
 
 Hai ghi chú chung: 
-1. Các con số có ghi "chạy thử" là số đo thử một seed lúc cài đặt (xem `DECISION_LOG.md`). Kết quả đầy đủ của thí nghiệm chính (68 mạng test × 3 mức × 20 seed, có kiểm định thống kê) tóm tắt ở mục "Kết quả thí nghiệm chính" gần cuối file
+1. Các con số có ghi "chạy thử" là số đo thử một seed lúc cài đặt (xem `DECISION_LOG.md`). Kết quả đầy đủ của thí nghiệm chính (68 mạng test × 3 mức × 20 seed, có kiểm định thống kê) tóm tắt ở mục "Kết quả thí nghiệm chính" gần cuối file.
 2. **Khả thi** nghĩa là mọi đường nối đúng nguồn-đích qua các link còn sống và không link nào quá tải.
 
 ---
@@ -233,7 +233,7 @@ Bản chỉ dời một luồng (tương đương `make_room: false`, lần ch�
 
 ## Kết quả thí nghiệm chính
 
-68 mạng test × 3 mức sự kiện × 20 seed, $\lambda = 1\times\bar c$, 30 s mỗi sự kiện (33.815 sự kiện mỗi thuật toán). Số tính từ mọi lượt chạy trong `results/main/` theo luật gộp của `configs/stats.yaml` (bản `milp`/`milp_old` chạy lại thay bản cũ, bỏ 8 CSV hỏng); tính lại bằng `uv run python scripts/analyze_results.py --experiment main`. Không thiếu kịch bản nào.
+68 mạng test × 3 mức sự kiện × 20 seed, $\lambda = 1\times\bar c$, 30 s mỗi sự kiện (33.815 sự kiện mỗi thuật toán). Số tính từ mọi lượt chạy trong `results/main/` theo luật gộp của `configs/stats.yaml` (bản `milp`/`milp_old` chạy lại thay bản cũ, bỏ 8 CSV hỏng); bảng đầy đủ ở `results/main/analysis_20261223_000920/summary/`; tính lại bằng `uv run python scripts/analyze_results.py --experiment main`. Không thiếu kịch bản nào.
 
 | | B1 (phụ lục) | B2 | B5 | MILP từ đầu | B4 | B3 | WIR-GA |
 |---|---|---|---|---|---|---|---|
@@ -255,7 +255,7 @@ Kiểm định (Friedman rồi Wilcoxon ghép theo 68 mạng, hiệu chỉnh Hol
 
 ## Ghi chú: ablation (không phải baseline)
 
-Ablation là việc **tự tắt một bộ phận của thuật toán đề xuất (WIR-GA)** để xem bộ phận đó có ích không. Đã cài và đã chạy 8 biến thể (bảng và kết quả ở `WIR_GA.md` mục 8), ví dụ:
+Ablation là việc **tự tắt một bộ phận của thuật toán đề xuất (WIR-GA)** để xem bộ phận đó có ích không. Đã chạy hai lần: 8 biến thể trên 11 mạng độ nhạy, rồi 5 biến thể trên 42 mạng test (bảng và kết quả ở `WIR_GA.md` mục 8). Ví dụ:
 
 - WIR-GA **bỏ neo** (`no_anchor`: lời giải đã sửa kiểu B2 không được đưa vào quần thể) — kiểm tra neo có ích không.
 - WIR-GA tắt hết (`b3_like`, tức B3 trong tập đường có đường cũ) — kiểm tra việc dùng lời giải cũ có ích không.

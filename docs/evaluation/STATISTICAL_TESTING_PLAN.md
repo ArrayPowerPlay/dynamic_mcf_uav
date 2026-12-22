@@ -2,7 +2,7 @@
 
 Tài liệu này chỉ nói về **kiểm định thống kê**: dùng phương pháp nào, vì sao, và chạy theo quy trình nào. Cách đo Gap, FFR, churn, runtime xem [EVAL_METHODS.md](EVAL_METHODS.md). Thiết kế thí nghiệm (mạng, seed, ngân sách) xem [DECISION_LOG.md](../project/DECISION_LOG.md) (D13, D22–D24, D30, D31).
 
-Đây là kế hoạch, không phải bản ghi kết quả. Mọi lựa chọn dưới đây phải được khóa trong cấu hình **trước khi** xem kết quả trên tập test. Thí nghiệm chính đã chạy xong; tóm tắt kết quả và kiểm định ở [BASELINE.md](../methods/BASELINE.md), mục "Kết quả thí nghiệm chính".
+Đây là kế hoạch, không phải bản ghi kết quả. Mọi lựa chọn dưới đây phải được khóa trong cấu hình **trước khi** xem kết quả trên tập test. Thí nghiệm chính đã chạy xong; tóm tắt kết quả và kiểm định ở [BASELINE.md](../methods/BASELINE.md), mục "Kết quả thí nghiệm chính". Hai lần ablation dùng cùng quy trình (Friedman, Wilcoxon theo mạng, Holm) nhưng so bản đầy đủ của WIR-GA với từng biến thể, trên hai chỉ số Gap và churn: 7 phép so ở lần 1, 4 ở lần 2 ([WIR_GA.md](../methods/WIR_GA.md) mục 8).
 
 **Cài đặt (2026-11-26):** `src/experiments/stat_tests.py` (các phép kiểm định), `src/experiments/aggregate.py` (gộp CSV, bảng $Y[b,a]$), `scripts/analyze_results.py` (chạy cả quy trình); các con số ở `configs/stats.yaml`. Cách dùng: `DATA_LAYOUT.md` mục B.8. Wilcoxon luôn dùng p hoán vị (liệt kê hết khi có tối đa 20 hiệu khác 0, nếu không thì 99.999 lần); khi không có hòa, p này trùng p chính xác của SciPy (có test).
 

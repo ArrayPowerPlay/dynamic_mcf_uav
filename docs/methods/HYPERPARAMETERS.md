@@ -126,7 +126,7 @@ Chia các mạng thành ba tập **không trùng nhau** (D10, sửa lại ở D3
 
 - **Tập chỉnh** (thư mục `data/scenarios/rho0.4/tuning/`, 11 mạng): chỉ dùng để chọn tham số nhóm C (mục 5.2, 5.3). Kết quả trên tập này **không** vào bảng kết quả chính.
 - **Tập độ nhạy** (thư mục `data/scenarios/rho0.4/sensitivity/` (và `rho0.6/`, `rho0.8/` cho độ nhạy theo ρ), 11 mạng): dùng để chạy phân tích độ nhạy tham số (mục 6) và ablation. Tách khỏi tập chỉnh nên tham số đang được phân tích **chưa từng được chọn** trên các mạng này. Kết quả để ở phụ lục hoặc mục phân tích, không vào bảng chính.
-- **Tập test** (68 mạng): chỉ dùng để báo cáo kết quả chính. Không được nhìn vào tập này khi chọn tham số hay khi quyết định giữ/bỏ một thành phần sau ablation.
+- **Tập test** (68 mạng): chỉ dùng để báo cáo kết quả chính. Không được nhìn vào tập này khi chọn tham số hay khi quyết định giữ/bỏ một thành phần sau ablation. Ngoại lệ đã ghi nhận: ablation lần 2 chạy trên 42 mạng của tập này (`WIR_GA.md` mục 8); tham số đã chốt từ trước và không đổi sau đó.
 
 Không cần tập "train" như khi huấn luyện mô hình AI: GA không học trọng số, nên việc chỉnh tham số đã gánh vai trò của cả train lẫn val.
 

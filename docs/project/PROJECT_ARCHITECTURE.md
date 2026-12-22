@@ -2,18 +2,18 @@
 
 Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qua các module thế nào, và phần nào đã có / chưa có. Phát biểu bài toán nằm ở `README.md`, thống kê dataset ở `data/DATASETS.md`, mô tả dataset và cách chuyển sang mạng UAV ở `docs/datasets/`, siêu tham số ở `docs/methods/HYPERPARAMETERS.md`, quyết định đã chốt ở `docs/project/DECISION_LOG.md`, việc còn chờ ở `docs/project/TASKS.md`.
 
-**Quy ước trạng thái.** Tài liệu phân biệt *đang chạy* (có trong code) với *đã chốt, chưa cài đặt* (đã đồng ý trong phiên làm việc 2026-10-24 nhưng code chưa theo kịp). Chi tiết thiết kế đã chốt: `docs/datasets/DATA_PREPARATION.md` và `docs/datasets/UAV_MODEL.md`.
+**Trạng thái (2026-12-23).** Mọi phần mô tả dưới đây đều đã có trong code; phần còn mở ghi ở mục 7. Thiết kế dữ liệu: `docs/datasets/DATA_PREPARATION.md` và `docs/datasets/UAV_MODEL.md`.
 
 ## 1. Luồng dữ liệu tổng quát
 
 ```
- data/raw/*            file dataset gốc: SNDlib .txt (đang chạy);
-                       REPETITA .graph/.demands, nguồn Topology Zoo (260 file `.graph` đã tải về `data/raw/repetita/`; `.demands` tải sau khi chọn mạng)
+ data/raw/*            file dataset gốc: SNDlib .txt;
+                       REPETITA .graph/.demands, nguồn Topology Zoo (260 file `.graph`; `.demands` chỉ có cho 65 mạng được chọn)
       |  loaders/*.py  chỉ đọc cú pháp file (SNDlib, REPETITA)
       v
   RawNetwork           nút có tên + tọa độ, link vô hướng, demand
       |  uav.py        mô hình hóa: độ dài link km (haversine), cost, capacity, lưu lượng
-      |                (đang chạy: hiệu chuẩn rho bằng LP)
+      |                (hiệu chuẩn rho bằng LP)
       v
   (Network, [Demand])  bài toán ở thời điểm t = 0
       |  events/generator.py     sinh chuỗi sự kiện bằng LP tham chiếu (core/lp.py),
@@ -27,7 +27,7 @@ Tài liệu này mô tả cách code được tổ chức, dữ liệu chảy qu
   Solution             mỗi luồng một đường (tuple id cạnh) hoặc None
       |  evaluate.py   cost, overload, invalid, churn, feasible, objective
       v
-  experiments/         instances.py + run.py (đã có: chạy chuỗi sự kiện -> results/<run>/<dataset>/<instance>/<mức>_seed<k>.csv, mỗi kịch bản một file); thống kê, vẽ hình (đã có 2026-11-26: aggregate.py, stat_tests.py, report.py, plots.py; `DECISION_LOG.md` mục 61)
+  experiments/         instances.py + run.py: chạy chuỗi sự kiện -> results/<thí nghiệm>/<run>/<dataset>/<instance>/<mức>_seed<k>.csv, mỗi kịch bản một file; thống kê, vẽ hình: aggregate.py, stat_tests.py, report.py, plots.py
 ```
 
 Nguyên tắc: **mỗi tầng chỉ biết tầng ngay dưới nó**. Thuật toán chỉ làm việc với `Network`, `Demand`, `Solution`, không biết định dạng file. Mọi so sánh đều đi qua đúng một hàm `evaluate`.
@@ -36,8 +36,8 @@ Nguyên tắc: **mỗi tầng chỉ biết tầng ngay dưới nó**. Thuật to
 
 ```
 dynamic_mcf_uav/
-├── README.md                 phát biểu bài toán
-├── CLAUDE.md                 quy ước làm việc với Claude Code
+├── README.md                 giới thiệu, bài toán, kết quả, cách chạy
+├── CLAUDE.md, GEMINI.md      quy ước làm việc với trợ lý AI (hai file giống hệt nhau)
 ├── pyproject.toml, uv.lock   môi trường (uv); .python-version: bản Python
 ├── configs/
 │   ├── uav.yaml              tham số chuyển dataset -> mạng UAV
@@ -45,7 +45,7 @@ dynamic_mcf_uav/
 │   ├── candidates.yaml       tập đường ứng viên dùng chung (k_paths, inject_old_path, lp_paths, lp_min_flow)
 │   ├── experiments.yaml      danh sách thuật toán, initial_algorithm, ngân sách, thư mục kết quả
 │   ├── milp.yaml, greedy.yaml, repair.yaml, milp_old.yaml, repair_ls.yaml, ga.yaml, wir_ga.yaml   tham số từng thuật toán (configs/<tên>.yaml tự được nạp vào self.config)
-│   └── static, sensitivity, ablation, scalability, stats, tuning*, machines, network_split, repetita, benchmark (.yaml)   thí nghiệm, thống kê, chỉnh tham số, chia máy, chia mạng
+│   └── static, sensitivity, ablation, ablation_v2, scalability, stats, tuning*, machines, network_split, repetita, benchmark (.yaml)   thí nghiệm, thống kê, chỉnh tham số, chia máy, chia mạng
 ├── scripts/
 │   ├── download_data.py      tải dataset (ghim commit, ghi sha256)
 │   ├── describe_data.py      sinh data/DATASETS.md
@@ -63,16 +63,16 @@ dynamic_mcf_uav/
 │   ├── initial/              lời giải ban đầu S₀ (DATA_LAYOUT.md B.6)
 │   └── DATASETS.md
 ├── src/
-│   ├── core/                 mô hình bài toán + chấm điểm (đã có): network, uav, paths, lp_paths, candidates, lp, evaluate, split, utils, loaders/
-│   ├── events/               sinh và áp dụng sự kiện (đã có): generator, store
+│   ├── core/                 mô hình bài toán + chấm điểm: network, uav, paths, lp_paths, candidates, lp, evaluate, split, utils, loaders/
+│   ├── events/               sinh và áp dụng sự kiện: generator, store
 │   ├── algorithms/           baseline và thuật toán đề xuất: base.py (lớp Algorithm + registry), greedy.py (B1), repair.py (B2), milp.py, ga_base.py (khung GA chung) + ga_scratch.py (B3), milp_old.py (B4), repair_ls.py (B5), wir_ga.py (WIR-GA)
 │   └── experiments/          bộ chạy (instances, initial, run, static, sensitivity, ablation, tuning); thống kê, bảng, vẽ hình (mục 61)
 ├── tests/                    pytest, một file test_*.py cho mỗi phần (+ dummy_algo.py: thuật toán giả cho test)
 ├── results/                  kết quả CSV: results/<thí nghiệm>/<run>/[<biến thể>/]<dataset>/<instance>/<mức>_seed<k>.csv (không ghi đè; cấu trúc đầy đủ ở DATA_LAYOUT.md B.5)
-├── figures/                  hình (case_study/, slides/)
+├── figures/                  hình (main/, sensitivity/, ablation/, scalability/, case_study/, slides/)
 └── docs/                     tài liệu
     ├── project/                  PROJECT_ARCHITECTURE.md (tài liệu này), DECISION_LOG.md (quyết định đã đưa ra), TASKS.md (việc còn chờ), LIMITATIONS.md (giả định và hạn chế)
-    ├── methods/                  PATH_REPRESENTATION.md (biểu diễn đường đi), PATH_PROPOSAL.md (đề xuất đường LP), BASELINE.md (các baseline), WIR_GA.md (thuật toán đề xuất), ALGORITHM_COMPARISON.md (cách so sánh), HYPERPARAMETERS.md (siêu tham số: ba nhóm A/B/C, quy trình chỉnh)
+    ├── methods/                  PATH_REPRESENTATION.md (biểu diễn đường đi), PATH_PROPOSAL.md (đề xuất đường LP), BASELINE.md (các baseline), PIPELINES.md (sơ đồ từng bước của mọi thuật toán), WIR_GA.md (thuật toán đề xuất), ALGORITHM_COMPARISON.md (cách so sánh), HYPERPARAMETERS.md (siêu tham số: ba nhóm A/B/C, quy trình chỉnh)
     ├── evaluation/               EVAL_METHODS.md (các độ đo), STATISTICAL_TESTING_PLAN.md (kế hoạch kiểm định), SOTA_COMPARISON.md (đối chiếu SOTA)
     ├── datasets/                 sndlib.md, topology_zoo.md, DATA_PREPARATION.md (xử lý dữ liệu), UAV_MODEL.md (mô hình UAV), PROJECTION.md (độ dài link haversine)
     ├── guide/                    ALGORITHM_GUIDE.md (hướng dẫn viết và chạy một thuật toán, cho người cài baseline), DATA_LAYOUT.md (file kịch bản và kết quả), RUN_NOTES.md (chạy thí nghiệm trên 5 máy)
@@ -88,7 +88,7 @@ dynamic_mcf_uav/
 | `loaders/base.py` | `RawNetwork`, `RawLink`, `RawDemand`: dạng trung gian, không phụ thuộc định dạng file. |
 | `loaders/sndlib.py` | Đọc định dạng SNDlib native (NODES, LINKS, DEMANDS). Bỏ qua META và ADMISSIBLE_PATHS. |
 | `loaders/repetita.py`, `loaders/repetita_select.py`, `scripts/select_repetita.py`, `configs/repetita.yaml` | **Đã cài (2026-11-05).** `repetita.py` đọc `.graph` và `.demands` của REPETITA (bộ `inverseCapacity`), bỏ nút ở tọa độ (0, 0), gộp hai cạnh có hướng thành một link vô hướng, xóa 9 mạng trống, bỏ luồng giữa hai mảnh không nối nhau, đặt tên instance `<mạng>#<ma trận>`. `repetita_select.py` (không đọc file) lọc mạng rỗng, không luồng, quá 2000 luồng, bản chụp trùng, rồi bốc mạng theo cỡ và một ma trận mỗi mạng, và thay mạng có từ 25% link gần miễn phí (D25); `select_repetita.py` tải file và ghi `SELECTION.json` (`DATA_PREPARATION.md` mục 4). `make_scenarios.py --dataset topology_zoo` đọc `SELECTION.json`. |
-| `uav.py` | `build_instance(raw, cfg, seed)` *(đang chạy)*: độ dài link = haversine, thu để hai nút xa nhất cách 10 km (`link_lengths_km`), cost = độ dài bình phương, capacity = module 1 (gộp link song song), hiệu chuẩn mức tải $\rho$ bằng LP (`calibrate_demands`: nhân lưu lượng với $\rho / z^\star_0$), tùy chọn lấy mẫu K demand. Dùng cho cả hai dataset. |
+| `uav.py` | `build_instance(raw, cfg, seed)`: độ dài link = haversine, thu để hai nút xa nhất cách 10 km (`link_lengths_km`), cost = độ dài bình phương, capacity = module 1 (gộp link song song), hiệu chuẩn mức tải $\rho$ bằng LP (`calibrate_demands`: nhân lưu lượng với $\rho / z^\star_0$), tùy chọn lấy mẫu K demand. Dùng cho cả hai dataset. |
 | `paths.py` | Yen k đường rẻ nhất (`candidate_paths`), định tuyến đường rẻ nhất (`cheapest_path_solution`), cost một đường, đổi đường cạnh sang dãy nút. |
 | `candidates.py` | `build_candidates(network, demands, k_paths, old_solution, ..., lp_paths, params)` → `CandidateSet` (đường, cost đơn vị, thời gian dựng, `n_lp`, `lp_time`). **Quyết định D2, D32, D37:** mọi thuật toán chọn đường trong cùng nền Yen (sau đó là đường LP, `add_lp_paths`, xem `lp_paths.py`): Yen $K=10$ trên mạng còn dùng được (đường hòa chi phí với đường hạng $K$ được giữ hết, `candidate_paths(..., include_ties=True)`; mặc định `False` cho các chỗ cần đúng $k$ đường như đường rẻ nhất), cộng thêm (chỉ khi nơi gọi truyền `old_solution`, tức thuật toán dùng lời giải cũ) đường cũ của luồng nếu nó còn hợp lệ mà Yen chưa liệt kê (nối vào cuối danh sách, nên danh sách có thể dài hơn $K$). Tập chỉ phụ thuộc `(network, demands, params, old_solution)`, không phụ thuộc tên thuật toán. Config `configs/candidates.yaml`. `add_old_paths(network, demands, cset, old_solution)` là bước chèn đường cũ tách riêng: tính Yen một lần rồi chèn các lời giải cũ khác nhau (bộ chạy dùng). **Tập con (2026-10-28):** `build_candidates(..., subset=...)` chỉ chạy Yen cho các luồng trong `subset` (luồng khác có danh sách rỗng, không có nghĩa là không có đường); đường của mỗi luồng không phụ thuộc luồng khác nên giống hệt bản đầy đủ. `CandidateSet.subset` ghi lại tập con, `covers(ids)` kiểm tra tập có đủ cho các luồng cần định tuyến không. |
 | `lp_paths.py` | **Đã cài 2026-11-17 (I27, D37).** Phân rã luồng của LP thành đường đơn (`decompose_flows`, `lp_path_decomposition`), `build_lp_paths(network, demands, params)` (giải LP + phân rã, có thời gian), `path_lp_objective` (LP theo đường trên một tập, kiểm tra T2). `candidates.add_lp_paths` chèn các đường này giữa phần Yen và đường cũ; `lp.solve_lp_flows` trả luồng theo cung. Cấu hình `lp_paths`, `lp_min_flow` ở `configs/candidates.yaml`. |
@@ -131,7 +131,7 @@ Mọi thuật toán kế thừa lớp trừu tượng `Algorithm` (`base.py`) v�
 | `repair.py` (B2, tên `repair`) | Hàm module dùng lại cho B4, B5: `keep_old(network, demands, old_solution, rule) -> (kept, stats)` (bước 1–2: giữ đường cũ còn hợp lệ, gọi `evict_overloaded` gỡ quá tải theo `evict_rule`; không sửa đầu vào), `unrouted(kept)` (chỉ số luồng chưa có đường), `route_unrouted(network, demands, kept, cands, fit_tol)` (bước 3: `greedy_route` với `base = kept`; báo lỗi nếu tập đường không phủ các luồng cần xếp). Lớp `Repair` đặt `needs_full_candidates = False`, đọc `fit_tol` từ `configs/greedy.yaml` một lần trong `__init__`. Config `configs/repair.yaml` (`evict_rule`). |
 | `repair_ls.py` (B5, tên `repair_ls`) | Nghiệm B2 (`keep_old` + `route_unrouted`) rồi leo đồi first-improvement: mỗi vòng thử gỡ từng luồng và đặt lại vào ứng viên còn chỗ có $d_k c(P) + \lambda [P \ne$ đường cũ$]$ nhỏ nhất (`best_reroute`), chấm qua `self.score`, chỉ giữ khi `objective` giảm hẳn; luồng đang bị bỏ mà không còn chỗ thì thử nhường chỗ (`make_room`: đặt vào, đuổi luồng chắn bằng `evict_overloaded`, xếp lại bằng `greedy_route`); dừng ở `local_optimum` hoặc `time_limit`. `uses_old_solution = True`, cần tập đường đầy đủ. Config `configs/repair_ls.yaml` (`order`, `make_room`, `improve_tol`); `evict_rule`, `fit_tol` đọc từ `repair.yaml`, `greedy.yaml`. |
 
-**Trạng thái (2026-11-23).** B1 greedy, B2 repair-only, MILP từ đầu, B3 GA từ đầu, B4 MILP biết lời giải cũ (`milp_old`), B5 repair + leo đồi (`repair_ls`, 2026-11-23) và WIR-GA **đã cài** trên lớp `Algorithm` (`DECISION_LOG.md` mục 34, 41, 44, 48, 50, 57). B3 và WIR-GA kế thừa lớp trừu tượng `GeneticAlgorithm` (`ga_base.py`); tham số GA dùng chung ở `configs/ga.yaml`. Thiết kế: `docs/methods/BASELINE.md`. Mã cũ dạng hàm còn trong lịch sử git (commit `0625300`). `configs/{milp,greedy,repair,milp_old}.yaml` giữ nguyên để dùng lại; `configs/ga.yaml` đã thêm lại cùng B3 (mục 44).
+**Trạng thái.** B1 greedy, B2 repair-only, MILP từ đầu, B3 GA từ đầu, B4 MILP biết lời giải cũ (`milp_old`), B5 repair + leo đồi (`repair_ls`, 2026-11-23) và WIR-GA **đã cài** trên lớp `Algorithm` (`DECISION_LOG.md` mục 34, 41, 44, 48, 50, 57). B3 và WIR-GA kế thừa lớp trừu tượng `GeneticAlgorithm` (`ga_base.py`); tham số GA dùng chung ở `configs/ga.yaml`. Thiết kế: `docs/methods/BASELINE.md`. Mã cũ dạng hàm còn trong lịch sử git (commit `0625300`). `configs/{milp,greedy,repair,milp_old}.yaml` giữ nguyên để dùng lại; `configs/ga.yaml` đã thêm lại cùng B3 (mục 44).
 
 ## 4. Sinh sự kiện (`src/events/`)
 
@@ -155,18 +155,22 @@ Chi tiết đầy đủ: `docs/events/EVENTS_GENERATION.md`; từng sự kiện 
 
 ## 6. Kiểm thử
 
-`tests/test_core.py` (pytest) kiểm tra: số nút/link/demand của abilene, tính tái lập của `build_instance`, các ca của `evaluate` (hợp lệ, quá tải, bỏ luồng, đường sai, churn, cạnh đã chết), Yen trả đúng thứ tự, `make_rng` và `EvalCounter`. `tests/test_lp.py` kiểm tra LP (giá trị, tách luồng, van xả, cận dưới). `tests/test_events.py` kiểm tra bộ sinh sự kiện và file kịch bản, kể cả thư mục `rho<rho>` (chi tiết ở `docs/events/EVENTS_GENERATION.md` mục 7). `tests/test_candidates.py`: thứ tự cost, chèn đường cũ, luồng không có đường, dựng theo tập con, cập nhật tăng dần. `tests/test_network_split.py`: chia mạng theo D31 và vị trí file kịch bản. `tests/test_evaluate_reference.py`: `evaluate` trùng từng bit với bản cũ. `tests/test_algorithm_base.py`: lớp `Algorithm` và registry (kết quả `solve()`, `params` bắt buộc, tên lạ, tên trùng, tập đường một phần) dùng thuật toán giả `tests/dummy_algo.py`. `tests/test_experiments.py`: runner trên một kịch bản nhỏ (số dòng, đủ cột, cấu trúc thư mục kết quả và `run_meta.yaml`, λ = `lam_mult` × c̄, kiểm tra biến thể, `k_paths` tới mọi tập đường). `tests/test_lam.py`: c̄ chỉ tính luồng chở hợp lệ. `tests/test_tuning.py`: tên biến thể, hạng trung bình, bỏ kịch bản thiếu, chấm bằng config đã lưu. `tests/test_algorithm_contract.py`: test hợp đồng tự chạy cho mọi thuật toán đã đăng ký (`docs/guide/ALGORITHM_GUIDE.md` mục 6.1). `tests/test_greedy.py`, `tests/test_repair.py`: B1, B2 và các hàm `greedy_route`, `keep_old`, `route_unrouted`, `evict_overloaded`. Các thuật toán còn lại, phần thí nghiệm và thống kê có file test riêng trong `tests/`. Tổng 464 test (`pytest --collect-only`, 2026-12-15).
+`tests/test_core.py` (pytest) kiểm tra: số nút/link/demand của abilene, tính tái lập của `build_instance`, các ca của `evaluate` (hợp lệ, quá tải, bỏ luồng, đường sai, churn, cạnh đã chết), Yen trả đúng thứ tự, `make_rng` và `EvalCounter`. `tests/test_lp.py` kiểm tra LP (giá trị, tách luồng, van xả, cận dưới). `tests/test_events.py` kiểm tra bộ sinh sự kiện và file kịch bản, kể cả thư mục `rho<rho>` (chi tiết ở `docs/events/EVENTS_GENERATION.md` mục 7). `tests/test_candidates.py`: thứ tự cost, chèn đường cũ, luồng không có đường, dựng theo tập con, cập nhật tăng dần. `tests/test_network_split.py`: chia mạng theo D31 và vị trí file kịch bản. `tests/test_evaluate_reference.py`: `evaluate` trùng từng bit với bản cũ. `tests/test_algorithm_base.py`: lớp `Algorithm` và registry (kết quả `solve()`, `params` bắt buộc, tên lạ, tên trùng, tập đường một phần) dùng thuật toán giả `tests/dummy_algo.py`. `tests/test_experiments.py`: runner trên một kịch bản nhỏ (số dòng, đủ cột, cấu trúc thư mục kết quả và `run_meta.yaml`, λ = `lam_mult` × c̄, kiểm tra biến thể, `k_paths` tới mọi tập đường). `tests/test_lam.py`: c̄ chỉ tính luồng chở hợp lệ. `tests/test_tuning.py`: tên biến thể, hạng trung bình, bỏ kịch bản thiếu, chấm bằng config đã lưu. `tests/test_algorithm_contract.py`: test hợp đồng tự chạy cho mọi thuật toán đã đăng ký (`docs/guide/ALGORITHM_GUIDE.md` mục 6.1). `tests/test_greedy.py`, `tests/test_repair.py`: B1, B2 và các hàm `greedy_route`, `keep_old`, `route_unrouted`, `evict_overloaded`. Các thuật toán còn lại, phần thí nghiệm và thống kê có file test riêng trong `tests/`. Tổng 465 test (2026-12-23).
 
 Chạy: `uv run pytest`.
 
 ## 7. Phần chưa làm
 
+Danh sách đầy đủ ở `docs/project/TASKS.md`. Các điểm liên quan tới code:
+
 | Hạng mục | Ghi chú |
 |---|---|
-| Chọn mạng REPETITA | Loader đã viết; D20b đã chốt (25 / 30 / 10) và `select_repetita.py` đã chạy đầy đủ, ghi 65 mạng vào `SELECTION.json`. Đã dùng REPETITA làm nguồn Topology Zoo vì có sẵn dung lượng và lưu lượng. Mạng Abilene (Internet2) và Geant có trong bộ này; chưa kiểm tra có đủ yêu cầu "Internet2/GEANT" của đề bài hay không |
-| Cài các baseline trên lớp `Algorithm` | Xong cả B1–B5 và WIR-GA (B5 ngày 2026-11-23, `DECISION_LOG.md` mục 57). Thí nghiệm chính đã chạy xong. |
-| Kịch bản ρ = 0,6 và 0,8 (tập độ nhạy), kịch bản scalability (các mức K lồng nhau của `brain`) | ρ = 0,6 / 0,8: **đã sinh** (660 file mỗi mức, `make_scenarios.py --rho`); scalability: **đã sinh 2026-11-26** (`make_scenarios.py --scalability`, `DECISION_LOG.md` mục 63) |
-| Cấu hình output cho tuning / sensitivity / scalability | **Đã cài 2026-11-15** (`DATA_LAYOUT.md` B.5): `results/<thí nghiệm>/<run>/[<biến thể>/]<dataset>/<instance>/<mức>_seed<k>.csv`, `run_meta.yaml`, cột `experiment`, `variant`, `variant_params`, `lam`, `cbar`. `--resume` đã cài 2026-11-17 (`DATA_LAYOUT.md` B.1b). Tuning GA: `scripts/tune_ga.py` + `src/experiments/tuning.py` + `configs/tuning.yaml` |
+| MIP start cho MILP và B4 (I20) | Code chưa truyền nghiệm xuất phát cho HiGHS; thay bằng trả lời giải tốt hơn giữa MILP và greedy (hoặc B2) |
+| Trace anytime của MILP | Cần callback của HiGHS; hiện MILP và B4 chỉ có một điểm cuối |
+| Kiểm `instance_seed` khi đọc S₀ (I26) | Chỉ ảnh hưởng khi đặt `num_demands`; mặc định `null` |
+| Script của vài số đo cũ (I17) | `EVENTS_GENERATION.md` mục 7.1, `DATA_PREPARATION.md` mục 6 |
+
+Về yêu cầu "Internet2/GEANT" của đề: tập chỉnh có `geant` và tập độ nhạy có `abilene` (mạng của Internet2); chưa kiểm tra như vậy đã đủ theo ý của đề hay chưa.
 
 ## 8. Cách thêm thành phần mới
 

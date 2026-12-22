@@ -1,0 +1,8 @@
+command: scripts/analyze_results.py --experiment ablation
+git_commit: 500905de162fbe9f75be9beca447494302f9543d
+runs:
+- abl_20261130_220139
+- abl_m1_20261130_092114
+- abl_m2_20261202_102554
+- abl_m3_20261202_123631
+- abl_m4_20261201_000606
