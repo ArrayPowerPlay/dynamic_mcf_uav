@@ -1,6 +1,6 @@
 # Các thuật toán đối chuẩn (baseline)
 
-Tài liệu này giải thích, bằng ngôn ngữ đơn giản, từng thuật toán dùng làm mốc so sánh cho đề tài *định tuyến luồng dữ liệu trên mạng relay UAV khi mạng thay đổi*. Mỗi thuật toán là một mục; đầu mỗi mục là **lý do chọn**. Tài liệu chỉ nói về ý tưởng, không nói về code.
+Tài liệu này giải thích, bằng ngôn ngữ đơn giản, từng thuật toán dùng làm mốc so sánh cho đề tài *định tuyến luồng dữ liệu trên mạng relay UAV khi mạng thay đổi*. Mỗi thuật toán là một mục; đầu mỗi mục là **lý do chọn**. Tài liệu chỉ nói về ý tưởng, không nói về code. Sơ đồ từng bước và giá trị tham số: `PIPELINES.md`.
 
 **Bức tranh chung.** Mạng gồm các UAV (nút) nối với nhau bằng các link (cạnh). Có $K$ luồng dữ liệu; mỗi luồng cần đi từ một UAV nguồn đến một UAV đích, và **phải đi trọn vẹn trên một đường duy nhất** (không được chia nhỏ). Sau mỗi sự kiện (đứt link, link nghẽn, một UAV tắt), ta phải tìm lại đường cho các luồng thật nhanh.
 
@@ -136,7 +136,7 @@ Mỗi thế hệ (code: `src/algorithms/ga_base.py`, tham số: `configs/ga.yaml
 2. **Chọn cha mẹ (tournament):** với mỗi con, bốc ngẫu nhiên 3 cá thể, lấy cá thể tốt nhất làm cha; làm lại lần nữa để có mẹ (`tournament` = 3).
 3. **Lai đều (uniform crossover):** với xác suất 0,9, mỗi gen của con lấy ngẫu nhiên từ cha hoặc mẹ; ngược lại con chép cha (`crossover_prob` = 0,9). Lai đều hợp với bài này vì gen của các luồng gần như độc lập.
 4. **Đột biến:** mỗi gen đổi với xác suất `mutation_genes / K` (trung bình 2 gen mỗi con), giá trị mới rút thiên về đường rẻ như quần thể đầu, hoặc bỏ luồng với xác suất 0,02 (`mutation_drop_prob`).
-5. **Sửa rồi chấm điểm** các con chưa gặp (tối đa 48) qua `self.score` (mục 5.2); con đã gặp lấy điểm từ bộ nhớ đệm, con chưa kịp chấm khi hết giờ bị coi là tệ nhất. Quần thể mới = 2 tinh hoa + 48 con.
+5. **Sửa rồi chấm điểm** các con chưa gặp (tối đa 98) qua `self.score` (mục 5.2); con đã gặp lấy điểm từ bộ nhớ đệm, con chưa kịp chấm khi hết giờ bị coi là tệ nhất. Quần thể mới = 2 tinh hoa + 98 con.
 
 **Điều kiện dừng:** chỉ một, là hết `time_limit` (trạng thái luôn là `time_limit`); GA luôn dùng hết ngân sách, như các thuật toán tìm kiếm khác (`DECISION_LOG.md` mục 47). Không có điều kiện dừng khi trì trệ hay khi hết cá thể mới. Lần chạy bị cắt theo giờ nên số thế hệ phụ thuộc tốc độ máy: cùng seed chỉ cho cùng kết quả đến số thế hệ đã đạt. **Quy tắc ân hạn:** cá thể đầu tiên (cá thể greedy) luôn được dựng, sửa và chấm dù việc đó tốn hơn `time_limit`, để lúc nào cũng có một lời giải trả về (giống MILP luôn chạy greedy trước); hết giờ sau bước này thì không sinh thêm cá thể nào. Bước này chỉ mất vài chục ms, nhỏ so với ngân sách 30 s. Các con số trên lấy từ bản GA cũ của nhóm (`DECISION_LOG.md` mục 6); `pop_size` và `mutation_genes` đã chỉnh 2026-11-24 (100 và 2, `DECISION_LOG.md` mục 58), các số còn lại cố định (`HYPERPARAMETERS.md` mục 5).
 
