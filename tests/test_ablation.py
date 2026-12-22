@@ -14,7 +14,7 @@ from src.core.evaluate import default_params
 from src.core.utils import load_config
 from src.events.generator import generate_scenario
 from src.events.store import save_scenario, scenario_path
-from src.experiments.ablation import ablation_variants, run_variant, variant_params
+from src.experiments.ablation import ablation_instances, ablation_variants, run_variant, variant_params
 from src.experiments.machines import machine_seeds
 from src.experiments.run import (
     FIELDS,
@@ -137,3 +137,13 @@ def test_cli_rejects_manual_seeds_with_machine_and_unknown_variants(monkeypatch,
     with pytest.raises(SystemExit):
         _main(monkeypatch, ["--variants", "no_such", "--dry-run"]).main()
     assert "unknown variant" in capsys.readouterr().err
+
+
+def test_v2_config_primary_variants_and_networks():
+    acfg = load_config("configs/ablation_v2.yaml")
+    assert [n for n, _ in ablation_variants(acfg)] == ["full", "no_warm", "no_impact", "no_prefer", "b3_like"]
+    instances = ablation_instances(acfg)
+    everything = ablation_instances({**acfg, "min_flows": 0})
+    assert sum(map(len, everything.values())) == 68
+    assert sum(map(len, instances.values())) == 42
+    assert all(set(names) <= set(everything[ds]) for ds, names in instances.items())

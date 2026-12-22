@@ -1,0 +1,14 @@
+# Second WIR-GA ablation (scripts/run_ablation.py --config configs/ablation_v2.yaml). Fixed BEFORE running it.
+# Why: the first ablation (configs/ablation.yaml, 11 networks, 7 comparisons) could not reach significance after Holm:
+# with 3 tied networks the smallest exact Wilcoxon p (2/2^8 = 0.0078) exceeded 0.05/7. Its results stay as they are.
+# Primary comparisons (Holm family): W = no_warm, I = no_impact, R (partial) = no_prefer, all off = b3_like.
+# Time limit is given on the command line: 5 s only (--time-limit 5). 30 s was covered by the first ablation
+# (other networks, so the two runs are not a controlled comparison of the time limit).
+variants: [full, no_warm, no_impact, no_prefer, b3_like]
+split: test             # not the tuning networks; parameters were not chosen on these and are not changed afterwards
+min_flows: 200          # networks with K >= 200 demands (small ones tie across variants); uses K only, no results
+severity: medium
+n_seeds: 5              # seeds first_seed .. first_seed + n_seeds - 1, all on one machine
+first_seed: 0
+lam_mult: 1.0
+results_dir: results/ablation_v2   # runs go to results/ablation_v2/ablation/ (kept apart from the first ablation)

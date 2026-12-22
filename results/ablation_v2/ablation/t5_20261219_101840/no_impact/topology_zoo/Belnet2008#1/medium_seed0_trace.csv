@@ -1,0 +1,10 @@
+experiment,variant,dataset,instance,severity,seed,t,algorithm,time,objective,feasible,n_dropped
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,1,wir_ga,0.01638059999095276,25850036.22302624,True,0
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,2,wir_ga,0.0235394999908749,32565043.262933806,True,0
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,3,wir_ga,0.01712020000559278,28955627.24333931,True,0
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,4,wir_ga,0.01884619999327697,33195314.111471612,True,0
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,4,wir_ga,0.08561929999268614,33156725.065458674,True,0
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,4,wir_ga,0.2579267999972217,33104343.175007917,True,0
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,4,wir_ga,4.258086699992418,33032412.64560637,True,0
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,4,wir_ga,4.420929799991427,33030737.951242477,True,0
+ablation,no_impact,topology_zoo,Belnet2008#1,medium,0,5,wir_ga,0.017514699982712045,42918390.66765071,True,0
