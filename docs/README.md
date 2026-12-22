@@ -8,6 +8,7 @@
 | | `LIMITATIONS.md` | Giả định và hạn chế |
 | `methods/` | `PATH_REPRESENTATION.md` | Biểu diễn đường đi (nền Yen K=10 + đường LP, D37; + đường cũ cho thuật toán dùng lời giải cũ, D32) |
 | | `BASELINE.md` | Các baseline (LP, MILP, B1–B5) |
+| | `PIPELINES.md` | Sơ đồ từng bước của mọi thuật toán (B1–B5, MILP, WIR-GA), kèm toán tử và giá trị tham số |
 | | `HYPERPARAMETERS.md` | Siêu tham số nhóm A/B/C, quy trình chỉnh, tập chỉnh/test |
 | | `WIR_GA.md` | Thuật toán đề xuất WIR-GA: ba thành phần W, I, R, tính chất, tham số, ablation |
 | | `PATH_PROPOSAL.md` | Đường LP trong tập đường chính (D37, đã cài, I27): lập luận, độ phức tạp, code, kế hoạch đo; bản ngắn ở `PATH_REPRESENTATION.md` mục 9 |

@@ -42,6 +42,8 @@ H3 phần "không tệ hơn" là **đảm bảo theo thiết kế** (mục 4, T1
 
 ## 2. Ý tưởng tổng thể
 
+Sơ đồ đầy đủ kèm giá trị tham số: `PIPELINES.md` mục 9.
+
 B3 (GA từ đầu) phí phần lớn ngân sách để **tìm lại** những gì lời giải cũ đã biết: sau một sự kiện thường chỉ vài phần trăm số luồng bị hỏng, phần còn lại của lời giải cũ vẫn gần tối ưu. B2 thì ngược lại: giữ hết, sửa tham lam, **không tìm kiếm**, nên kẹt khi cần dời một luồng đang ổn để nhường chỗ.
 
 WIR-GA nằm giữa: lấy lời giải B2 làm điểm tựa (có ngay lời giải khả thi), rồi dùng GA **tìm kiếm có trọng tâm** quanh vùng mạng bị sự kiện tác động, với mọi cá thể luôn được sửa về khả thi.
