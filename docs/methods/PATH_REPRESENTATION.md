@@ -96,11 +96,11 @@ Danh sách của luồng nằm trong `subset` **giống hệt** khi tính cho t�
 Danh sách được sinh lại **sau mỗi sự kiện**, vì mạng đổi (cạnh chết, nút chết, dung lượng giảm về 0 làm cạnh không còn dùng được). Hai điều cần nhớ:
 
 - Thời gian sinh lại được ghi riêng, không tính vào runtime của thuật toán (D24, xem mục 4).
-- Sự kiện chỉ giảm dung lượng (nghẽn) mà vẫn dương không đổi tập cạnh dùng được, nên phần Yen không đổi; chi phí cạnh cũng không đổi. `build_candidates` luôn chạy Yen từ đầu. Để tái sử dụng kết quả của sự kiện trước có `update_candidates(prev, old_net, new_net, demands)` (D21, cài 2026-11-07): chỉ chạy lại Yen cho luồng có đường ứng viên đi qua cạnh vừa mất; kết quả giống hệt dựng lại từ đầu (đúng vì sự kiện chỉ xóa cạnh/hạ dung lượng, nên đồ thị mới là đồ thị con của đồ thị cũ). Chỉ cập nhật phần Yen (dựng với `inject_old_path=False`); đường cũ chèn sau bằng `add_old_paths` cho từng thuật toán. Nếu có cạnh "sống lại" hoặc chi phí đổi thì tự dựng lại toàn bộ. Đo trên Abilene (12 nút, 132 luồng, K=10): một cạnh đứt làm 130/132 luồng phải tính lại nên gần như không nhanh hơn; lợi ích chỉ kỳ vọng ở mạng lớn, thưa (chưa đo).
+- Sự kiện chỉ giảm dung lượng (nghẽn) mà vẫn dương không đổi tập cạnh dùng được, nên phần Yen không đổi; chi phí cạnh cũng không đổi. `build_candidates` luôn chạy Yen từ đầu. Để tái sử dụng kết quả của sự kiện trước có `update_candidates(prev, old_net, new_net, demands)` (D21, cài 2026-11-07): chỉ chạy lại Yen cho luồng có đường ứng viên đi qua cạnh vừa mất; kết quả giống hệt dựng lại từ đầu (đúng vì sự kiện chỉ xóa cạnh/hạ dung lượng, nên đồ thị mới là đồ thị con của đồ thị cũ). Chỉ cập nhật phần Yen (dựng với `inject_old_path=False`); đường cũ chèn sau bằng `add_old_paths` cho từng thuật toán. Nếu có cạnh "sống lại" hoặc chi phí đổi thì tự dựng lại toàn bộ. Đo trên Abilene (12 nút, 132 luồng, K=10): một cạnh đứt làm 130/132 luồng phải tính lại nên gần như không nhanh hơn; ở mạng lớn hơn, bản đo thử nhanh hơn 2,4–3 lần (mục 8).
 
 ## 7. Chuỗi sự kiện: mỗi thuật toán chạy chuỗi riêng (chốt 2026-11-04)
 
-Mỗi kịch bản có 10 sự kiện lần lượt. **Mỗi thuật toán chạy chuỗi riêng của nó:** lời giải nó trả về ở sự kiện $t$ trở thành `old_solution` của chính nó ở sự kiện $t+1$. Các thuật toán không nhìn thấy kết quả của nhau (sự kiện 0 chung một lời giải khởi đầu).
+Mỗi kịch bản có tối đa 10 sự kiện lần lượt. **Mỗi thuật toán chạy chuỗi riêng của nó:** lời giải nó trả về ở sự kiện $t$ trở thành `old_solution` của chính nó ở sự kiện $t+1$. Các thuật toán không nhìn thấy kết quả của nhau (sự kiện 0 chung một lời giải khởi đầu).
 
 ```
 Sự kiện 1:  B2 nhận S0 → S1(B2)       GA nhận S0 → S1(GA)
@@ -117,7 +117,7 @@ Lý do chọn: câu hỏi của đề là sửa nhanh từ lời giải cũ có 
 - $K$\_paths cố định làm kết quả MILP chỉ là tối ưu trong tập.
 - Lấy hết các đường hòa ở hạng $K$ làm danh sách có thể dài hơn $K$. Chi phí cạnh tỷ lệ với bình phương khoảng cách haversine nên hòa hiếm (đo trên abilene: 0 luồng có quá 10 đường). Nếu mạng có chi phí cạnh bằng nhau hàng loạt thì danh sách có thể phình to; khi đó cần xem lại (đo bằng `CandidateSet.counts()`).
 - Mạng rất đông luồng sinh danh sách chậm: `brain` (14.311 luồng) mất 92 s mỗi lần dựng từ đầu (đo 2026-11-04). Vì vậy thí nghiệm chính không dùng `brain` (D22); `brain` chỉ dùng ở scalability (D23), nơi cập nhật tăng dần sau một lần đứt link mất trung vị khoảng 31 s, lớn nhất 67 s ở $K$ = 14.311 (`results/scalability/`).
-- Cập nhật tăng dần (D21) đã cài ở `update_candidates` và bộ chạy (`src/experiments/run.py`) đang dùng; chưa đo riêng nó nhanh hơn dựng lại từ đầu bao nhiêu trên mạng lớn.
+- Cập nhật tăng dần (D21) đã cài ở `update_candidates` và bộ chạy (`src/experiments/run.py`) đang dùng. Bản đo thử trước khi cài nhanh hơn dựng lại từ đầu 2,4 lần (`germany50`) và 3,0 lần (`ta2`), `DECISION_LOG.md` mục 21; chưa đo lại trên bản đã cài.
 - Danh sách đầy đủ các hạn chế: `docs/project/LIMITATIONS.md` mục 4.
 
 ## 9. Tập đường chính: Yen ∪ đường LP (D37, chốt và cài 2026-11-17)

@@ -231,8 +231,9 @@ Cần thấy: `feasible = True`, `overload = 0`, `n_dropped = 0` (trừ khi mạ
 
 ## 8. Sau khi chốt chi tiết thuật toán: cập nhật docs
 
-Các docs (`docs/methods/BASELINE.md`, `HYPERPARAMETERS.md`, ...) **cố ý chỉ mô tả thuật toán ở mức chung**; chi tiết (toán tử, quy tắc chọn, con số cụ thể) do **người cài đặt tự chốt**. Repo cũng không có sẵn giá trị tham số: bạn tự thêm vào `configs/<ten>.yaml` (mục 4). Khi bạn đã chốt chi tiết và các con số, sửa docs cho khớp với code:
+Chi tiết của một thuật toán mới (toán tử, quy tắc chọn, con số) do **người cài đặt tự chốt**, đặt trong `configs/<ten>.yaml` (mục 4). Các thuật toán hiện có đã được mô tả đủ từng bước ở `docs/methods/PIPELINES.md`. Khi thêm hoặc đổi thuật toán, sửa docs cho khớp với code:
 
+- `docs/methods/PIPELINES.md`: sơ đồ từng bước và bảng tham số.
 - `docs/methods/BASELINE.md`: mô tả cụ thể thuật toán (các bước, toán tử, tham số đã dùng).
 - `docs/methods/HYPERPARAMETERS.md`: bảng tham số (giá trị, cố định hay chỉnh, lưới chỉnh nếu có).
 - `docs/project/TASKS.md`, `LIMITATIONS.md`: lưới chỉnh, giờ máy, các lựa chọn tự đặt cần xác nhận.

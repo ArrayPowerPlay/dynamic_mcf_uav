@@ -230,7 +230,7 @@ Hệ số phạt bỏ luồng $M$ được chốt cố định bằng $10$ ở m
 
 ### Cái gì không nằm trong bảng này, và vì sao
 
-- **Tham số của thuật toán** (kích thước quần thể, số gen đột biến, ...) **không** thuộc bảng trên. Chúng được *chọn* ở bước **chỉnh tham số** trên tập chỉnh (`HYPERPARAMETERS.md` mục 5), không phải được quét ở đây. Hai việc khác nhau: chỉnh tham số là "tìm giá trị tốt nhất", độ nhạy là "bài toán đổi thì kết quả đổi bao nhiêu". Nếu muốn kiểm tra thêm xem giá trị GA đã chọn có mong manh không, có thể quét 1–2 tham số GA quanh giá trị đã chốt (tùy chọn, **chưa chốt**).
+- **Tham số của thuật toán** (kích thước quần thể, số gen đột biến, ...) **không** thuộc bảng trên. Chúng được *chọn* ở bước **chỉnh tham số** trên tập chỉnh (`HYPERPARAMETERS.md` mục 5), không phải được quét ở đây. Hai việc khác nhau: chỉnh tham số là "tìm giá trị tốt nhất", độ nhạy là "bài toán đổi thì kết quả đổi bao nhiêu". Nếu muốn kiểm tra thêm xem giá trị GA đã chọn có mong manh không, có thể quét 1–2 tham số GA quanh giá trị đã chốt (tùy chọn, chưa làm).
 - **Mức sự kiện nhẹ / vừa / nặng** cũng không nằm trong bảng. Lý do: mỗi mức thay đổi *nhiều thứ cùng lúc* (tỉ lệ ba loại sự kiện, số cạnh bị tác động, mức co dung lượng), nên không phải "một tham số" theo đúng nghĩa OFAT. Thí nghiệm chính đã chạy cả ba mức và báo cáo kết quả tách theo mức (mục 3), nên không cần lặp lại ở đây.
 
 ### Độ đo chính

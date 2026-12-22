@@ -1,0 +1,8 @@
+command: scripts/analyze_results.py --experiment scalability
+git_commit: 500905de162fbe9f75be9beca447494302f9543d
+runs:
+- scal_20261128_014848
+- scal_20261128_184319
+- scal_m1_20261130_192220
+- scal_m3_20261202_224113
+- scal_m4_20261201_054716
